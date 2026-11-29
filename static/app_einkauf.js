@@ -21,8 +21,9 @@
     const onBring = state.shopping.filter(it => it.isOnBring && !it.isStaple);
     const knapp = app.knappShopHtml();
     const vorrat = app.vorratShopHtml();
+    const vorratOnBring = app.onBringVorratHtml(); // Vorrat, der schon auf Bring! steht, zählt hier mit (Issue #37)
     $("cntToBuy").textContent = toBuy.length + knapp.count;
-    $("cntOnBring").textContent = onBring.length;
+    $("cntOnBring").textContent = onBring.length + vorratOnBring.count;
     $("cntStaples").textContent = vorrat.count;
     $("shopSummary").textContent = state.viewNext ? `Nächste Woche (KW ${isoWeek(plusWeek())})` : "";
     document.querySelectorAll("#shopSort [data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === sortMode())));
@@ -36,10 +37,10 @@
       return;
     }
     const items = state.shopFilter === "toBuy" ? toBuy : onBring;
-    const extra = state.shopFilter === "toBuy" ? knapp.html : "";
+    const extra = state.shopFilter === "toBuy" ? knapp.html : vorratOnBring.html;
     if (items.length === 0) {
       const msg = state.shopFilter === "toBuy" ? "Nichts mehr zu kaufen. 🎉" : "Noch nichts davon steht auf Bring!.";
-      $("shopList").innerHTML = (extra && state.shopFilter === "toBuy" ? "" : `<div class="empty">${msg}</div>`) + extra;
+      $("shopList").innerHTML = (extra ? "" : `<div class="empty">${msg}</div>`) + extra;
       return;
     }
     // nach Gericht (Reihenfolge des Plans) oder nach Kategorie (wie in Bring!); Gemeinsames unter «Für mehrere Gerichte»

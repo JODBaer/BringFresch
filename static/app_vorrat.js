@@ -112,6 +112,18 @@
         ${list.map(i => { const st = state.staples[i]; const mk = markedV.has(i); return `<button type="button" class="vrow low${mk ? " marked" : ""}" data-vitem="${i}" aria-pressed="${mk}"><span class="l">${esc(label(st))}</span><span class="r">${esc(qtyText(st))}<small>+ ${esc(packText(st))}</small></span></button>`; }).join("")}</section>`
     };
   }
+  // «Auf Bring!»: Vorrat, der schon auf der Bring!-Liste steht (Issue #37), mit der Menge aus Bring! –
+  // Zeile antippen = Blatt zum Artikel (dort auch «Von Bring! nehmen»)
+  function onBringVorratHtml() {
+    const list = state.staples.map((_, i) => i).filter(i => onBringSt(state.staples[i]))
+      .sort((a, b) => label(state.staples[a]).localeCompare(label(state.staples[b]), "de"));
+    if (!list.length) return { count: 0, html: "" };
+    const spec = st => (state.bringSpecs || {})[stapleTarget(st).toLowerCase()] || "";
+    return {
+      count: list.length,
+      html: `<section class="vsec onbring"><h3><span>Aus dem Vorrat</span><small>${list.length}</small></h3>${list.map(i => vrow(i, spec(state.staples[i]))).join("")}</section>`
+    };
+  }
   // In «Kaufen» vorgemerkter Vorrat (Index im Grundvorrat) – wie die vorgemerkten Plan-Artikel (app.shopMarked)
   const markedV = new Set();
   const anyMarked = () => (app.shopMarked && app.shopMarked.size > 0) || markedV.size > 0;
@@ -600,6 +612,6 @@
     return state.staples.find(st => (st.keywords || [st.name.toLowerCase()]).some(k => hasWord(lower, k)));
   }
 
-  Object.assign(app, { stapleTarget, onBringNow, toggleOnBring, stapleFor, vorratShopHtml, knappShopHtml, renderTray, cookSwHtml, toggleLeer,
+  Object.assign(app, { stapleTarget, onBringNow, toggleOnBring, stapleFor, vorratShopHtml, knappShopHtml, onBringVorratHtml, renderTray, cookSwHtml, toggleLeer,
     renderStaples, openItem, openCompare, nowYm });
 })();

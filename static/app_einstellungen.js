@@ -179,8 +179,27 @@
     $("syncWg").value = state.sync.wg || "";
     $("dinnerTime").value = load(DINNER_KEY, "18:30");
     $("marketsMapUrl").value = load(app.STORE.KEYS.MAPS_URL_KEY, "");
-    app.setSyncStatus(app.connected() ? "Verbinde …" : "Nicht verbunden: WG-PIN unter «Mehr» eingeben. Bis dahin Bring! über Teilen/Kopieren.", false);
-    if (app.connected()) loadBringLists(); else $("setMore").open = true;
+    app.setSyncStatus(app.connected() ? "Verbinde …" : "Nicht verbunden – bis dahin Bring! über Teilen/Kopieren", false);
+    connLabel();
+    if (app.connected()) loadBringLists(); else openMore(true);
+  }
+
+  // «Mehr» als Knopf, der den Bereich auf- und zuklappt (Issue #36: <details> ging auf dem iPhone nicht auf)
+  function openMore(on) {
+    $("setMore").hidden = !on;
+    $("setMoreBtn").setAttribute("aria-expanded", String(on));
+  }
+  $("setMoreBtn").onclick = () => {
+    const on = $("setMore").hidden;
+    openMore(on);
+    if (on) requestAnimationFrame(() => $("setMoreBtn").scrollIntoView({ block: "start", behavior: "smooth" })); // man sieht gleich, was aufging
+  };
+  // Oben neben der Bring!-Liste: verbunden = «Abgleichen», sonst «Verbinden» (springt zum WG-PIN)
+  function connLabel() {
+    $("syncNowBtn").textContent = app.connected() ? "Abgleichen" : "Verbinden";
+    const name = $("bringListName");
+    if (!app.connected()) name.textContent = "Noch nicht verbunden";
+    else if (name.textContent === "Noch nicht verbunden") name.textContent = "…"; // bis die Liste vom Server da ist
   }
 
   $("syncForm").addEventListener("submit", async e => {
@@ -189,6 +208,7 @@
     if (wgName !== (state.sync.wg || "")) app.forgetWgStand();
     state.sync = { url: state.sync.url || DEFAULT_SYNC_URL, pin: $("syncPin").value.trim(), wg: wgName };
     save(SYNC_KEY, state.sync);
+    connLabel();
     if (!app.connected()) return app.setSyncStatus("WG-PIN eingeben", false);
     app.setSyncStatus("Verbinde …", false);
     await app.pullShared();
@@ -343,7 +363,12 @@
     }
   });
 
-  $("syncNowBtn").onclick = () => (app.connected() ? app.runPullSync() : toast("Zuerst die WG-PIN eingeben"));
+  $("syncNowBtn").onclick = () => {
+    if (app.connected()) return app.runPullSync();
+    openMore(true); // nicht verbunden: direkt zum WG-PIN
+    $("syncForm").scrollIntoView({ block: "center", behavior: "smooth" });
+    $("syncPin").focus({ preventScroll: true });
+  };
 
   $("dinnerTime").addEventListener("change", () => {
     save(DINNER_KEY, $("dinnerTime").value || "18:30");

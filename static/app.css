@@ -176,15 +176,21 @@ html, body { overscroll-behavior-y: contain; } /* eigenes «Herunterziehen» sta
 .set-hero { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .set-top { display: flex; align-items: center; gap: 12px; }
 .set-top b { font-size: 16px; }
-.set-top small, .set-more summary small, #tab-wg .set-line small, #tab-wg .set-sub small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.set-top small, .set-more-btn small, #tab-wg .set-line small, #tab-wg .set-sub small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; }
 .set-logo { width: 42px; height: 42px; border-radius: 12px; background: var(--pist); color: var(--on-pist); display: grid; place-items: center; font-weight: 800; font-size: 18px; flex: 0 0 auto; }
 .set-status { font-size: 12.5px; font-weight: 600; }
-.set-all > summary { margin: 14px 0 4px; }
-.set-more summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 14px; }
-.set-more summary::-webkit-details-marker { display: none; }
-.set-more summary::after { content: "\203A"; color: var(--muted); font-size: 20px; transition: transform .2s; }
-.set-more[open] summary::after { transform: rotate(90deg); }
-@media (prefers-reduced-motion: reduce) { .set-more summary::after { transition: none; } }
+/* Oben: Verbindung auf einen Blick (Issue #36) – Bring!-Liste, «Verbunden ✓ · Für alle gespeichert ✓», Abgleichen */
+#connCard { padding: 12px 14px; margin-bottom: 12px; }
+.set-conn { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.set-conn b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#settingsState { color: var(--muted); font-weight: 400; }
+#syncStatus:not(:empty) + #settingsState:not(:empty)::before { content: " · "; }
+#connCard .set-top > .btn { flex: 0 0 auto; padding: 8px 12px; }
+/* «Mehr»: Knopf statt <details> (ging auf dem iPhone nicht auf) */
+.set-more-btn { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 13px 14px; font: inherit; color: inherit; text-align: left; cursor: pointer; scroll-margin-top: calc(var(--top-pad) + var(--sat) + 8px); }
+.set-more-btn::after { content: "\203A"; color: var(--muted); font-size: 20px; transition: transform .2s; }
+.set-more-btn[aria-expanded="true"]::after { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .set-more-btn::after { transition: none; } }
 .set-row { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; }
 .set-line { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
 .set-line > :first-child { min-width: 0; }
