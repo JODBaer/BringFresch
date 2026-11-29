@@ -117,7 +117,21 @@
 
     <!-- 4. WG -->
     <section class="tab" id="tab-wg" hidden>
-      <!-- Einstellungen (Joshua 27.11.): direkt nur «Du bist» und «Wer isst wann?», alles andere unter «Mehr» -->
+      <!-- Einstellungen (Joshua 27.11., Issue #36): oben sieht man sofort, ob man verbunden ist (Bring!-Liste, gespeichert?),
+           dann «Du bist» und «Wer isst wann?», alles andere unter «Mehr» (Knopf statt <details>: geht auf jedem Handy auf).
+           Kein eigener Speichern-Knopf: Änderungen gehen von selbst an alle, «Abgleichen» schickt sofort. -->
+      <div class="card set-hero" id="connCard">
+        <div class="set-top">
+          <div class="set-logo" aria-hidden="true">B!</div>
+          <div class="set-conn">
+            <small>Bring!-Liste der WG</small>
+            <b id="bringListName">Noch nicht verbunden</b>
+            <span class="set-status"><span id="syncStatus"></span><span id="settingsState"></span></span>
+          </div>
+          <button class="btn" type="button" id="syncNowBtn">Abgleichen</button>
+        </div>
+      </div>
+
       <div class="card">
         <div class="set-row set-line" id="meRow">
           <label for="meSelect">Du bist<small>Nur auf diesem Handy · dein Kreis im Plan ist umrandet</small></label>
@@ -129,28 +143,11 @@
         </div>
       </div>
 
-      <details class="set-more set-all" id="setMore">
-        <summary class="card"><span><b>Mehr</b><small>Bring!, Mitbewohner, Meldungen, PIN, Kalender, Stil, Farben, Über Obsonare</small></span></summary>
+      <button type="button" class="card set-more-btn" id="setMoreBtn" aria-expanded="false" aria-controls="setMore"><span><b>Mehr</b><small>Mitbewohner, Kalender, Meldungen, Stil &amp; Farben, WG-PIN, Über Obsonare</small></span></button>
+      <div class="set-more" id="setMore" hidden>
 
-      <p class="label">Bring!-Liste der WG</p>
-      <div class="card set-hero">
-        <div class="set-top">
-          <div class="set-logo" aria-hidden="true">B!</div>
-          <div><b id="bringListName">Noch nicht verbunden</b><small>Hier landet «Bring! füllen»</small></div>
-        </div>
-        <label class="field" id="bringListField" hidden>Liste wählen
-          <select id="bringListSelect"></select>
-        </label>
-        <span class="set-status" id="syncStatus"></span>
-        <p class="hint" id="bringListHint" style="padding:0" hidden>Liste fehlt? In Bring! die WG-Liste mit <b>allmenbot@gmail.com</b> teilen und im Bot-Konto annehmen, dann unter «Mehr» neu verbinden.</p>
-      </div>
-
-      <p class="label">Mitbewohner <small id="settingsState"></small></p>
+      <p class="label">WG <small>gilt für alle, geht von selbst an alle</small></p>
       <div class="card">
-        <div class="set-row" id="aiRow">
-          <span>Deine Lieblings-KI<small>Nur auf diesem Handy · für «Foto mit KI» und Reste-Rezepte: Obsonare kopiert den Prompt und öffnet diese App</small></span>
-          <div class="mgroup" id="aiPick" role="group" aria-label="Lieblings-KI"></div>
-        </div>
         <div id="members"></div>
         <form class="add-member" id="addMemberForm">
           <span class="mav" aria-hidden="true">+</span>
@@ -167,9 +164,35 @@
           <span>Mitbewohner einladen<small>Link per WhatsApp senden – kein WG-Name, kein PIN abtippen</small></span>
           <button class="btn dark" type="button" id="inviteBtn">Einladen</button>
         </div>
+        <div class="set-row set-line">
+          <span>Wochenwahl<small>14 Saison-Gerichte, alle stimmen ab</small></span>
+          <button class="btn" type="button" id="setVoteBtn">Öffnen</button>
+        </div>
+        <div class="set-row set-line">
+          <label for="dinnerTime">Znacht um<small>Für den Kalender</small></label>
+          <input type="time" id="dinnerTime" value="18:30">
+        </div>
+        <div class="set-row set-line">
+          <label for="marketsMapUrl">Karte «Märkte»<small>Link deiner Google-«Meine Karten»-Karte, für alle in der WG</small></label>
+          <input type="url" id="marketsMapUrl" placeholder="https://www.google.com/maps/d/…" autocomplete="off" autocapitalize="none" spellcheck="false">
+        </div>
       </div>
 
-      <button class="btn dark" type="button" id="settingsSaveBtn">Speichern &amp; an alle senden</button>
+      <p class="label">Kalender &amp; Teilen</p>
+      <div class="card">
+        <div class="set-row">
+          <span class="set-sub">Kalender <small>nur die Abende, an denen du mitisst</small></span>
+          <div class="cal-btns">
+            <button class="btn" type="button" id="calendarBtn">Abonnieren</button>
+            <button class="btn" type="button" id="calendarDlBtn">Diese Woche herunterladen</button>
+          </div>
+          <p class="hint" style="padding:0"><b>Abonnieren</b>: einmal einrichten, bleibt aktuell (neue Zeiten, Menüs). iPhone holt neue Daten etwa stündlich, Google bis 24&nbsp;h. Verschieben geht dort nicht – die Zeit ändert ihr im Plan (Tag aufklappen → Uhrzeit), dann gilt sie für alle.<br><b>Herunterladen</b>: die angezeigte Woche einmal in deinen Kalender. Frei verschiebbar, aber ohne spätere Änderungen.</p>
+        </div>
+        <div class="set-row set-line">
+          <span>Plan-Link teilen<small>z.B. per WhatsApp, holt den Plan aufs andere Handy</small></span>
+          <button class="btn" id="sharePlanBtn" type="button">Teilen</button>
+        </div>
+      </div>
 
       <!-- Benachrichtigungen (pro Handy): Wochenwahl, Anstupser, Markt/Hof 1× pro Woche, Kurzbefehl (app_push.js) -->
       <p class="label">Benachrichtigungen <small>nur auf diesem Handy</small></p>
@@ -230,45 +253,8 @@
         </div>
       </div>
 
-      <p class="label">WG-Server, Kalender, Stil</p>
+      <p class="label">Dieses Handy <small>Stil, Farben, KI</small></p>
       <div class="card">
-        <form class="set-row" id="syncForm">
-          <label for="syncWg">WG-Name<small>Leer lassen = erste WG (wie bisher)</small></label>
-          <input type="text" id="syncWg" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="z.B. sonnenhof">
-          <label for="syncPin">WG-PIN<small>Einmal pro Handy, dann gemerkt. Bekommt ihr von Joshua.</small></label>
-          <div class="set-inline">
-            <input type="text" id="syncPin" inputmode="numeric" autocomplete="off">
-            <button class="btn dark" type="submit">Verbinden</button>
-          </div>
-        </form>
-        <div class="set-row set-line">
-          <span>Wochenwahl<small>14 Saison-Gerichte, alle stimmen ab</small></span>
-          <button class="btn" type="button" id="setVoteBtn">Öffnen</button>
-        </div>
-        <div class="set-row set-line">
-          <span>Jetzt abgleichen<small>Geht auch mit Herunterziehen im Plan</small></span>
-          <button class="btn" type="button" id="syncNowBtn">Abgleichen</button>
-        </div>
-        <div class="set-row set-line">
-          <label for="dinnerTime">Znacht um<small>Für den Kalender</small></label>
-          <input type="time" id="dinnerTime" value="18:30">
-        </div>
-        <div class="set-row set-line">
-          <label for="marketsMapUrl">Karte «Märkte»<small>Link deiner Google-«Meine Karten»-Karte, für alle in der WG</small></label>
-          <input type="url" id="marketsMapUrl" placeholder="https://www.google.com/maps/d/…" autocomplete="off" autocapitalize="none" spellcheck="false">
-        </div>
-        <div class="set-row">
-          <span class="set-sub">Kalender <small>nur die Abende, an denen du mitisst</small></span>
-          <div class="cal-btns">
-            <button class="btn" type="button" id="calendarBtn">Abonnieren</button>
-            <button class="btn" type="button" id="calendarDlBtn">Diese Woche herunterladen</button>
-          </div>
-          <p class="hint" style="padding:0"><b>Abonnieren</b>: einmal einrichten, bleibt aktuell (neue Zeiten, Menüs). iPhone holt neue Daten etwa stündlich, Google bis 24&nbsp;h. Verschieben geht dort nicht – die Zeit ändert ihr im Plan (Tag aufklappen → Uhrzeit), dann gilt sie für alle.<br><b>Herunterladen</b>: die angezeigte Woche einmal in deinen Kalender. Frei verschiebbar, aber ohne spätere Änderungen.</p>
-        </div>
-        <div class="set-row set-line">
-          <span>Plan-Link teilen<small>z.B. per WhatsApp, holt den Plan aufs andere Handy</small></span>
-          <button class="btn" id="sharePlanBtn" type="button">Teilen</button>
-        </div>
         <div class="set-row set-line">
           <span>Stil<small>Automatisch erkannt</small></span>
           <button class="btn" type="button" id="setOsBtn">iPhone</button>
@@ -291,6 +277,29 @@
           <span class="set-sub">Hintergrund <small>nur auf diesem Handy</small></span>
           <div class="swatches" id="bgPick" role="group" aria-label="Hintergrund"></div>
         </div>
+        <div class="set-row" id="aiRow">
+          <span class="set-sub">Deine Lieblings-KI <small>für «Foto mit KI» und Reste-Rezepte: Obsonare kopiert den Prompt und öffnet diese App</small></span>
+          <div class="mgroup" id="aiPick" role="group" aria-label="Lieblings-KI"></div>
+        </div>
+      </div>
+
+      <p class="label">Verbindung <small>WG-Server und Bring!-Liste</small></p>
+      <div class="card">
+        <form class="set-row" id="syncForm">
+          <label for="syncWg">WG-Name<small>Leer lassen = erste WG (wie bisher)</small></label>
+          <input type="text" id="syncWg" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="z.B. sonnenhof">
+          <label for="syncPin">WG-PIN<small>Einmal pro Handy, dann gemerkt. Bekommt ihr von Joshua.</small></label>
+          <div class="set-inline">
+            <input type="text" id="syncPin" inputmode="numeric" autocomplete="off">
+            <button class="btn dark" type="submit">Verbinden</button>
+          </div>
+        </form>
+        <div class="set-row" id="bringListField" hidden>
+          <label class="field">Bring!-Liste wählen<small>Hier landet «Bring! füllen»</small>
+            <select id="bringListSelect"></select>
+          </label>
+          <p class="hint" id="bringListHint" style="padding:0" hidden>Liste fehlt? In Bring! die WG-Liste mit <b>allmenbot@gmail.com</b> teilen und im Bot-Konto annehmen, dann hier neu verbinden.</p>
+        </div>
       </div>
 
       <p class="label">Über Obsonare</p>
@@ -302,7 +311,7 @@
           <p class="hint" style="padding:0">Obsonare ist ein privates, nicht kommerzielles Projekt von Joshua Baer für die eigene WG. Keine Werbung, kein Tracking. Rezepte: nur Fakten (Zutaten, Mengen) mit Link zur Originalseite. Bring! ist eine Marke der Bring! Labs AG; Obsonare ist nicht mit Bring! verbunden. Kontakt über GitHub.</p>
         </div>
       </div>
-      </details>
+      </div>
       <p class="legal" id="legalLinks"><a href="rechtliches.html#nutzung">Nutzungsbedingungen</a> · <a href="rechtliches.html#datenschutz">Datenschutz</a> · <a href="rechtliches.html#cookies">Cookies</a></p>
     </section>
   </main>

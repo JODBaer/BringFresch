@@ -197,8 +197,19 @@ check(d.querySelectorAll("#days .prow")[0].querySelectorAll(".av").length === 5,
 
 // 8. Einstellungen: Bring!-Liste + Mitbewohner oben, Rest unter «Mehr»
 check(!d.getElementById("syncUrl"), "keine Server-Adresse mehr in den Einstellungen");
-check(d.getElementById("setMore").open && d.getElementById("setMore").contains(d.getElementById("syncPin")), "ohne Verbindung: «Mehr» offen, PIN dort");
+check(!d.getElementById("setMore").hidden && d.getElementById("setMore").contains(d.getElementById("syncPin")), "ohne Verbindung: «Mehr» offen, PIN dort");
 check(!d.getElementById("setMore").contains(d.getElementById("attendance")) && !d.getElementById("setMore").contains(d.getElementById("meSelect")) && d.getElementById("setMore").contains(d.getElementById("members")) && d.getElementById("setMore").contains(d.getElementById("updateBtn")), "Einstellungen: direkt nur «Du bist» und «Wer isst wann?», alles andere unter «Mehr» (Joshua 27.11.)");
+// Issue #36: Verbindung ganz oben (vor «Du bist»), kein Speichern-Knopf, «Mehr» ist ein Knopf (klappt auf und zu)
+{
+  const conn = d.getElementById("connCard"), me = d.getElementById("meRow");
+  check(conn && !d.getElementById("setMore").contains(conn) && (conn.compareDocumentPosition(me) & w.Node.DOCUMENT_POSITION_FOLLOWING) && conn.contains(d.getElementById("syncStatus")) && conn.contains(d.getElementById("bringListName")) && conn.contains(d.getElementById("settingsState")), "Verbindung (Bring!-Liste, Status, gespeichert?) steht ganz oben");
+  check(!d.getElementById("settingsSaveBtn") && d.getElementById("syncNowBtn").textContent === "Verbinden", "kein Speichern-Knopf; nicht verbunden: oben «Verbinden»");
+  const more = d.getElementById("setMoreBtn");
+  more.click();
+  check(d.getElementById("setMore").hidden && more.getAttribute("aria-expanded") === "false", "«Mehr» antippen = zu");
+  more.click();
+  check(!d.getElementById("setMore").hidden && more.getAttribute("aria-expanded") === "true", "«Mehr» antippen = wieder auf");
+}
 const osBefore = d.getElementById("setOsBtn").textContent;
 d.getElementById("setOsBtn").click();
 check(d.getElementById("setOsBtn").textContent !== osBefore, "Stil in den Einstellungen umschaltbar");

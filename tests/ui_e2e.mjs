@@ -365,9 +365,9 @@ async function goTab(P, tab) {
   await tap(P, `.bnav [data-tab="${tab}"]`);
   await until(P, t => !document.getElementById(`tab-${t}`).hidden && [...document.querySelectorAll(".tab")].filter(s => !s.hidden).length === 1, `Tab ${tab} erscheint nicht`, tab);
   // Einstellungen: direkt nur «Du bist» + «Wer isst wann?» (Joshua 27.11.) – für alles andere «Mehr» aufklappen wie ein Mensch
-  if (tab === "wg" && !(await P.page.$eval("#setMore", d => d.open))) {
-    await tap(P, "#setMore > summary");
-    await until(P, () => document.getElementById("setMore").open, "«Mehr» geht nicht auf");
+  if (tab === "wg" && (await P.page.$eval("#setMore", d => d.hidden))) {
+    await tap(P, "#setMoreBtn"); // Knopf statt <details> (Issue #36: ging auf dem iPhone nicht auf)
+    await until(P, () => !document.getElementById("setMore").hidden && document.getElementById("setMoreBtn").getAttribute("aria-expanded") === "true", "«Mehr» geht nicht auf");
   }
 }
 async function noHScroll(P, tag) {
@@ -1151,7 +1151,8 @@ await step(A, "Einstellungen über ⋮: nicht verbunden, «Mehr» offen", async 
   await goTab(A, "wg");
   await noHScroll(A, "Einstellungen");
   expect((await text(A, "#syncStatus")).startsWith("Nicht verbunden"), "Status");
-  expect(await A.page.$eval("#setMore", d => d.open), "«Mehr» zu");
+  expect(await A.page.$eval("#setMore", d => !d.hidden), "«Mehr» zu");
+  expect((await text(A, "#syncNowBtn")) === "Verbinden", "oben fehlt «Verbinden»");
   expect(await A.page.$eval("#bringListField", d => d.hidden), "Listenauswahl ohne Server sichtbar");
   await shot(A, "11-einstellungen");
 });
@@ -1216,9 +1217,11 @@ await step(A, "Ohne Server: Kalender und Abgleichen sagen, was fehlt", async () 
   await clearToasts(A);
   await tap(A, "#calendarBtn");
   await toastIs(A, /Zuerst mit dem WG-Server verbinden/);
-  await clearToasts(A);
+  // oben «Verbinden» statt «Abgleichen» (Issue #36): antippen = «Mehr» auf, gleich ins Feld WG-PIN
+  expect((await text(A, "#syncNowBtn")) === "Verbinden", "oben fehlt «Verbinden»");
+  await A.page.evaluate(() => { document.getElementById("setMore").hidden = true; });
   await tap(A, "#syncNowBtn");
-  await toastIs(A, /Zuerst die WG-PIN eingeben/);
+  await until(A, () => !document.getElementById("setMore").hidden && document.activeElement === document.getElementById("syncPin"), "«Verbinden» führt nicht zum WG-PIN");
 });
 
 let planLink = "";
@@ -1345,8 +1348,7 @@ await step(A, "Einstellungen: direkt die Seite (kein Pop-up); «Abgleichen»", a
   expect(await A.page.$eval("#tab-wg", t => !t.hidden && t.querySelector(".set-hero").getBoundingClientRect().height > 40), "Einstellungen nicht direkt sichtbar");
   await shot(A, "15-einstellungen");
   await clearToasts(A);
-  await A.page.evaluate(() => { document.getElementById("setMore").open = true; });
-  await tap(A, "#syncNowBtn");
+  await tap(A, "#syncNowBtn"); // «Abgleichen» steht oben neben der Bring!-Liste (Issue #36)
   await toastIs(A, /^Synchronisiert ✓/);
 });
 
@@ -1354,7 +1356,7 @@ await step(A, "Einstellungen: Wochenwahl öffnen → «Einfach zufällig planen�
   await goTab(A, "plan");
   const before = await titles(A);
   await goTab(A, "wg");
-  await A.page.evaluate(() => { document.getElementById("setMore").open = true; });
+  await A.page.evaluate(() => { document.getElementById("setMore").hidden = false; });
   await tap(A, "#setVoteBtn");
   await until(A, () => document.getElementById("voteDialog").open && document.querySelectorAll("#voteGrid .vcard").length === 14, "Wochenwahl geht nicht auf");
   // «＋ Neues Rezept» öffnet das Formular direkt; Schliessen ohne Speichern führt zurück in die Wochenwahl
@@ -1785,6 +1787,13 @@ await step(B, "Grundvorrat verbunden: «leer» merkt nur, «Prüfen» → Gegen�
   await send();
   expect(wgNames().includes(added[0]), "nicht wieder auf Bring!");
   await until(B, i => document.querySelector(`#shopList .vsec [data-vleer="${i}"] .vcart`), "Einkaufswagen am Artikel fehlt", idx);
+  // Issue #37: was aus dem Vorrat auf Bring! steht, zeigt auch der Reiter «Auf Bring!» (und zählt es mit)
+  const cntBefore = +(await text(B, "#cntOnBring"));
+  await tap(B, '#tab-shop .seg [data-filter="onBring"]');
+  await until(B, i => document.querySelector(`#shopList .vsec.onbring [data-vleer="${i}"]`), "Vorrat auf Bring! fehlt im Reiter «Auf Bring!»", idx);
+  expect(cntBefore >= (await B.page.$$eval("#shopList [data-shop]", l => l.length)) + 1, `Zahl «Auf Bring!» ohne Vorrat: ${cntBefore}`);
+  await tap(B, '#tab-shop .seg [data-filter="staples"]');
+  await until(B, () => document.getElementById("vAll"), "Vorrat-Liste fehlt");
   await shot(B, "07-grundvorrat");
   // In Bring! abgehakt (gekauft)
   wg().splice(wg().findIndex(x => x.name === added[0]), 1);
@@ -1984,7 +1993,6 @@ await step(B, "Geteilte Rezepte: eigene gehen standardmässig an alle WGs, Rezep
   kv.set("shared:index", JSON.stringify([...(kvJson("shared:index") || []), "sonnenhof"]));
   kv.set("shared:sonnenhof", JSON.stringify({ name: "Sonnenhof", updated: 1, recipes: [{ id: "custom-9", title: "Sonnenhof-Curry", diet: "vegi", servings: 4, prep_time_min: 30, ingredients: [{ name: "Kichererbsen", amount: "400", unit: "g" }], season_months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }] }));
   await goTab(B, "wg");
-  await B.page.evaluate(() => { document.getElementById("setMore").open = true; }); // «Abgleichen» liegt unter «Mehr»
   await tap(B, "#syncNowBtn");
   await until(B, () => (JSON.parse(localStorage.getItem("bringfrisch_shared_recipes") || "[]")).some(r => r.title === "Sonnenhof-Curry"), "geteiltes Rezept nicht abgeholt");
   await goTab(B, "plan");
@@ -2239,7 +2247,7 @@ await step(D, "Du bist: eigener Kreis umrandet; Zeit pro Tag ändern gilt für a
   expect((await D.page.$eval("#meSelect", s => s.value)) === me, "«Du bist» zeigt nicht mich");
   // wie ein Android-Handy: Abo über Google Kalender
   await D.page.evaluate(() => { window.__opened = ""; Object.defineProperty(navigator, "userAgent", { configurable: true, get: () => "Mozilla/5.0 (Linux; Android 15; Pixel 8)" }); });
-  await D.page.$eval("#setMore", d => { d.open = true; });
+  await D.page.$eval("#setMore", d => { d.hidden = false; });
   await clearToasts(D);
   await tap(D, "#calendarBtn");
   await until(D, () => /calendar\.google\.com\/calendar\/r\?cid=webcal/.test(window.__opened), "Google Kalender öffnet nicht");

@@ -85,7 +85,8 @@ await wait(200);
 const B = phone("jo");
 await wait(200);
 check(A.document.getElementById("syncStatus").textContent.startsWith("Verbunden"), "Handy A verbunden");
-check(A.document.getElementById("bringListName").textContent === "WG" && !A.document.getElementById("setMore").open, "Einstellungen zeigen die Bring!-Liste, «Mehr» bleibt zu");
+check(A.document.getElementById("bringListName").textContent === "WG" && A.document.getElementById("setMore").hidden, "Einstellungen zeigen die Bring!-Liste, «Mehr» bleibt zu");
+check(A.document.getElementById("syncNowBtn").textContent === "Abgleichen", "verbunden: oben «Abgleichen»");
 
 // Wochenwahl: A öffnet zuerst -> Kandidaten landen im Worker
 A.document.getElementById("openVoteBtn").click();
@@ -298,10 +299,10 @@ S1.document.getElementById("newMemberName").value = "Mia";
 S1.document.getElementById("addMemberForm").dispatchEvent(new S1.Event("submit", { cancelable: true }));
 S1.document.getElementById("dinnerTime").value = "19:00";
 S1.document.getElementById("dinnerTime").dispatchEvent(new S1.Event("change"));
-S1.document.getElementById("settingsSaveBtn").click();
+S1.document.getElementById("syncNowBtn").click(); // kein Speichern-Knopf mehr (Issue #36): «Abgleichen» schickt sofort
 await wait(600);
 const savedSettings = JSON.parse(store.get("settings") || "{}").settings || {};
-check(savedSettings.members && savedSettings.members.length === 5 && savedSettings.dinnerTime === "19:00", `«Speichern & an alle senden»: 5 Mitbewohner + Znacht 19:00 im WG-Server (${(savedSettings.members || []).length})`);
+check(savedSettings.members && savedSettings.members.length === 5 && savedSettings.dinnerTime === "19:00", `«Abgleichen» schickt sofort: 5 Mitbewohner + Znacht 19:00 im WG-Server (${(savedSettings.members || []).length})`);
 const S2 = phone("jo");
 await wait(500);
 pull(S2);

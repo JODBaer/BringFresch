@@ -179,6 +179,7 @@
     if (syncing) return;
     syncing = true;
     try {
+      if (settingsTimer) await pushSettingsNow(); // WG-Einstellungen gerade geändert: sofort an alle (statt «Speichern»)
       if (state.planPushTimer) await pushPlanNow();
       if (state.nextPushTimer) await pushNextNow();
       if (state.vorratTimer) await pushVorratNow();
@@ -308,13 +309,9 @@
     const isDefault = state.members.length === DEFAULT_MEMBERS.length && state.members.every((m, i) => m.name === DEFAULT_MEMBERS[i].name && m.diet === DEFAULT_MEMBERS[i].diet);
     save(SETTINGS_UPDATED_KEY, isDefault && !importer.customRecipes.length ? 0 : Date.now());
   }
+  // Steht oben in den Einstellungen neben «Verbunden ✓» (Issue #36: kein eigener Speichern-Knopf mehr – Änderungen
+  // gehen nach 0.8 s von selbst an alle, «Abgleichen» schickt sofort)
   function showSettingsState(t) { const el = $("settingsState"); if (el) el.textContent = t; }
-  $("settingsSaveBtn").onclick = async () => {
-    if (!connected()) return toast("Nicht verbunden: WG-PIN unter «Mehr» eingeben – bis dahin gilt alles nur auf diesem Handy");
-    const ok = await pushSettingsNow();
-    if (ok) { await pushPlanNow(); toast("Für alle gespeichert ✓ – die anderen sehen es beim nächsten Öffnen oder Herunterziehen"); }
-    else toast($("settingsState").textContent || "Speichern fehlgeschlagen");
-  };
 
   async function pullShared() {
     if (!connected()) return;
