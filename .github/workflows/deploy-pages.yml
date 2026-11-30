@@ -74,18 +74,15 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: curl -fsS --retry 3 --retry-delay 5 https://bringfrisch.bringfrisch-worker.workers.dev/health
 
-  deploy:
-    needs: [test, worker]
-    concurrency:
-      group: "pages"
-      cancel-in-progress: false
+  # Bauen + Hochladen in einem eigenen Job: deploy-pages direkt nach dem Hochladen im selben Job
+  # fand das Artefakt manchmal noch nicht («Found 0 artifact(s)», Release v1.18.0), und ein
+  # «Re-run failed jobs» lud dann ein zweites hoch («Multiple artifacts»). Getrennt sieht deploy
+  # das Artefakt sicher, und ein Re-run von deploy allein lädt nichts doppelt hoch.
+  build:
+    needs: test
     permissions:
       contents: read
       pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -104,6 +101,21 @@ jobs:
         uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: './_site'
+
+  deploy:
+    needs: [test, worker, build]
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5.0.1
