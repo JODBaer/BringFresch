@@ -1,6 +1,6 @@
 // Automatisch erzeugt von tools/update_hoflaeden.mjs – nicht von Hand bearbeiten (Ergänzungen: EXTRA im Skript).
 // Hofläden (hof), Märkte (markt), Hofautomaten (automat) – Daten © OpenStreetMap-Mitwirkende, ODbL.
-window.BF_HOF = { stand: "2026-11-18", items: [
+window.BF_HOF = { stand: "2026-12-01", items: [
   {"n":"Alpomat Hofprodukte","k":"automat","lat":47.38191,"lon":8.49639,"oh":"24/7","web":"https://www.alpomat.ch"},
   {"n":"Alpomat Hofprodukte","k":"automat","lat":47.41413,"lon":8.56012,"oh":"24/7","web":"https://www.alpomat.ch"},
   {"n":"Alpomat Hofprodukte","k":"automat","lat":47.39096,"lon":8.54064,"oh":"24/7","web":"https://www.alpomat.ch"},
@@ -51,7 +51,7 @@ window.BF_HOF = { stand: "2026-11-18", items: [
   {"n":"Hofautomat","k":"automat","lat":47.41422,"lon":8.51935},
   {"n":"Hofautomat","k":"automat","lat":47.3626,"lon":8.52196},
   {"n":"Hofautomat","k":"automat","lat":47.38391,"lon":8.50846},
-  {"n":"Hofautomat","k":"automat","lat":47.43627,"lon":8.47248},
+  {"n":"Hofautomat","k":"automat","lat":47.43628,"lon":8.47246},
   {"n":"Hofautomat","k":"automat","lat":47.39411,"lon":8.50449},
   {"n":"Hofautomat","k":"automat","lat":47.42384,"lon":8.49672},
   {"n":"Hofautomat","k":"automat","lat":47.39808,"lon":8.54001},
@@ -83,6 +83,7 @@ window.BF_HOF = { stand: "2026-11-18", items: [
   {"n":"Hofautomat","k":"automat","lat":47.19697,"lon":8.77976},
   {"n":"Hofautomat","k":"automat","lat":47.20863,"lon":8.70594},
   {"n":"Hofautomat","k":"automat","lat":47.15143,"lon":8.52101},
+  {"n":"Hofautomat","k":"automat","lat":47.42584,"lon":8.6864},
   {"n":"Hofautomat","k":"automat","lat":47.19508,"lon":8.52285},
   {"n":"Hofautomat","k":"automat","lat":47.36391,"lon":8.56645},
   {"n":"Hofautomat","k":"automat","lat":47.24734,"lon":8.63878},
@@ -309,7 +310,7 @@ window.BF_HOF = { stand: "2026-11-18", items: [
   {"n":"Hofladen Meier","k":"hof","lat":47.43546,"lon":8.54248,"ort":"Rümlang","adr":"6"},
   {"n":"Hofladen mit Bistro","k":"hof","lat":47.32396,"lon":8.50576,"ort":"Zürich","adr":"Grossackerstrasse 121","oh":"Mo-Sa 08:00-18:30; Su 09:00-18:30","web":"https://www.leimbihof.ch/"},
   {"n":"Hofladen mit Herz","k":"hof","lat":47.18538,"lon":8.50224,"ort":"Baar","oh":"Fr 09:00-11:30,14:00-18:00; Sa 09:00-14:00"},
-  {"n":"Hofladen Müselacher","k":"hof","lat":47.32373,"lon":8.75489,"ort":"Bertschikon","adr":"Usterstrasse 41","web":"https://www.direktvomhof.ch/"},
+  {"n":"Hofladen Müselacher","k":"hof","lat":47.32373,"lon":8.75489,"ort":"Bertschikon","adr":"Usterstrasse 41","oh":"Mo-Sa 07:00-21:00","web":"https://www.direktvomhof.ch/","bio":1},
   {"n":"Hofladen Pfanni Honig","k":"hof","lat":47.28573,"lon":8.66912,"web":"https://www.pfannihonig.ch/"},
   {"n":"Hofladen Platte","k":"hof","lat":47.27749,"lon":8.81358,"oh":"Tu-Fr 09:00-12:15,13:30-18:00; We 09:00-12:15; Sa 09:00-13:00"},
   {"n":"Hofladen Probsteihof","k":"hof","lat":47.39733,"lon":8.58179,"oh":"Mo-We,Fr 14:00-17:00; Th,Su off; Sa 13:00-16:00"},
@@ -333,7 +334,7 @@ window.BF_HOF = { stand: "2026-11-18", items: [
   {"n":"Iten Letzi Zug","k":"hof","lat":47.18056,"lon":8.50146,"oh":"Mo-Fr 08:00-12:00,13:30-18:30; Sa 08:00-13:00","web":"https://www.iten-letzi-zug.ch/"},
   {"n":"Juckerhof Seegräben","k":"hof","lat":47.3438,"lon":8.77284,"oh":"Nov-Apr: Mo-Su,PH 09:00-18:00;May-Oct: Mo-Su,PH 09:00-22:00","src":"discover","ort":"Seegräben","adr":"Dorfstrasse 23","web":"https://www.juckerfarm.ch"},
   {"n":"Kleintierzüchterverein Pfannenstiel","k":"hof","lat":47.26367,"lon":8.69098},
-  {"n":"Korrodihof","k":"hof","lat":47.26444,"lon":8.76224,"ort":"Hombrechtikon","adr":"Herrgass 12","web":"https://www.korrodihof.ch/"},
+  {"n":"Korrodihof","k":"hof","lat":47.26444,"lon":8.76224,"ort":"Hombrechtikon","adr":"Herrgass 12","web":"https://www.korrodihof.ch/hofladen.html"},
   {"n":"Kreatives Hoflädeli","k":"hof","lat":47.44266,"lon":8.72698,"oh":"09:00-20:00"},
   {"n":"Kuhn Hofmärt (Bietenholz Hofladen)","k":"hof","lat":47.41391,"lon":8.6838,"ort":"Effretikon","adr":"Hofstrasse 1","oh":"Mo-Fr 09:00-18:30; Sa 08:00-16:30","web":"https://www.kuhn-hofmaert.ch/"},
   {"n":"Lädeli im chline Stall","k":"hof","lat":47.37214,"lon":8.8093},
