@@ -89,6 +89,9 @@
         const more = document.getElementById("setMore");
         if (more) more.open = true;
       }, 50);
+    } else if (target === "push") {
+      clickTab("wg");
+      setTimeout(() => { const pc = document.getElementById("pushCard"); if (pc && pc.scrollIntoView) pc.scrollIntoView({ block: "start" }); }, 60);
     } else if (target === "welcome") {
       if (window.BF_APP && window.BF_APP.openWelcome) window.BF_APP.openWelcome();
       else {
@@ -142,6 +145,8 @@
     if (!t || !t.closest) return;
     let screen = null, elKey = null;
     if (t.closest("#openVoteBtn") || t.closest("#setVoteBtn") || t.closest("#wgo")) { screen = "vote"; elKey = "vote-card"; }
+    else if (t.closest("#nudgeBtn")) { screen = "vote"; elKey = "vote-nudge"; }
+    else if (t.closest("#voteRank")) { screen = "vote"; elKey = "vote-rankdays"; }
     else if (t.closest("#voteDialog")) { screen = "vote"; elKey = "vote-card"; }
     else if (t.closest("#msheet")) { screen = "msheet"; elKey = "msheet-swap"; }
     else if (t.closest("#hofLocate")) { screen = "hof"; elKey = "hof-locate"; }
@@ -152,6 +157,13 @@
     else if (t.closest("#catalogFilters")) { screen = "catalog"; elKey = "catalog-shared"; }
     else if (t.closest("#catalogDialog")) { screen = "catalog"; elKey = "catalog-copy"; }
     else if (t.closest("#welcomeWho")) { screen = "welcome"; elKey = "welcome-who"; }
+    else if (t.closest("#welcomeBring")) { screen = "welcome"; elKey = "welcome-bring"; }
+    else if (t.closest("#pushMarket")) { screen = "push"; elKey = "push-market"; }
+    else if (t.closest("#pushRemindBtn") || t.closest("#pushRemindCopy")) { screen = "push"; elKey = "push-remind"; }
+    else if (t.closest("#pushCard")) { screen = "push"; elKey = "push-on"; }
+    else if (t.closest("#inviteBtn") || t.closest("#inviteDialog")) { screen = "wg"; elKey = "wg-invite"; }
+    else if (t.closest("#members [data-val]")) { screen = "wg"; elKey = "wg-goals"; }
+    else if (t.closest(".nutri")) { screen = "plan"; elKey = "plan-nutri"; }
     else if (t.closest("#shopTool")) { screen = "shop"; elKey = "shop-cook"; }
     else if (t.closest("#syncNowBtn")) { screen = "sync"; elKey = "sync-pull"; }
     else if (t.closest("#compareDialog")) { screen = "compare"; elKey = "compare-send"; }
@@ -171,7 +183,10 @@
     else if (t.closest("#tab-shop .seg")) { screen = "shop"; elKey = "shop-seg"; }
     else if (t.closest("#shopSort")) { screen = "shop"; elKey = "shop-sort"; }
     else if (t.closest("#shopList")) { screen = "shop"; elKey = "shop-row"; }
-    else if (t.closest("#quickLinkBtn") || t.closest("#myRecipeNewBtn") || t.closest("#addRecipeBtn")) { screen = "season"; elKey = "season-link"; }
+    else if (t.closest("#addRecipeBtn") || t.closest("#addDialog")) { screen = "all"; elKey = "all-add"; }
+    else if (t.closest("#recipeSort")) { screen = "all"; elKey = "all-sort"; }
+    else if (t.closest("#recipeFilters")) { screen = "all"; elKey = "all-filter"; }
+    else if (t.closest("#quickLinkBtn") || t.closest("#myRecipeNewBtn")) { screen = "season"; elKey = "season-link"; }
     else if (t.closest("#fieldGrid") || t.closest("#storageGrid")) { screen = "season"; elKey = "season-veg"; }
     else if (t.closest("#bringListSelect") || t.closest("#bringListField")) { screen = "wg"; elKey = "wg-bringlist"; }
     else if (t.closest("#members") || t.closest("#addMemberForm") || t.closest("#meSelect")) { screen = "wg"; elKey = "wg-members"; }
