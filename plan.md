@@ -93,7 +93,7 @@ Ziel: Wer Obsonare zum ersten Mal öffnet, muss **nichts suchen und nichts erkl�
 
 ### Schritte (je zuerst HTML-Entwurf → Joshua entscheidet → bauen → eine Person testet ohne Hilfe)
 
-- [ ] **0. Einfach & saisonal – Grundrezepte × Saisongemüse** (zuerst, Joshua 25.11.: «es hat mir keine simplen Rezepte, es ist halt schon sehr saisonal – was auch das Ziel sein soll»)
+- [x] **0. Einfach & saisonal – Grundrezepte × Saisongemüse** (zuerst, Joshua 25.11.: «es hat mir keine simplen Rezepte, es ist halt schon sehr saisonal – was auch das Ziel sein soll») – **abgeschlossen 3.12.**: 9 Grundrezepte mit Add-on «Saison», mindestens 5 von 14 einfach in der Wochenwahl, Zeit-Abzeichen, Karten zeigen «Vegi · 6 Zutaten · 15′». Weitere Grundrezepte erst nach dem Praxistest, wenn die WG etwas vermisst (Joshua 3.12.).
   - Befund (Katalog 25.11.): 225 Rezepte, im November 159 in Saison, davon nur 48 «einfach» (≤ 8 Zutaten ohne Salz/Pfeffer/Öl/Wasser, ≤ 30 Min.), und die 13 Schnellen darunter sind kaum saisonal. Die importierten Rezepte haben meist 9–15 Zutaten und klingen nach Kochbuch. Joshuas Alltagsgerichte gibt es nur einzeln (Ghackets mit Hörnli) oder gar nicht (Poulet-Rahmsauce mit Reis, Gemüsepfanne mit Reis, schlichtes Ofengemüse).
   - **Joshuas Alltag** (seine Liste 25.11.) = die ersten 8 **Grundrezepte**, je von Hand geschrieben (kein Scraping), für 4 Personen, ≤ 8 Zutaten, ≤ 30 Min. Arbeit; das **Saisongemüse setzt die App ein** (Gemüse des Monats aus `season_items`, pro Grundrezept nur passende Sorten):
     1. **Hörnli & Ghacktes** mit Saisongemüse (Nov: Lauch · Sommer: Zucchetti · Frühling: Erbsen/Spinat), Apfelmus; vegi: Linsen oder Planted-Hack
@@ -218,6 +218,7 @@ Ziel: Wer Obsonare zum ersten Mal öffnet, muss **nichts suchen und nichts erkl�
   - Schutz: nur verbundene Handys (WG-PIN), höchstens ein paar Meldungen pro Stunde
 - [x] **Hell / Dunkel / Automatisch** zum Umschalten (pro Handy, Einstellungen → Stil); heute folgt der Dunkelmodus nur dem System. Die 10 `prefers-color-scheme`-Stellen im CSS und `applyTheme` müssen auf den Schalter hören
 - [x] **Gäste im Plan sichtbar**: «+1 Gast» bei den Kreisen (heute nur unter Einstellungen → Wer isst wann; die Zahl rechts zählt sie mit, man sieht aber nicht warum)
+- [x] **Gast = zusätzliche Person** (Joshua 3.12.): statt «+1 Gast» im Text unter dem Gericht ein eigener gestrichelter Kreis «G» (bei 2 Gästen «G2») hinter den Mitbewohnern. Eingetragen wird er weiter unter Einstellungen → Wer isst wann, dort nur an **aktiven Tagen** (Gericht geplant, jemand aus der WG isst mit); an anderen Tagen versteckt und nicht gekocht (`CORE.activeDay`/`guestsOf`). Im Plan nicht antippbar.
 - [x] **Lange Zutatenliste macht den Plan winzig** (Bug): Dichte wird jetzt nach einem normalen Menü gewählt, lange Listen scrollen im offenen Tag
   - Offen, nach Praxistest: Salz, Pfeffer, Öl, Wasser in der Tagesansicht ausblenden («+ 4 Gewürze & Vorrat» antippen = zeigen)
 - [x] **«Home-test» = Spielwiese**: wählbar für jede WG, die noch keine eigene Liste mit dem Bot verknüpft hat; gehört nie einer WG; die Test-Version schreibt ebenfalls hinein

@@ -351,7 +351,12 @@ gplan[gi].extra_guests = 1;
 
 const gd = boot({ bringfrisch_current_plan: gp, bringfrisch_plan_week: JSON.parse(md.localStorage.getItem("bringfrisch_plan_week")) }).window.document;
 const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnut").forEach(x => x.remove()); return c.textContent; }; // .mnut = Nährwerte, nur bei d3 sichtbar
-check(/\+1 Gast$/.test(metaNoNut(gd.querySelectorAll("#days .prow")[gi].querySelector(".meta"))), `Gast sichtbar in der Zeile (${metaNoNut(gd.querySelectorAll("#days .prow")[gi].querySelector(".meta"))})`);
+{ // Gast = eigener Kreis «G» bei den Essern, nicht mehr am Gericht (Joshua 3.12.)
+  const row = gd.querySelectorAll("#days .prow")[gi];
+  const g = row.querySelector(".who .av.guest");
+  check(!!g && g.textContent === "G" && !/Gast/.test(metaNoNut(row.querySelector(".meta"))), `Gast als Kreis «G» bei den Essern, nicht im Text (${g ? g.textContent : "kein Kreis"} / ${metaNoNut(row.querySelector(".meta"))})`);
+  check(gd.querySelectorAll("#days .av.guest").length === 1, "Kreis «G» nur am Tag mit Gast");
+}
 
 { // Ein Zustand: alles Geteilte liegt in state; Abonnenten werden nach refresh() gerufen
   const A = gd.defaultView.BF_APP;

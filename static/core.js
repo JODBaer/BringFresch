@@ -52,8 +52,12 @@
   // ---------------------------------------------------------------------------
   // Portionen = Esser + Gäste + Reste-Puffer
   // ---------------------------------------------------------------------------
+  // Aktiver Tag = Gericht geplant und jemand aus der WG isst mit. Gäste zählen nur dort (Joshua 3.12.:
+  // Gast = zusätzliche Person, eingetragen unter Einstellungen, an anderen Tagen versteckt – und dann auch nicht gekocht).
+  const activeDay = day => !!day && !day.empty && (day.eaters || []).length > 0;
+  const guestsOf = day => (activeDay(day) ? day.extra_guests || 0 : 0);
   function portionsFor(day) {
-    const people = day.eaters.length + (day.extra_guests || 0);
+    const people = day.eaters.length + guestsOf(day);
     if (people === 0) return 0; // niemand zuhause = es wird nicht gekocht
     return people + (day.leftover_buffer || 0);
   }
@@ -1519,7 +1523,7 @@
     normName, bringSuggest, vUnit, vPack, vQty, knappAb, isKnapp, setQty, boughtStaple, stapleUse, isBooked, bookWeek, unbookWeek, weeksBetween,
     emptyWeeks, oftLeer, monthsSince, isOld, qtyText, packText, qtyLevels,
     effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, baseVariants, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
-    DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor,
+    DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, activeDay, guestsOf,
     formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList,
     nutrientOf, nutritionFor, cleanNutrition, nutritionTag, nutritionText, GOAL_LABEL, GOAL_WORD, goalsOf, toggleGoal
   };

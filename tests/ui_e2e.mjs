@@ -1209,8 +1209,11 @@ await step(A, "Wer isst wann: Person an einem Tag ab/an, Gäste +1 … zurück a
   await until(A, () => document.querySelector('#attendance [data-day="0"][data-member="joshua"]').getAttribute("aria-pressed") === "true", "Joshua nicht zurück");
   for (let g = 1; g <= 5; g++) {
     await tap(A, '#attendance [data-guests="0"]');
-    await until(A, ([g, n]) => document.querySelector('#attendance [data-guests="0"]').textContent === String(g % 5) && +document.querySelector('.prow[data-i="0"] .num').textContent === n + (g % 5), `Gäste ${g % 5}`, [g, num0]);
+    await until(A, ([g, n]) => document.querySelector('#attendance [data-guests="0"]').textContent === String(g % 5) && +document.querySelector('.prow[data-i="0"] .num').textContent === n + (g % 5)
+      && (g % 5 ? (document.querySelector('.prow[data-i="0"] .who .av.guest') || {}).textContent === (g % 5 > 1 ? `G${g % 5}` : "G") : !document.querySelector('.prow[data-i="0"] .av.guest')), `Gäste ${g % 5} (Kreis «G»)`, [g, num0]);
   }
+  // Gast nur an aktiven Tagen: Tag ohne Gericht hat kein Gäste-Feld (Joshua 3.12.)
+  expect(await A.page.evaluate(() => window.BF_APP.state.plan.every((d, i) => !!document.querySelector(`#attendance [data-guests="${i}"]`) === window.BF_APP.CORE.activeDay(d))), "Gäste-Feld nur an aktiven Tagen");
 });
 
 await step(A, "Ohne Server: Kalender und Abgleichen sagen, was fehlt", async () => {

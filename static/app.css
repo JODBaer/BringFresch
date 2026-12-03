@@ -487,6 +487,9 @@ html.dark.glass .pday { background: rgba(255,255,255,.12); }
 .who { position: relative; display: flex; align-items: center; justify-self: end; padding-left: 4px; margin-right: 16px; --ov: -7px; padding-top: calc((var(--dayh) - 24px) / 2); }
 .av { position: relative; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 750 8.5px var(--font); font-stretch: 90%; border: 0; cursor: pointer; padding: 0; box-shadow: 0 0 0 2px var(--ring); transition: transform .3s var(--spring); }
 .av + .av { margin-left: var(--ov); }
+/* Gast = zusätzliche Person, gestrichelt (Joshua 3.12.); nicht antippbar – eingetragen unter Einstellungen */
+.av.guest { cursor: default; box-sizing: border-box; background: var(--surface) !important; color: var(--fg2) !important; border: 1.5px dashed var(--fg2); }
+.av.guest:active { transform: none; }
 .av:active { transform: scale(.88); }
 .glass .av { background: var(--pc); color: var(--on-pc); }
 .m3 .av { background: var(--pc); color: var(--on-pc); }
