@@ -28,8 +28,14 @@ check(C.portionsFor({ eaters: ["a", "b"], extra_guests: 1, leftover_buffer: 2 })
 check(C.portionsFor({ eaters: [], extra_guests: 0, leftover_buffer: 2 }) === 0, "niemand zuhause = nicht kochen");
 // Gast nur an aktiven Tagen (Gericht geplant, jemand aus der WG isst mit) – sonst versteckt und nicht gekocht (Joshua 3.12.)
 { const p = [{ extra_guests: 2 }, { extra_guests: 0 }, {}]; check(C.resetGuests(p) === true && p.every(d => !d.extra_guests) && C.resetGuests(p) === false, "neue Woche: Gäste auf 0 (nur wenn welche da waren)"); }
-check(C.portionsFor({ eaters: [], extra_guests: 2, leftover_buffer: 2 }) === 0 && C.guestsOf({ eaters: [], extra_guests: 2 }) === 0, "nur Gäste, niemand aus der WG = nicht kochen");
-check(C.guestsOf({ empty: true, eaters: ["a"], extra_guests: 1 }) === 0 && C.guestsOf({ eaters: ["a"], extra_guests: 1 }) === 1 && C.activeDay({ eaters: ["a"] }) && !C.activeDay({ empty: true, eaters: ["a"] }), "offener Tag: Gast zählt nicht; aktiver Tag: zählt");
+// Gäste zählen immer mit (Joshua 4.12.): «G2» = +2 in der Zahl und im Einkauf
+check(C.portionsFor({ eaters: ["a", "b"], extra_guests: 2, leftover_buffer: 2 }) === 6 && C.portionsFor({ eaters: [], extra_guests: 2, leftover_buffer: 2 }) === 4, "G2 = +2 Portionen, auch wenn niemand aus der WG mitisst");
+check(C.guestsOf({ empty: true, eaters: ["a"], extra_guests: 1 }) === 1 && C.guestsOf({}) === 0, "Gast zählt an jedem Tag");
+{ // Einkauf: 2 Gäste = Zutaten für 2 Personen mehr
+  const r = { title: "T", servings: 4, diet: "vegi", no_salad: true, no_addons: true, ingredients: [{ name: "Lauch", amount: "400", unit: "g" }] };
+  const amount = g => C.shoppingList({ plan: [{ ...r, eaters: ["a", "b"], leftover_buffer: 0, extra_guests: g }], members: [{ id: "a", diet: "vegi" }, { id: "b", diet: "vegi" }], staples: [], bringItems: [] }).find(i => /Lauch/.test(i.name));
+  check(amount(0) && amount(2) && amount(2).amount === 2 * amount(0).amount, `Einkauf: G2 verdoppelt Lauch für 2 Esser (${amount(0) && amount(0).amount} → ${amount(2) && amount(2).amount})`);
+}
 
 // Einkaufsliste: Menge skaliert, Grundvorrat erkannt, «alles für alle»
 const members = [{ id: "a", diet: "fleisch" }, { id: "b", diet: "vegi" }];
