@@ -99,9 +99,15 @@
       refresh();
     }
   }
+  // Plan vom WG-Server: stammt er aus einer älteren Woche, beginnt diese Woche ohne Gäste (Issue #42, wie app_start.js)
+  function weekPlanOf(remote) {
+    const plan = normalizeWeek(remote.plan);
+    if (remote.week && remote.week < weekKey()) app.CORE.resetGuests(plan);
+    return plan;
+  }
   function mergePlan(remote) {
     if (!newer("plan", remote)) return;
-    const theirs = normalizeWeek(remote.plan), b = baseOf("plan");
+    const theirs = weekPlanOf(remote), b = baseOf("plan");
     setCurrentPlan(merge3(b && b.data, currentPlan(), theirs, byIndex, dayView));
     setBase("plan", remote.updated, planViews(theirs));
     save(PLAN_UPDATED_KEY, Date.now());
@@ -376,7 +382,7 @@
         const todo = syncCase(baseOf("plan"), localUpdated, remote.updated);
         if (todo === "take") {
           if (!settingsServer && Array.isArray(remote.members) && remote.members.length) state.members = remote.members;
-          const theirs = normalizeWeek(remote.plan);
+          const theirs = weekPlanOf(remote);
           setCurrentPlan(theirs);
           save(KEYS.members, state.members);
           save(PLAN_UPDATED_KEY, remote.updated);

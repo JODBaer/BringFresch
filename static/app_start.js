@@ -76,6 +76,9 @@
   const planWeek = load(PLAN_WEEK_KEY, null);
   const rolled = !fromLink && planWeek && planWeek < weekKey() && state.nextDoc && state.nextDoc.week === weekKey() && !isOpenWeek(state.nextDoc.plan);
   if (rolled) state.plan = state.nextDoc.plan;
+  // Plan der Vorwoche bleibt stehen, die Gäste nicht: jede Woche beginnt ohne Gäste (Issue #42). Nur lokal – jedes Handy
+  // macht dasselbe, und ein Plan vom WG-Server aus einer älteren Woche wird beim Holen genauso geleert (app_sync.js).
+  if (!fromLink && !rolled && planWeek && planWeek < weekKey()) app.CORE.resetGuests(state.plan);
   if (state.nextDoc && state.nextDoc.week <= weekKey()) {
     state.nextDoc = null;
     remove(NEXT_KEY);

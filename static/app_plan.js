@@ -172,9 +172,9 @@
   const totalLabel = (day, idx) =>
     `${DAYS[idx]}: für ${portionsFor(day)} kochen (${day.eaters.length + app.CORE.guestsOf(day)} Personen + ${day.leftover_buffer || 0} Reste). Antippen: plus eins`;
 
-  // Gast = zusätzliche Person (eingetragen unter Einstellungen → Wer isst wann), nur an aktiven Tagen sichtbar
+  // Gast = zusätzliche Person (eingetragen unter Einstellungen → Wer isst wann), an jedem Tag mit Gast sichtbar (Issue #42)
   function guestHTML(day) {
-    const g = app.CORE.guestsOf(day);
+    const g = day.extra_guests || 0;
     return g ? `<span class="av guest" role="img" aria-label="${g} ${g === 1 ? "Gast isst" : "Gäste essen"} mit">G${g > 1 ? g : ""}</span>` : "";
   }
 

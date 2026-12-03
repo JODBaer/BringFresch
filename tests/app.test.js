@@ -356,6 +356,15 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   const g = row.querySelector(".who .av.guest");
   check(!!g && g.textContent === "G" && !/Gast/.test(metaNoNut(row.querySelector(".meta"))), `Gast als Kreis «G» bei den Essern, nicht im Text (${g ? g.textContent : "kein Kreis"} / ${metaNoNut(row.querySelector(".meta"))})`);
   check(gd.querySelectorAll("#days .av.guest").length === 1, "Kreis «G» nur am Tag mit Gast");
+  check(gd.querySelectorAll("#attendance [data-guests]").length === 7, "Gäste-Feld an allen 7 Tagen (Issue #42)");
+}
+{ // Neue Woche ohne geplante nächste Woche: Plan bleibt stehen, Gäste auf 0 (Issue #42)
+  const old = JSON.parse(JSON.stringify(gp));
+  (Array.isArray(old) ? old : old.plan).forEach(d => { d.extra_guests = 2; });
+  const od = boot({ bringfrisch_current_plan: old, bringfrisch_plan_week: "2026-W45" }).window;
+  const p = od.BF_APP.state.plan;
+  check(p.every(d => (d.extra_guests || 0) === 0) && !od.document.querySelector("#days .av.guest"), "neue Woche: alle Gäste wieder 0, kein Kreis «G»");
+  check(p.some(d => !d.empty && d.title === (Array.isArray(old) ? old : old.plan).find(x => !x.empty).title), "neue Woche: der Plan selbst bleibt stehen");
 }
 
 { // Ein Zustand: alles Geteilte liegt in state; Abonnenten werden nach refresh() gerufen
