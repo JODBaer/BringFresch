@@ -1017,7 +1017,7 @@ await step(A, "Rezepte bleiben Rezepte: Grundrezept = eine Karte, Add-on Saison 
   expect((await A.page.$eval(`${ho} .vbt`, e => e.textContent)) === "Hörnli & Ghacktes", "Titel ohne Gemüse erwartet");
   await tap(A, '#allList .asec[data-src="einfach"] .amore');
   await until(A, () => !!document.querySelector('#allList .acard[data-id="b-ofen"]'), "«Alle 9 zeigen» bei Einfach fehlt");
-  expect(/15′ · 55′ total/.test(await A.page.$eval('#allList .acard[data-id="b-ofen"] .vbm', e => e.textContent)), "aktive + totale Zeit fehlt beim Ofengemüse");
+  expect(/\d Zutaten · 15′ · 55′ total/.test(await A.page.$eval('#allList .acard[data-id="b-ofen"] .vbm', e => e.textContent)), "Zutatenzahl + aktive + totale Zeit fehlt beim Ofengemüse");
   await tap(A, `${ho} .vfront`);
   await until(A, c => document.querySelector(c)?.classList.contains("open"), "Karte dreht nicht um", ho);
   const addon0 = await text(A, `${ho} .ab-addon`);
