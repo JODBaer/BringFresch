@@ -27,6 +27,7 @@ check(bad.length === 0, `7 Jahre Tag für Tag: Montag der KW und «nächste Woch
 check(C.portionsFor({ eaters: ["a", "b"], extra_guests: 1, leftover_buffer: 2 }) === 5, "2 Esser + 1 Gast + 2 Reste = 5 Portionen");
 check(C.portionsFor({ eaters: [], extra_guests: 0, leftover_buffer: 2 }) === 0, "niemand zuhause = nicht kochen");
 // Gast nur an aktiven Tagen (Gericht geplant, jemand aus der WG isst mit) – sonst versteckt und nicht gekocht (Joshua 3.12.)
+{ const p = [{ extra_guests: 2 }, { extra_guests: 0 }, {}]; check(C.resetGuests(p) === true && p.every(d => !d.extra_guests) && C.resetGuests(p) === false, "neue Woche: Gäste auf 0 (nur wenn welche da waren)"); }
 check(C.portionsFor({ eaters: [], extra_guests: 2, leftover_buffer: 2 }) === 0 && C.guestsOf({ eaters: [], extra_guests: 2 }) === 0, "nur Gäste, niemand aus der WG = nicht kochen");
 check(C.guestsOf({ empty: true, eaters: ["a"], extra_guests: 1 }) === 0 && C.guestsOf({ eaters: ["a"], extra_guests: 1 }) === 1 && C.activeDay({ eaters: ["a"] }) && !C.activeDay({ empty: true, eaters: ["a"] }), "offener Tag: Gast zählt nicht; aktiver Tag: zählt");
 

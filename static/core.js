@@ -52,10 +52,16 @@
   // ---------------------------------------------------------------------------
   // Portionen = Esser + Gäste + Reste-Puffer
   // ---------------------------------------------------------------------------
-  // Aktiver Tag = Gericht geplant und jemand aus der WG isst mit. Gäste zählen nur dort (Joshua 3.12.:
-  // Gast = zusätzliche Person, eingetragen unter Einstellungen, an anderen Tagen versteckt – und dann auch nicht gekocht).
+  // Gast = zusätzliche Person (Joshua 3.12.): an jedem Tag eintragbar und sichtbar (Issue #42), gekocht wird für ihn
+  // nur an aktiven Tagen (Gericht geplant und jemand aus der WG isst mit). Jede neue Woche beginnt ohne Gäste (resetGuests).
   const activeDay = day => !!day && !day.empty && (day.eaters || []).length > 0;
   const guestsOf = day => (activeDay(day) ? day.extra_guests || 0 : 0);
+  // Plan aus der Vorwoche bleibt stehen, die Gäste nicht: auf 0, Rückgabe = ob sich etwas geändert hat
+  function resetGuests(plan) {
+    let changed = false;
+    (plan || []).forEach(d => { if (d && d.extra_guests) { d.extra_guests = 0; changed = true; } });
+    return changed;
+  }
   function portionsFor(day) {
     const people = day.eaters.length + guestsOf(day);
     if (people === 0) return 0; // niemand zuhause = es wird nicht gekocht
@@ -1523,7 +1529,7 @@
     normName, bringSuggest, vUnit, vPack, vQty, knappAb, isKnapp, setQty, boughtStaple, stapleUse, isBooked, bookWeek, unbookWeek, weeksBetween,
     emptyWeeks, oftLeer, monthsSince, isOld, qtyText, packText, qtyLevels,
     effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, baseVariants, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
-    DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, activeDay, guestsOf,
+    DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, activeDay, guestsOf, resetGuests,
     formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList,
     nutrientOf, nutritionFor, cleanNutrition, nutritionTag, nutritionText, GOAL_LABEL, GOAL_WORD, goalsOf, toggleGoal
   };

@@ -71,10 +71,9 @@
       const on = day.eaters.includes(m.id);
       return `<td><button type="button" class="att${on ? "" : " off"}" data-day="${idx}" data-member="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(m.name)} am ${DAYS[idx]}">${esc(short[m.id])}</button></td>`;
     }).join("")}</tr>`).join("");
-    // Gäste nur an aktiven Tagen (Gericht geplant, jemand aus der WG isst mit), sonst leer (Joshua 3.12.)
-    const guests = `<tr><td>Gäste</td>${state.plan.map((day, idx) => app.CORE.activeDay(day)
-      ? `<td><button type="button" class="att guest" data-guests="${idx}" aria-label="Gäste am ${DAYS[idx]}: ${day.extra_guests || 0}">${day.extra_guests || 0}</button></td>`
-      : "<td></td>").join("")}</tr>`;
+    // Gäste an allen 7 Tagen eintragbar (Issue #42); gekocht wird für sie an aktiven Tagen (CORE.guestsOf)
+    const guests = `<tr><td>Gäste</td>${state.plan.map((day, idx) =>
+      `<td><button type="button" class="att guest" data-guests="${idx}" aria-label="Gäste am ${DAYS[idx]}: ${day.extra_guests || 0}">${day.extra_guests || 0}</button></td>`).join("")}</tr>`;
     const totals = `<tr><td class="muted">Portionen</td>${state.plan.map(day => `<td class="muted">${portionsFor(day)}</td>`).join("")}</tr>`;
     $("attendance").innerHTML = head + rows + guests + totals;
   }
