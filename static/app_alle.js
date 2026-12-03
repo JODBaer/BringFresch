@@ -40,7 +40,8 @@
     const href = recipeHref(r);
     const img = app.imgSpan(r); // gemeinsamer Bild-Lader (app_wahl.js)
     const a = CORE.activeMin(r), t = CORE.totalMin(r); // aktive Zeit zählt, Ofen daneben steht dabei (Joshua 25.11.)
-    const meta = `${r.is_leftovers ? "♻️" : r.quick ? "⚡" : DIET_LABEL[r.diet] || "Vegi"} · ${a}′${t > a ? ` · ${t}′ total` : ""}`;
+    const n = r.is_leftovers ? 0 : CORE.ingredientCount(r); // ohne Salz/Pfeffer/Öl/Wasser (Plan Schritt 0: «6 Zutaten · 25 Min.»)
+    const meta = `${r.is_leftovers ? "♻️" : r.quick ? "⚡" : DIET_LABEL[r.diet] || "Vegi"}${n ? ` · ${n} Zutaten` : ""} · ${a}′${t > a ? ` · ${t}′ total` : ""}`;
     const s = r.addons ? seasonal(r) : null;
     return `
       <div class="vcard acard${on.length ? " on" : ""}${open === id ? " open" : ""}${inSeason(r, month) ? "" : " off"}" data-id="${esc(id)}">
