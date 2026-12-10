@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'bringfrisch-cache-v115';
+﻿const CACHE_NAME = 'bringfrisch-cache-v116';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const STATIC_ASSETS = [
   './maerkte_spezial.js',
   './app_rezepte.js',
   './app_wahl.js',
+  './app_schritt.js',
   './app_alle.js',
   './app_sync.js',
   './app_einstellungen.js',

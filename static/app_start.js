@@ -108,7 +108,7 @@
   if (join) app.joinFromLink(join);
   else if (welcome) app.openWelcome();
   else if (app.openFromUrl()) { /* aus einer Benachrichtigung geöffnet (app_push.js) */ }
-  else if (app.wahlDue()) setTimeout(app.openWahlPop, 500);
+  // kein Wochenwahl-Pop-up mehr: die Karte «Nächster Schritt» oben im Plan zeigt es (Schritt 2, Joshua 10.12.)
   if (fromLink) toast("Wochenplan aus Link übernommen");
   else app.pullShared();
 

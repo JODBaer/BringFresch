@@ -235,7 +235,7 @@
     $("welcomeDialog").showModal();
   }
   // pop: Wochenwahl-Pop-up danach (nicht nach «Fertig», dort steht der nächste Schritt schon)
-  function closeWelcome({ pop = true } = {}) {
+  function closeWelcome() {
     save(WELCOME_KEY, true);
     $("welcomeDialog").close();
     renderSyncSettings();
@@ -243,7 +243,6 @@
     refresh();
     app.markWahl();
     if (app.connected()) app.pullShared(); // Stand der WG holen (setzt auch «Verbunden ✓»)
-    if (pop && app.wahlDue()) setTimeout(app.openWahlPop, 400);
   }
   $("welcomeJoin").addEventListener("submit", async e => {
     e.preventDefault();

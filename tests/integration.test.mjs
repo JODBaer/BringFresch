@@ -251,7 +251,7 @@ check(stB.find(x => /Olivenöl/.test(x.name)).in_stock === false && stB.find(x =
 
 // Herunterziehen: A ändert etwas und zieht -> sofort beim Server; B zieht -> hat es
 function pull(win) {
-  if (!win.document.getElementById("wpop").hidden) win.document.getElementById("wlater").click(); // Wochenwahl-Pop-up «Später»
+  // (kein Wochenwahl-Pop-up mehr seit Schritt 2)
   const ev = (type, y) => { const e = new win.Event(type); Object.defineProperty(e, "touches", { value: y == null ? [] : [{ clientY: y }] }); win.dispatchEvent(e); };
   ev("touchstart", 10); ev("touchmove", 60); ev("touchmove", 120); ev("touchend");
 }
@@ -273,8 +273,6 @@ check(/Synchronisiert/.test((B3.document.querySelector(".toast") || {}).textCont
 const T = "2026-11-12T12:00:00";
 const N1 = phone("joshua", T);
 await wait(400);
-const wpop = N1.document.getElementById("wpop");
-if (!wpop.hidden) N1.document.getElementById("wlater").click();
 N1.document.getElementById("weekChip").click();
 N1.document.querySelectorAll("#days .prow")[1].querySelector(".t").click();
 const pickN = N1.document.querySelector("#mlist .opt[data-id]");
@@ -286,7 +284,6 @@ const curTitle = JSON.parse(store.get("plan")).plan[1].title;
 check(curTitle !== nextTitle || JSON.parse(store.get("plan")).week !== "2026-W47", "laufender WG-Plan bleibt unberührt");
 const N2 = phone("jo", T);
 await wait(500);
-if (!N2.document.getElementById("wpop").hidden) N2.document.getElementById("wlater").click();
 N2.document.getElementById("weekChip").click();
 check(N2.document.querySelectorAll("#days .prow")[1].querySelector(".t").textContent === nextTitle, "Jo sieht Joshuas Plan für nächste Woche");
 
@@ -294,7 +291,6 @@ check(N2.document.querySelectorAll("#days .prow")[1].querySelector(".t").textCon
 const S1 = phone("joshua");
 await wait(500);
 S1.document.querySelectorAll("dialog[open]").forEach(d => d.close());
-if (!S1.document.getElementById("wpop").hidden) S1.document.getElementById("wlater").click();
 S1.document.getElementById("newMemberName").value = "Mia";
 S1.document.getElementById("addMemberForm").dispatchEvent(new S1.Event("submit", { cancelable: true }));
 S1.document.getElementById("dinnerTime").value = "19:00";

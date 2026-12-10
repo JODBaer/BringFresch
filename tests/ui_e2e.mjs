@@ -169,7 +169,6 @@ async function step(P, name, fn) {
       await P.page.evaluate(() => {
         document.querySelectorAll("dialog[open]").forEach(d => d.close());
         document.querySelectorAll(".msheet.show, .mscrim.show, .navmenu.show, .wscrim.show").forEach(e => e.classList.remove("show"));
-        const w = document.getElementById("wpop"); if (w) { w.hidden = true; w.classList.remove("show"); }
         document.querySelectorAll(".toast").forEach(t => t.remove());
       });
     } catch { /* Seite weg */ }
@@ -262,7 +261,7 @@ async function settle(P, h = null) {
   // Blatt/Pop-up/Menü/Fenstern. Endlos-Animationen und Symbol-Animationen anderswo zählen nicht.
   await P.page.waitForFunction(el => {
     const busy = a => a.playState === "running" && !(a.effect && a.effect.getTiming().iterations === Infinity);
-    const nodes = [...document.querySelectorAll(".msheet, .mscrim, .wpop, .wscrim, .navmenu, dialog[open], #days")];
+    const nodes = [...document.querySelectorAll(".msheet, .mscrim, .navmenu, dialog[open], #days")];
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) nodes.push(n);
     return nodes.every(n => n.getAnimations().every(a => !busy(a)));
   }, { timeout: 2500, polling: 50 }, h).catch(() => {});
@@ -409,19 +408,16 @@ async function waitPushed(P) { await sleep(1800); } // Plan/Vorrat werden nach 0
 // ---------------------------------------------------------------------------------------------
 const A = await phone({ name: "A-iphone-hell", os: "ios", scheme: "light", now: "2026-11-10T12:00:00" });
 
-await step(A, "Start: Wochenwahl-Pop-up für KW 46, roter Punkt, iPhone-Stil, hell", async () => {
-  await until(A, () => !document.getElementById("wpop").hidden && document.getElementById("wpop").classList.contains("show"), "Pop-up fehlt");
-  expect((await text(A, "#wpopText")).includes("KW 46"), "Pop-up nennt nicht KW 46");
-  expect(await A.page.$eval("#openVoteBtn", b => b.classList.contains("due")), "roter Punkt fehlt");
+await step(A, "Start: Karte «Wochenwahl für KW 46» oben im Plan, Wochenwahl-Knopf unten links, iPhone-Stil, hell", async () => {
+  await until(A, () => !document.getElementById("nextCard").hidden && document.getElementById("nextT").textContent === "Wochenwahl für KW 46", "Karte «Nächster Schritt» fehlt");
+  expect(!(await A.page.$("#wpop")), "Wochenwahl-Pop-up gibt es noch");
+  expect(await A.page.$eval("#openVoteBtn", b => !b.hidden && b.classList.contains("due") && b.getBoundingClientRect().left < 60), "Wochenwahl-Knopf unten links fehlt");
   expect(await A.page.$eval("html", h => h.classList.contains("glass")), "nicht im iPhone-Stil");
   expect((await background(A)) > 0.7, "Hintergrund nicht hell");
-  await shot(A, "01-start-popup");
+  await shot(A, "01-start-karte");
 });
 
-await step(A, "Pop-up «Später»: fliegt weg, roter Punkt bleibt", async () => {
-  await tap(A, "#wlater");
-  await until(A, () => document.getElementById("wpop").hidden, "Pop-up bleibt");
-  expect(await A.page.$eval("#openVoteBtn", b => b.classList.contains("due")), "roter Punkt weg");
+await step(A, "Plan: Kopfzeile und Wochen-Chip", async () => {
   expect(await text(A, "#weekLabel") === "KW 46 · November", `Kopfzeile: ${await text(A, "#weekLabel")}`);
   expect(await A.page.$eval("#weekChip", c => c.hidden), "Wochen-Chip am Dienstag sichtbar");
   await shot(A, "02-plan");
@@ -1423,9 +1419,7 @@ await step(A2, "Plan-Link öffnen: Plan übernommen, dunkel", async () => {
   await toastIs(A2, /Wochenplan aus Link übernommen/);
   expect((await titles(A2)).join() === (await titles(A)).join(), "anderer Plan als auf Handy A");
   expect((await background(A2)) < 0.3, "Hintergrund nicht dunkel");
-  await until(A2, () => !document.getElementById("wpop").hidden, "Pop-up fehlt");
-  await tap(A2, "#wlater");
-  await until(A2, () => document.getElementById("wpop").hidden, "Pop-up bleibt");
+  await until(A2, () => !document.getElementById("nextCard").hidden, "Karte «Nächster Schritt» fehlt");
   await shot(A2, "01-plan-dunkel");
   for (const t of ["shop", "season", "wg"]) { await goTab(A2, t); await noHScroll(A2, t); await shot(A2, `02-${t}`); }
   expect(A2.errors.length === 0, A2.errors.join(" | "));
@@ -1445,13 +1439,13 @@ await step(B, "Start verbunden: WG-Plan geladen, Android-Stil, dunkel", async ()
   expect((await titles(B)).join() === (await titles(A)).join(), "WG-Plan von Handy A nicht übernommen");
   expect(await B.page.$eval("html", h => h.classList.contains("m3")), "nicht Android-Stil");
   expect((await background(B)) < 0.3, "nicht dunkel");
-  await until(B, () => !document.getElementById("wpop").hidden && document.getElementById("wpop").classList.contains("show"), "Pop-up fehlt");
-  await shot(B, "01-start-popup");
+  await until(B, () => !document.getElementById("nextCard").hidden && /^Wochenwahl für KW 46$/.test(document.getElementById("nextT").textContent), "Karte «Wochenwahl» fehlt");
+  await shot(B, "01-start-karte");
 });
 
 let cand = [];
-await step(B, "Pop-up «Wochenwahl starten» öffnet die Wochenwahl mit 14 Gerichten", async () => {
-  await tap(B, "#wgo");
+await step(B, "Karte «Wochenwahl» → Knopf öffnet die Wochenwahl mit 14 Gerichten", async () => {
+  await tap(B, "#nextGo");
   await until(B, () => document.getElementById("voteDialog").open && document.querySelectorAll("#voteGrid .vcard").length === 14, "Wochenwahl geht nicht auf");
   expect((await text(B, "#voteSubtitle")).startsWith("KW 46 ·"), "Untertitel");
   cand = await B.page.$$eval("#voteGrid .vt", l => l.map(e => e.textContent));
@@ -2116,12 +2110,9 @@ const C = await phone({
   preset: { bringfrisch_sync: JSON.stringify({ url: WORKER, pin: PIN }), bringfrisch_me: JSON.stringify("joshua") },
 });
 let cur = [];
-await step(C, "Donnerstag: Pop-up für KW 47, «Später», roter Punkt, Chip «KW 47 →»", async () => {
+await step(C, "Donnerstag: Karte «Wochenwahl für KW 47», Knopf unten links, Chip «KW 47 →»", async () => {
   await until(C, () => document.getElementById("syncStatus").textContent === "Verbunden ✓", "nicht verbunden");
-  await until(C, () => !document.getElementById("wpop").hidden && document.getElementById("wpop").classList.contains("show"), "Pop-up fehlt");
-  expect((await text(C, "#wpopText")).includes("KW 47"), "Pop-up nennt nicht KW 47");
-  await tap(C, "#wlater");
-  await until(C, () => document.getElementById("wpop").hidden, "Pop-up bleibt");
+  await until(C, () => !document.getElementById("nextCard").hidden && document.getElementById("nextT").textContent === "Wochenwahl für KW 47", "Karte nennt nicht KW 47");
   expect(await C.page.$eval("#openVoteBtn", b => b.classList.contains("due")), "roter Punkt fehlt");
   expect((await text(C, "#weekChip")) === "KW 47 →", `Chip ${await text(C, "#weekChip")}`);
   cur = await titles(C);
@@ -2169,7 +2160,7 @@ await step(C, "Chip zurück, dann seitlich wischen: nächste Woche und zurück",
 });
 
 let w47 = [];
-await step(C, "Kalender-Symbol mit rotem Punkt: Wochenwahl für KW 47, 1 Stimme, übernehmen → alle Tage geplant", async () => {
+await step(C, "Wochenwahl-Knopf unten links: Wochenwahl für KW 47, 1 Stimme, übernehmen → alle Tage geplant", async () => {
   await tap(C, "#openVoteBtn");
   await until(C, () => document.getElementById("voteDialog").open && document.querySelectorAll("#voteGrid .vcard").length === 14, "Wochenwahl geht nicht auf");
   expect((await text(C, "#voteSubtitle")).startsWith("KW 47 (nächste Woche)"), await text(C, "#voteSubtitle"));
@@ -2194,7 +2185,8 @@ await step(C2, "Montag: die geplante KW 47 ist jetzt die laufende Woche", async 
   expect((await titles(C2)).join() === w47.join(), "Plan der KW 47 nicht übernommen");
   expect(await C2.page.$eval("#weekChip", c => c.hidden), "Chip am Montag sichtbar");
   await sleep(900);
-  expect(await C2.page.$eval("#wpop", p => p.hidden), "Pop-up, obwohl schon gewählt");
+  expect(await C2.page.$eval("#openVoteBtn", b => b.hidden), "Wochenwahl-Knopf unten links, obwohl schon übernommen");
+  expect(!/^Wochenwahl/.test(await text(C2, "#nextT")), `Karte will wählen, obwohl schon übernommen (${await text(C2, "#nextT")})`);
   await shot(C2, "01-montag");
   expect(C2.errors.length === 0 && C2.blocked.length === 0, [...C2.errors, ...C2.blocked].join(" | "));
 });
@@ -2231,9 +2223,9 @@ await step(D, "Erster Start: WG-Name + PIN, falscher PIN zeigt Fehler, dann «We
   await until(D, () => document.getElementById("syncStatus").textContent === "Verbunden ✓", "nicht verbunden");
 });
 await step(D, "Du bist: eigener Kreis umrandet; Zeit pro Tag ändern gilt für alle (mit Name); Kalender nur meine Abende", async () => {
-  // «Zum Plan»: kein Pop-up mehr (der Schritt «Hoi …» hat die Woche schon erklärt), roter Punkt bleibt
+  // «Zum Plan»: kein Pop-up, die Karte zeigt die Wochenwahl, Knopf unten links ist fällig
   await sleep(600);
-  expect(await D.page.evaluate(() => document.getElementById("wpop").hidden && document.getElementById("openVoteBtn").classList.contains("due")), "nach «Zum Plan»: Pop-up offen oder roter Punkt fehlt");
+  expect(await D.page.evaluate(() => !document.getElementById("nextCard").hidden && document.getElementById("openVoteBtn").classList.contains("due")), "nach «Zum Plan»: Karte oder Wochenwahl-Knopf fehlt");
   const me = await D.page.evaluate(() => JSON.parse(localStorage.getItem("bringfrisch_me")));
   expect((await count(D, '.prow[data-i="0"] .av.me')) === 1 && (await D.page.$eval('.prow[data-i="0"] .av.me', b => b.dataset.member)) === me, "eigener Kreis nicht umrandet");
   await tap(D, '.prow[data-i="0"] .pday');
