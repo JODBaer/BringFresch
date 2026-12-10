@@ -1,4 +1,5 @@
 <title>Obsonare Nächster Schritt</title>
+<meta name="claude:search" content="Klickbarer Entwurf einer App-Karte, die oben im Wochenplan immer den nächsten Schritt zeigt: Wochenwahl, Anstupsen, Übernehmen, Einkaufsliste füllen, Kochen. Links ein Handy mit dem Plan, oben Umschalter für den Stand der Woche, rechts Erklärung und vier offene Fragen mit Vorschlag.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Entwurf Schritt 2 (plan.md): eine Karte oben im Plan, die je nach Stand der Woche wechselt.
@@ -70,6 +71,8 @@ h1 { font-size: 26px; font-weight: 800; margin: 0; text-wrap: balance; }
 .opt { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 .opt b { display: block; }
 .box.now { border: 2px solid var(--accent); }
+.chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; font-size: 12px; color: var(--fg); font-weight: 600; margin-left: 4px; }
+.seg-like { align-self: flex-start; border: 1px solid var(--line); background: var(--card); padding: 7px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; }
 </style>
 
 <div class="page">
@@ -96,6 +99,7 @@ h1 { font-size: 26px; font-weight: 800; margin: 0; text-wrap: balance; }
           <li><b>Eine Zeile + Knopf</b>: alle 7 Tage bleiben sichtbar (auch auf dem kleinen iPhone).</li>
           <li>In der <b>ersten Woche</b> steht darunter ein kurzer Satz, was danach passiert.</li>
           <li>Ab Donnerstag gilt die Karte für die <b>nächste Woche</b> (wie heute der rote Punkt).</li>
+          <li><b>Neu (Rückmeldung 27.11.)</b>: nach «Bring! füllen» steht «Bring! öffnen» in der Karte (öffnet die Bring!-App, nicht die Webseite), am Resteabend «Mit KI kochen» (deine Lieblings-KI aus den Einstellungen).</li>
         </ul>
       </div>
       <div class="box">
@@ -116,6 +120,13 @@ h1 { font-size: 26px; font-weight: 800; margin: 0; text-wrap: balance; }
         <div class="opt"><b>B · Nur wer gewählt hat</b><small>Wer noch nicht gewählt hat, sieht «Du bist dran».</small></div>
         <p><small>Vorschlag: A.</small></p>
       </div>
+      <div class="box">
+        <h2>Frage 4: Wochenwahl-Knopf 📅 oben rechts</h2>
+        <div class="opt"><b>A · Knopf fällt weg</b><small>Die Karte öffnet die Wochenwahl. Später (nach dem Übernehmen) im Plan: Chip «Wochenwahl» in der Zeile «Wochenplan» neben «KW 49 →».</small></div>
+        <div class="opt"><b>B · Knopf bleibt, ohne roten Punkt</b><small>Für alle, die ihn schon kennen. Der Hinweis steht nur noch in der Karte.</small></div>
+        <p><small>Vorschlag: A. Im Handy links umschaltbar.</small></p>
+        <button type="button" id="calToggle" class="seg-like">Vorschau: Knopf <span id="calState">weg</span></button>
+      </div>
     </div>
   </div>
 </div>
@@ -132,23 +143,29 @@ const STATES = [
     x: "Alle haben gewählt. Ein Tipp legt die Top 7 auf die Tage (wie «7 Gerichte übernehmen»), mit Rückgängig." },
   { k: "bring", l: "Plan steht", ic: "🛒", t: "Bring! füllen", s: "12 Sachen für diese Woche", go: "Füllen",
     x: "Der Plan steht, auf Bring! fehlt noch etwas. Knopf = dieselbe Gegenüberstellung wie unten rechts im Einkauf." },
+  { k: "offen", l: "Auf Bring! ✓", ic: "✓", t: "Alles auf Bring!", s: "12 Sachen · Liste «WG»", go: "Bring! öffnen",
+    x: "Gleich nach dem Füllen (bis zum nächsten Morgen): ein Tipp öffnet die Bring!-App. Ersetzt den Chip «✓ in Bring!». Danach verschwindet die Karte bis zum Kochtag (Frage 2)." },
   { k: "heute", l: "Kochtag", ic: "🍳", t: "Heute: Kürbis-Risotto", s: "für 6 · 19:00 · 35 Min. aktiv", go: "Kochen", today: 1,
     x: "Alles erledigt, heute wird gekocht. Knopf = Kochansicht (Schritt 6); bis dahin öffnet er das Rezept." },
+  { k: "reste", l: "Resteabend", ic: "🥡", t: "Heute: Resteessen", s: "Was koche ich mit den Resten?", go: "Mit KI", today: 6,
+    x: "Am Tag mit Resteessen: Obsonare kopiert einen fertigen Prompt (Esser heute, wer vegi ist, einfach, was im Vorrat ist) und öffnet deine Lieblings-KI. Die Antwort einfügen kommt mit Schritt 5." },
   { k: "erste", l: "Erste Woche", ic: "🃏", t: "Wochenwahl für KW 48", s: "Antippen, was du essen willst", go: "Starten", empty: true, first: true,
     x: "Wie «Neue Woche», aber in der allerersten Woche mit einem kurzen Satz darunter." },
 ];
-let cur = 0;
+let cur = 0, calOn = false;
 const $ = id => document.getElementById(id);
 function render() {
   const st = STATES[cur];
   $("seg").innerHTML = STATES.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}">${s.l}</button>`).join("");
-  $("cal").classList.toggle("due", false);
+  $("cal").style.display = calOn ? "" : "none";
+  $("calState").textContent = calOn ? "bleibt (B)" : "weg (A)";
   $("scr").innerHTML = `<div class="next"><span class="ic" aria-hidden="true">${st.ic}</span><span><b>${st.t}</b><small>${st.s}</small></span><button class="go" type="button">${st.go}</button>${st.bar ? `<span class="bar"><i style="width:${st.bar}%"></i></span>` : ""}</div>
     ${st.first ? `<p class="first">Danach: die Top 7 kommen auf die Tage, ein Knopf füllt Bring!.</p>` : ""}
-    <div class="sec"><span>Wochenplan</span><small>Tag = Menü · Gericht = wechseln</small></div>
+    <div class="sec"><span>Wochenplan</span><small>${!calOn && !st.empty ? '<span class="chip">🃏 Wochenwahl</span> ' : ""}<span class="chip">KW 49 →</span></small></div>
     ${DAYS.map((d, i) => `<div class="day${st.today === i ? " today" : ""}${st.empty ? " empty" : ""}"><span class="d">${d}</span><span class="t">${st.empty ? "noch offen" : PLAN[i]}</span><span class="n">${st.empty ? "" : 6}</span></div>`).join("")}`;
   $("explain").innerHTML = `<h2>${st.l}</h2><p style="margin:0">${st.x}</p>`;
 }
 $("seg").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) { cur = +b.dataset.i; render(); } });
+$("calToggle").addEventListener("click", () => { calOn = !calOn; render(); });
 render();
 </script>
