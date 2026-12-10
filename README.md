@@ -4,6 +4,8 @@ WG-Menüplaner mit Schweizer Saisongemüse. Die WG wählt gemeinsam 7 Znacht fü
 
 **App:** <https://jodbaer.github.io/BringFresch/> (auf dem Handy öffnen → «Zum Home-Bildschirm»)
 
+**Doku-Übersicht mit Graphen:** [docs/uebersicht.md](docs/uebersicht.md) (auch als Obsidian-Vault nutzbar)
+
 ## Erster Start
 
 Neues Handy: **WG-Name + PIN** eingeben → **«Wer bist du?»** antippen (leere WG: sich selbst eintragen). Fertig.

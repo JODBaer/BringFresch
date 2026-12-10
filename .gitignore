@@ -41,3 +41,6 @@ dist-stage/
 .dev.vars*
 !.dev.vars.example
 !.env.example
+
+# Obsidian (Vault-Einstellungen pro Gerät, Übersicht: docs/uebersicht.md)
+.obsidian/

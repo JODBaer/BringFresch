@@ -1,0 +1,115 @@
+# Obsonare – Übersicht
+
+Startseite für die Doku. Funktioniert auf GitHub (Graphen werden gezeichnet) und in **Obsidian**: Ordner `BringFresch` als Vault öffnen, diese Seite anheften, Graph-Ansicht zeigt alle Dokumente, die von hier aus verlinkt sind. Links sind normale Markdown-Links (keine `[[…]]`), damit sie auf GitHub auch gehen.
+
+Stand: 10.12.2026 · aktueller Stand und nächster Schritt: [Übergabe – Stand](uebergabe-stand.md)
+
+## Dokumente
+
+```mermaid
+graph LR
+  U[Übersicht] --> S[Übergabe – Stand]
+  U --> CM[CLAUDE.md]
+  U --> P[plan.md]
+  U --> E[entscheide.md]
+  U --> R[README.md]
+  S --> O2[Obsonare 2.0.0]
+  O2 --> UZ[Umzug Obsonare]
+  P --> PB[Plan Benachrichtigungen]
+  P --> PH[Plan Hofläden]
+  P --> D1[Plan D1]
+  P --> RF[Refactoring-Plan]
+  U --> T[Teststrategie]
+  U --> DS[Design-Entwürfe]
+  S --> UA[ältere Übergaben]
+```
+
+| Bereich | Dokument |
+|---|---|
+| **Einstieg** | [Übergabe – Stand](uebergabe-stand.md) · [CLAUDE.md](../CLAUDE.md) (Regeln, Fachregeln, Befehle) · [README](../README.md) |
+| **Planung** | [plan.md](../plan.md) · [Entscheide](../entscheide.md) · [Plan D1](plan-d1.md) · [Refactoring-Plan](refactoring-plan.md) |
+| **Pläne einzelner Funktionen** | [Benachrichtigungen](plan/benachrichtigungen.md) · [Hofläden-Übersicht](plan/hoflaeden-uebersicht.md) |
+| **Obsonare 2.0.0** | [Übergabe Obsonare 2](uebergabe-obsonare-2.md) · [Umzug Obsonare](umzug-obsonare.md) |
+| **Tests** | [Teststrategie](teststrategie.md) |
+| **Design** | [Plan-Redesign (massgeblich)](design/Obsonare-Plan-Redesign.md) · HTML-Entwürfe in `design/` (im Browser öffnen), Architektur interaktiv: `design/obsonare-architektur.html` |
+| **Ältere Übergaben** | [Umbau](uebergabe-umbau.md) · [v2](uebergabe-v2.md) · [Extras & Rezepte](uebergabe-extras-rezepte.md) |
+
+## Architektur
+
+```mermaid
+graph TB
+  subgraph Handy["Handy – PWA (static/, GitHub Pages)"]
+    APP["App-Skripte app*.js<br/>(Namensraum BF_APP)"]
+    CORE["core.js – reine Regeln (BF_CORE)"]
+    STORE["store.js – localStorage (BF_STORE)"]
+    DATA["standalone_data.js · recipes_imported.js<br/>bring_catalog.js · hoflaeden.js"]
+    SW["sw.js – Offline-Cache"]
+    APP --> CORE
+    APP --> STORE
+    APP --> DATA
+  end
+  subgraph Worker["Cloudflare Worker (worker/src)"]
+    IDX["index.js – Endpunkte"]
+    AUTH["auth.js – WG, PIN, Sperre"]
+    SP["speicher.js – Abgleich, Sicherung"]
+    BR["bring.js – Bot"]
+    KAL["kalender.js – iCal"]
+    REZ["rezept.js – Link-Import, Bilder"]
+    GE["geteilt.js – geteilte Rezepte"]
+    PU["push.js – Web Push"]
+    EIN["einladung.js – Einladungslink"]
+    IDX --> AUTH & SP & BR & KAL & REZ & GE & PU & EIN
+  end
+  KV[("KV-Speicher")]
+  BRING[("Bring!-Liste")]
+  TOOLS["tools/import_recipes.py<br/>Monatsabgleich (GitHub Actions)"]
+  APP -- "X-WG + X-WG-PIN" --> IDX
+  IDX -. "import" .-> CORE
+  SP --> KV
+  BR --> BRING
+  TOOLS --> DATA
+```
+
+## App-Skripte (Ladereihenfolge in `index.html`)
+
+```mermaid
+graph LR
+  c[core.js] --> s[store.js] --> a[app.js]
+  a --> pl[app_plan] --> ek[app_einkauf] --> vo[app_vorrat] --> ho[app_hof]
+  ho --> re[app_rezepte] --> wa[app_wahl] --> al[app_alle] --> sy[app_sync]
+  sy --> es[app_einstellungen] --> ei[app_einladen] --> pu[app_push] --> th[app_theme] --> st[app_start]
+```
+
+`app.js` = Grundlage (`state`, `refresh()`, `subscribe`), jede weitere Datei holt sich daraus, was sie braucht. Neue Datei → `index.html` + `STATIC_ASSETS` in `sw.js`.
+
+## Wochenablauf
+
+```mermaid
+graph LR
+  W["Wochenwahl<br/>14 Saison-Gerichte"] --> R["Ranking<br/>Top 7 → Tage"]
+  R --> P["Plan<br/>Esser, Gäste, Puffer"]
+  P --> E["Einkauf<br/>nach Gericht"]
+  V["Grundvorrat"] --> E
+  E --> B["Bring! füllen<br/>(Bot)"]
+  R -. "Platz 8+" .-> W
+```
+
+## Abgleich zwischen Handys
+
+```mermaid
+sequenceDiagram
+  participant A as Handy A
+  participant W as Worker
+  participant B as Handy B
+  A->>W: speichern (base = letzter Stand)
+  W-->>A: ok, neuer Stempel
+  B->>W: speichern (base = alter Stand)
+  W-->>B: 409 – jemand war schneller
+  B->>B: zusammenführen (pro Tag / Artikel)
+  B->>W: speichern (base = neuer Stand)
+  W-->>B: ok
+```
+
+## Worker-Endpunkte
+
+`/settings` · `/plan` (+ `/plan/:week`) · `/vorrat` · `/popular` · `/recipe` · `/recipes/shared` · `/img` · `/invite` + `/join/:id` · `/bring/lists` · `/bring/list` · `/bring/target` · `/bring/sync` · `/bring/remove` · `/cal-link` + `/cal/:token.ics` · `/erinnerung/:token` · `/backup` · `/health` · `/release/…` (nur Test-Server)
