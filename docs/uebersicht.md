@@ -4,6 +4,8 @@ Startseite für die Doku. Funktioniert auf GitHub (Graphen werden gezeichnet) un
 
 In Obsidian als Karte: [Doku-Karte](doku-karte.canvas) (Notizen nach Thema, Pfeile = Links).
 
+Code statt Doku: [App-Karte](app-karte.md) (wer ruft wen, eine Notiz pro Datei, als Karte: [app-karte.canvas](app-karte.canvas)) · Befunde: [App-Prüfung](app-pruefung.md)
+
 Stand: 10.12.2026 · aktueller Stand und nächster Schritt: [Übergabe – Stand](uebergabe-stand.md)
 
 ## Dokumente
@@ -32,6 +34,7 @@ graph LR
 | **Planung** | [plan.md](../plan.md) · [Entscheide](../entscheide.md) · [Plan D1](plan-d1.md) · [Refactoring-Plan](refactoring-plan.md) |
 | **Pläne einzelner Funktionen** | [Benachrichtigungen](plan/benachrichtigungen.md) · [Hofläden-Übersicht](plan/hoflaeden-uebersicht.md) |
 | **Obsonare 2.0.0** | [Übergabe Obsonare 2](uebergabe-obsonare-2.md) · [Umzug Obsonare](umzug-obsonare.md) |
+| **Code** | [App-Karte](app-karte.md) (aus dem Code erzeugt: `node tools/build_app_karte.mjs`) · [App-Karte als Canvas](app-karte.canvas) · [App-Prüfung 10.12.](app-pruefung.md) |
 | **Tests** | [Teststrategie](teststrategie.md) |
 | **Design** | [Plan-Redesign (massgeblich)](design/Obsonare-Plan-Redesign.md) · HTML-Entwürfe in `design/` (im Browser öffnen), Architektur interaktiv: `design/obsonare-architektur.html` |
 | **Ältere Übergaben** | [Umbau](uebergabe-umbau.md) · [v2](uebergabe-v2.md) · [Extras & Rezepte](uebergabe-extras-rezepte.md) |

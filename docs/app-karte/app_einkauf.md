@@ -1,0 +1,26 @@
+# app_einkauf.js
+
+*Einkauf: Liste (zu kaufen / auf Bring! / Grundvorrat), kopieren, Bring! füllen per Teilen/Kopieren.*
+
+`static/app_einkauf.js` · 152 Zeilen · Platz 9 von 22 in der Ladereihenfolge
+
+## Benutzt
+
+- [app.js](app.md) (15): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `state`, `toBuyItems`, `toast`
+- [app_vorrat.js](app_vorrat.md) (6): `cookSwHtml`, `knappShopHtml`, `onBringVorratHtml`, `renderTray`, `toggleOnBring`, `vorratShopHtml`
+- [app_sync.js](app_sync.md) (2): `connected`, `syncToBring`
+- [core.js](core.md) (5): `bringPayload`, `groupByCategory`, `groupByDish`, `isoWeek`, `plusWeek`
+- [store.js](store.md): `SHOP_SORT_KEY`
+
+## Wird benutzt von
+
+- [app_vorrat.js](app_vorrat.md) (3): `markedBring`, `renderShop`, `shopMarked`
+- [app.js](app.md) (1): `renderShop`
+- [app_sync.js](app_sync.md) (1): `openHandoff`
+
+## Bietet an (BF_APP)
+
+`shopMarked`, `markedBring`, `renderShop`, `openHandoff`
+
+---
+Zurück: [App-Karte](../app-karte.md)
