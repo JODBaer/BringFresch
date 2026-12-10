@@ -210,6 +210,43 @@
    "width": 900,
    "height": 260,
    "text": "# Obsonare – Doku-Karte\n\nAlle Notizen im Vault, nach Thema gruppiert. Pfeile = Links zwischen den Notizen (Doppelpfeil = beide verlinken sich). Die Übersicht verlinkt alle und ist hier ohne Pfeile.\n\nKarte doppelklicken = Notiz öffnen. Stand 10.12.2026."
+  },
+  {
+   "id": "g_code_karte",
+   "type": "group",
+   "label": "Code",
+   "x": -1300,
+   "y": 920,
+   "width": 1280,
+   "height": 320,
+   "color": "2"
+  },
+  {
+   "id": "n_app_karte",
+   "type": "file",
+   "file": "docs/app-karte.md",
+   "x": -1260,
+   "y": 980,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "n_app_canvas",
+   "type": "file",
+   "file": "docs/app-karte.canvas",
+   "x": -840,
+   "y": 980,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "n_app_pruef",
+   "type": "file",
+   "file": "docs/app-pruefung.md",
+   "x": -420,
+   "y": 980,
+   "width": 360,
+   "height": 220
   }
  ],
  "edges": [
@@ -398,6 +435,30 @@
    "fromNode": "8d84797944760afb",
    "toNode": "f763d4e632c0df84",
    "fromEnd": "arrow"
+  },
+  {
+   "id": "e_ak1",
+   "fromNode": "f81e1da0494c8e25",
+   "toNode": "n_app_karte",
+   "toEnd": "arrow"
+  },
+  {
+   "id": "e_ak2",
+   "fromNode": "f81e1da0494c8e25",
+   "toNode": "n_app_pruef",
+   "toEnd": "arrow"
+  },
+  {
+   "id": "e_ak3",
+   "fromNode": "n_app_karte",
+   "toNode": "n_app_canvas",
+   "toEnd": "arrow"
+  },
+  {
+   "id": "e_ak4",
+   "fromNode": "n_app_pruef",
+   "toNode": "n_app_karte",
+   "toEnd": "arrow"
   }
  ]
 }
