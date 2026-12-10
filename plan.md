@@ -330,3 +330,17 @@ Bewusst nicht von Paprika: Ablaufdaten pro Artikel (zu viel Pflege; «Im Kühlsc
 - Bring!-Batch-Schnittstelle (`PUT bringlists/{uuid}/items`, ein Aufruf statt einer pro Artikel) → hebt das 45-Artikel-Limit auf
 - Eigene Bilder für Artikel ohne Bring!-Bild (Bring!-API kann kein Hochladen; nur von Hand in der Bring!-App)
 - Grundvorrat zusätzlich als eigene Bring!-Liste «Vorrat» im Bot-Konto (oben = haben wir, «Zuletzt verwendet» = fehlt), geteilt mit allen, auch ohne PWA. Bot gleicht per Cron (~10 Min.) ab: leer → Einkaufsliste, gekauft → wieder «da». Vorher eine Woche ohne Code testen (Liste von Hand anlegen und teilen). Siehe Entscheid #22
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](docs/uebersicht.md)
+- [Übergabe – Stand 4.12.2026](docs/uebergabe-stand.md)
+- [Obsonare – Entscheide](entscheide.md)
+- [Refactoring-Plan (Arbeitsfassung für Claude)](docs/refactoring-plan.md)
+- [Vorbereitung: SQLite (Cloudflare D1 & node:sqlite), mehrere WGs, geteilte Rezepte](docs/plan-d1.md)
+- [Plan: Benachrichtigungen (Push)](docs/plan/benachrichtigungen.md)
+- [Plan: Hofläden & Märkte – Übersicht](docs/plan/hoflaeden-uebersicht.md)
+- [Obsonare – Redesign «Plan»-Ansicht (Übergabe zur Umsetzung)](docs/design/Obsonare-Plan-Redesign.md)
+- [Obsonare – Kontext für Claude](CLAUDE.md)

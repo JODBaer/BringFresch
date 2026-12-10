@@ -78,3 +78,12 @@ Als HTML unter `docs/design/hoflaeden-entwurf.html`, mit iPhone-Glas- und Androi
 1. `git fetch origin && git checkout ccr-c75d431f-nkpfcv` (oder davon einen neuen Branch), `git rebase origin/main`. Auf `main` arbeiten parallel andere Chats, Konflikte in `app.css` und `sw.js` (`CACHE_NAME`) sind üblich: beide Seiten behalten, Cache-Nummer eins über `main`.
 2. Diesen Plan lesen, dann mit Joshua 3.1 klären und 3.2 als HTML zeigen.
 3. Erst nach dem Entscheid 3.3 bauen.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](../uebersicht.md)
+- [Obsonare – Plan](../../plan.md)
+- [Plan: Benachrichtigungen (Push)](benachrichtigungen.md)
+- [Obsonare v2.0.0 – Neuigkeiten und Release (Stand 15.11.2026, letzter Commit 9a56156)](../uebergabe-v2.md)

@@ -48,3 +48,13 @@ und den Umzug auf dem heutigen `main` neu machen:
 - Die KV-Daten und die Daten-Schlüssel im Worker (`w:<wg>:…`, `shared:…`, `bot:…`) bleiben, wie sie sind.
   Umbenannt wird nur der Speicher auf dem Handy.
 - Den alten Worker «bringfrisch» nach dem Adressen-Umzug weiterlaufen lassen (alte Handys, Kalender-Abos).
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](uebersicht.md)
+- [Übergabe – Stand 4.12.2026](uebergabe-stand.md)
+- [Umzug BringFrisch → Obsonare](umzug-obsonare.md)
+- [Obsonare v2.0.0 – Neuigkeiten und Release (Stand 15.11.2026, letzter Commit 9a56156)](uebergabe-v2.md)
+- [Obsonare – Kontext für Claude](../CLAUDE.md)

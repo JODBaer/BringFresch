@@ -70,3 +70,11 @@ Reines Hellgrün nie mit weisser Schrift (zu wenig Kontrast).
 - Pull-to-Refresh mit Formwechsel-Ladeindikator (Android) bzw. Glas-Kreis (iPhone).
 - Hell/Dunkel folgt dem System, pro Handy umschaltbar (Einstellungen → Stil: Automatisch / Hell / Dunkel).
 - Mitbewohner-Anzahl im Prototyp über Einstellungen umschaltbar (4/5/7) – nur zum Testen.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](../uebersicht.md)
+- [Obsonare – Plan](../../plan.md)
+- [Obsonare – Kontext für Claude](../../CLAUDE.md)

@@ -35,3 +35,16 @@ Alle gesichert (gepusht); nichts davon geht verloren, nichts davon ist in Arbeit
 1. Hauptordner auf `main` (`git checkout main && git pull`).
 2. CLAUDE.md gilt; vor Code-Änderungen eigener Worktree, abgeben per PR mit Auto-Merge.
 3. Für die nächste Aufgabe: plan.md → «Als Nächstes» / Schritt 2.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](uebersicht.md)
+- [Obsonare – Plan](../plan.md)
+- [Übergabe: Obsonare 2.0.0 – Umbau](uebergabe-obsonare-2.md)
+- [Teststrategie (Pareto / Lean Six Sigma, Joshua 19.11.2026)](teststrategie.md)
+- [Obsonare – Kontext für Claude](../CLAUDE.md)
+- [Übergabe: Umbau (Review-Chat) → nächster Chat](uebergabe-umbau.md)
+- [Obsonare v2.0.0 – Neuigkeiten und Release (Stand 15.11.2026, letzter Commit 9a56156)](uebergabe-v2.md)
+- [Übergabe: Salat-Rezepte + «Extra / Side Dish» pro Tag](uebergabe-extras-rezepte.md)

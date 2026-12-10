@@ -65,3 +65,12 @@ Stehen auch im Entwurf (rechte Spalte):
 2. Welcher **Bauer nebenan**? Steht er in der Hofläden-Liste (Name), oder ein eigener Eintrag mit festem Tag?
 3. Anstupsen 1× pro Tag und Ruhezeit 21–8 so recht?
 4. «Alle haben gewählt» zusätzlich zur Meldung pro Stimme – ja/nein?
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](../uebersicht.md)
+- [Obsonare – Plan](../../plan.md)
+- [Plan: Hofläden & Märkte – Übersicht](hoflaeden-uebersicht.md)
+- [WG-Server einrichten (Cloudflare Worker)](../../worker/README.md)

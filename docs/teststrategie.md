@@ -41,3 +41,12 @@ Jeder Lauf schreibt Sekunden pro Schritt und Wiederholungen in die Zusammenfassu
 | wiederholte Browser-Schritte | nicht gezählt | < 5 % |
 
 Offen: Abgleich, Integration und App (jsdom) brauchen je ca. 30 s – vermutlich echte Wartezeiten statt vorgestellter Uhr.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](uebersicht.md)
+- [Obsonare – Kontext für Claude](../CLAUDE.md)
+- [Refactoring-Plan (Arbeitsfassung für Claude)](refactoring-plan.md)
+- [🥬 Obsonare](../README.md)

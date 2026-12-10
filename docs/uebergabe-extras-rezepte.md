@@ -29,3 +29,11 @@ Ersetzt den automatischen Zusatz von 50 g Salat pro Portion.
 1. Design als **HTML-Vorschau** zeigen (Knopf «+ Extra», Auswahl, Hinweis «eher leicht»).
 2. Bauen, `npm run ci` grün.
 3. Test-Version prüfen, dann Release.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](uebersicht.md)
+- [Übergabe – Stand 4.12.2026](uebergabe-stand.md)
+- [Obsonare – Plan](../plan.md)

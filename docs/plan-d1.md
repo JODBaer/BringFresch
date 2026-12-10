@@ -128,3 +128,12 @@ Für den späteren Umbau auf echte SQL-Tabellen (`worker/schema.sql`) bekommt `n
 - **Eigener Gebrauch:** keine öffentliche Plattform. «Geteilt» heisst: zwischen den WGs, die Joshua selbst anlegt. Darum genügt «für alle WGs»; Freigaben für einzelne WGs und die Herkunftsangabe sind nicht nötig. Geteilte Rezepte zeigen schlicht «geteilt».
 
 Grundsatz aus CLAUDE.md bleibt: **erst Praxistest mit der eigenen WG**, dann bauen. Bis dahin ändert dieses Dokument nichts am laufenden System.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](uebersicht.md)
+- [Obsonare – Plan](../plan.md)
+- [Refactoring-Plan (Arbeitsfassung für Claude)](refactoring-plan.md)
+- [Obsonare – Kontext für Claude](../CLAUDE.md)
