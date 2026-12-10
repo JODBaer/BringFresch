@@ -2,6 +2,8 @@
 
 Startseite für die Doku. Funktioniert auf GitHub (Graphen werden gezeichnet) und in **Obsidian**: Ordner `BringFresch` als Vault öffnen, diese Seite anheften, Graph-Ansicht zeigt alle Dokumente, die von hier aus verlinkt sind. Links sind normale Markdown-Links (keine `[[…]]`), damit sie auf GitHub auch gehen.
 
+In Obsidian als Karte: [Doku-Karte](doku-karte.canvas) (Notizen nach Thema, Pfeile = Links).
+
 Stand: 10.12.2026 · aktueller Stand und nächster Schritt: [Übergabe – Stand](uebergabe-stand.md)
 
 ## Dokumente

@@ -1,0 +1,403 @@
+{
+ "nodes": [
+  {
+   "id": "cb040b4c23f05f7a",
+   "type": "group",
+   "label": "Einstieg",
+   "x": -1300,
+   "y": -900,
+   "width": 860,
+   "height": 600,
+   "color": "4"
+  },
+  {
+   "id": "f81e1da0494c8e25",
+   "type": "file",
+   "file": "docs/uebersicht.md",
+   "x": -1260,
+   "y": -840,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "5d89fb1cccb06341",
+   "type": "file",
+   "file": "docs/uebergabe-stand.md",
+   "x": -840,
+   "y": -840,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "052a1484fd0d50e0",
+   "type": "file",
+   "file": "CLAUDE.md",
+   "x": -1260,
+   "y": -560,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "04c6e90faac2675a",
+   "type": "file",
+   "file": "README.md",
+   "x": -840,
+   "y": -560,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "e2e6c0f8c582b5e1",
+   "type": "group",
+   "label": "Planung",
+   "x": 300,
+   "y": -900,
+   "width": 1280,
+   "height": 600,
+   "color": "5"
+  },
+  {
+   "id": "f763d4e632c0df84",
+   "type": "file",
+   "file": "plan.md",
+   "x": 340,
+   "y": -840,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "8d84797944760afb",
+   "type": "file",
+   "file": "entscheide.md",
+   "x": 760,
+   "y": -840,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "46d900ba98d6d769",
+   "type": "file",
+   "file": "docs/plan-d1.md",
+   "x": 1180,
+   "y": -840,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "9bcc5de296ade8fc",
+   "type": "file",
+   "file": "docs/refactoring-plan.md",
+   "x": 340,
+   "y": -560,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "3bc6b295c24485e0",
+   "type": "file",
+   "file": "docs/teststrategie.md",
+   "x": 760,
+   "y": -560,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "1254c97537a1d499",
+   "type": "group",
+   "label": "Funktionen & Design",
+   "x": 300,
+   "y": 200,
+   "width": 860,
+   "height": 600,
+   "color": "6"
+  },
+  {
+   "id": "0417ef3de3a1404a",
+   "type": "file",
+   "file": "docs/plan/benachrichtigungen.md",
+   "x": 340,
+   "y": 260,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "1b7b8023a88188ae",
+   "type": "file",
+   "file": "docs/plan/hoflaeden-uebersicht.md",
+   "x": 760,
+   "y": 260,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "994812b8a077724e",
+   "type": "file",
+   "file": "worker/README.md",
+   "x": 340,
+   "y": 540,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "63148119ee012572",
+   "type": "file",
+   "file": "docs/design/Obsonare-Plan-Redesign.md",
+   "x": 760,
+   "y": 540,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "7dbe5dbdeff3a32b",
+   "type": "group",
+   "label": "Übergaben & Umzug",
+   "x": -1300,
+   "y": 200,
+   "width": 1280,
+   "height": 600,
+   "color": "3"
+  },
+  {
+   "id": "192494d9afd69ff6",
+   "type": "file",
+   "file": "docs/uebergabe-obsonare-2.md",
+   "x": -1260,
+   "y": 260,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "efd539d6a9e5445f",
+   "type": "file",
+   "file": "docs/umzug-obsonare.md",
+   "x": -840,
+   "y": 260,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "a39afa52b7287e54",
+   "type": "file",
+   "file": "docs/uebergabe-umbau.md",
+   "x": -420,
+   "y": 260,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "39045146082d10c5",
+   "type": "file",
+   "file": "docs/uebergabe-v2.md",
+   "x": -1260,
+   "y": 540,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "076f611fdbfa90cd",
+   "type": "file",
+   "file": "docs/uebergabe-extras-rezepte.md",
+   "x": -840,
+   "y": 540,
+   "width": 360,
+   "height": 220
+  },
+  {
+   "id": "5f7ea64de3edb839",
+   "type": "text",
+   "x": -1300,
+   "y": -1250,
+   "width": 900,
+   "height": 260,
+   "text": "# Obsonare – Doku-Karte\n\nAlle Notizen im Vault, nach Thema gruppiert. Pfeile = Links zwischen den Notizen (Doppelpfeil = beide verlinken sich). Die Übersicht verlinkt alle und ist hier ohne Pfeile.\n\nKarte doppelklicken = Notiz öffnen. Stand 10.12.2026."
+  }
+ ],
+ "edges": [
+  {
+   "id": "c8f2576a5f68e9ff",
+   "fromNode": "63148119ee012572",
+   "toNode": "052a1484fd0d50e0"
+  },
+  {
+   "id": "3606ce1e78e6848b",
+   "fromNode": "46d900ba98d6d769",
+   "toNode": "052a1484fd0d50e0"
+  },
+  {
+   "id": "f17b0c9541676bab",
+   "fromNode": "3bc6b295c24485e0",
+   "toNode": "052a1484fd0d50e0"
+  },
+  {
+   "id": "ec20223091d3eebf",
+   "fromNode": "192494d9afd69ff6",
+   "toNode": "052a1484fd0d50e0"
+  },
+  {
+   "id": "c1d34f970b0ee778",
+   "fromNode": "5d89fb1cccb06341",
+   "toNode": "052a1484fd0d50e0"
+  },
+  {
+   "id": "360f8633af0f3acc",
+   "fromNode": "efd539d6a9e5445f",
+   "toNode": "052a1484fd0d50e0"
+  },
+  {
+   "id": "381d8ce4301f0df7",
+   "fromNode": "8d84797944760afb",
+   "toNode": "052a1484fd0d50e0"
+  },
+  {
+   "id": "7a7038dd3f292e23",
+   "fromNode": "f763d4e632c0df84",
+   "toNode": "052a1484fd0d50e0"
+  },
+  {
+   "id": "b194a934cfce7bb3",
+   "fromNode": "3bc6b295c24485e0",
+   "toNode": "04c6e90faac2675a"
+  },
+  {
+   "id": "eaa1de785f811220",
+   "fromNode": "04c6e90faac2675a",
+   "toNode": "994812b8a077724e",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "98d2070ec2b47623",
+   "fromNode": "63148119ee012572",
+   "toNode": "f763d4e632c0df84",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "ae9152e8a9b5ec73",
+   "fromNode": "46d900ba98d6d769",
+   "toNode": "9bcc5de296ade8fc",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "52e21a21be31b7a0",
+   "fromNode": "46d900ba98d6d769",
+   "toNode": "f763d4e632c0df84",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "d218c5feb50d7d4c",
+   "fromNode": "0417ef3de3a1404a",
+   "toNode": "1b7b8023a88188ae",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "6b5b35b18c98d886",
+   "fromNode": "0417ef3de3a1404a",
+   "toNode": "f763d4e632c0df84",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "6e6fbde1c7ea210e",
+   "fromNode": "0417ef3de3a1404a",
+   "toNode": "994812b8a077724e",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "1797f6c14952f33d",
+   "fromNode": "1b7b8023a88188ae",
+   "toNode": "39045146082d10c5",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "8607ee1d40bd9f1d",
+   "fromNode": "1b7b8023a88188ae",
+   "toNode": "f763d4e632c0df84",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "777c1ed7baeb24a5",
+   "fromNode": "9bcc5de296ade8fc",
+   "toNode": "3bc6b295c24485e0",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "236bfa633e6aac1c",
+   "fromNode": "9bcc5de296ade8fc",
+   "toNode": "a39afa52b7287e54",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "c4c891e682e51495",
+   "fromNode": "9bcc5de296ade8fc",
+   "toNode": "f763d4e632c0df84",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "136249b86777825b",
+   "fromNode": "5d89fb1cccb06341",
+   "toNode": "3bc6b295c24485e0"
+  },
+  {
+   "id": "922374b06ebce8d2",
+   "fromNode": "076f611fdbfa90cd",
+   "toNode": "5d89fb1cccb06341",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "65299022f5d76c96",
+   "fromNode": "076f611fdbfa90cd",
+   "toNode": "f763d4e632c0df84"
+  },
+  {
+   "id": "751997d3d4e300c7",
+   "fromNode": "192494d9afd69ff6",
+   "toNode": "5d89fb1cccb06341",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "fc121d124c729a03",
+   "fromNode": "192494d9afd69ff6",
+   "toNode": "39045146082d10c5",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "f60ec54d5dba7818",
+   "fromNode": "192494d9afd69ff6",
+   "toNode": "efd539d6a9e5445f",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "0bf520a5c081b08a",
+   "fromNode": "5d89fb1cccb06341",
+   "toNode": "a39afa52b7287e54",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "edc661cb149b79eb",
+   "fromNode": "5d89fb1cccb06341",
+   "toNode": "39045146082d10c5",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "a020acd439210684",
+   "fromNode": "5d89fb1cccb06341",
+   "toNode": "f763d4e632c0df84",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "5c28b7ba664a67f1",
+   "fromNode": "a39afa52b7287e54",
+   "toNode": "8d84797944760afb",
+   "fromEnd": "arrow"
+  },
+  {
+   "id": "a3802aa90ff1e760",
+   "fromNode": "a39afa52b7287e54",
+   "toNode": "f763d4e632c0df84"
+  },
+  {
+   "id": "46efa1c02101355d",
+   "fromNode": "8d84797944760afb",
+   "toNode": "f763d4e632c0df84",
+   "fromEnd": "arrow"
+  }
+ ]
+}
