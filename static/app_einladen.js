@@ -163,8 +163,8 @@
     $("welcomeDoneOk").hidden = !listName;
     $("welcomeDoneOk").textContent = listName ? `Bring! ist verbunden ✓ Liste «${listName}»` : "";
   }
-  $("welcomeVoteBtn").onclick = () => { app.closeWelcome({ pop: false }); app.openVoteFor(); };
-  $("welcomeDoneBtn").onclick = () => app.closeWelcome({ pop: false });
+  $("welcomeVoteBtn").onclick = () => { app.closeWelcome(); app.openVoteFor(); };
+  $("welcomeDoneBtn").onclick = () => app.closeWelcome();
   $("welcomeDialog").addEventListener("close", stopPoll);
 
   Object.assign(app, { joinFromLink, afterWho, showWelcomeStep: showStep, openInvite });

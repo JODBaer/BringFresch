@@ -347,7 +347,7 @@
   }
   $("voteDialog").addEventListener("close", () => clearInterval(votePoll));
 
-  // Kalender-Symbol: ab Donnerstag geht es zur nächsten Woche, solange dort noch nichts gewählt ist
+  // Wochenwahl (Knopf unten links, Karte «Nächster Schritt»): ab Donnerstag geht es zur nächsten Woche, solange dort noch nichts gewählt ist
   function openVoteFor() {
     if (canPlanNext() && !state.viewNext && !wahlDone(nextWeekKey())) app.setWeekView(true);
     openVote();
@@ -462,7 +462,7 @@
   // Faire Tagesverteilung: Gericht auf Tag, an dem seine Fans zuhause sind (+2 je Fan), Wunschtag +3
   const assignDays = recipeIds => CORE.assignDays(recipeIds, state.plan, state.members, state.vote.votes);
 
-  $("voteApplyBtn").onclick = () => {
+  function applyVote() {
     const top = ranking().slice(0, PLAN_SIZE);
     const withVotes = top.filter(x => x.voters.length > 0).length;
     if (withVotes === 0) return toast("Noch niemand hat gewählt");
@@ -480,14 +480,22 @@
       label: "Rückgängig",
       run: () => { state.plan = previous; savePlan(); refresh(); }
     });
-  };
+  }
+  $("voteApplyBtn").onclick = applyVote;
+  // Karte «Nächster Schritt» → «Übernehmen»: ein Tipp legt die Top 7 der Zielwoche auf die Tage (mit Rückgängig)
+  function applyFromCard() {
+    if (canPlanNext() && !state.viewNext) app.setWeekView(true);
+    picked = {};
+    state.vote = loadVote();
+    applyVote();
+  }
 
   $("voteRandomBtn").onclick = () => {
     $("voteDialog").close();
     app.planRandomWeek();
   };
 
-  // Wochenwahl-Pop-up: beim Start, wenn für diese Woche noch nichts gewählt ist
+  // Für diese Woche schon gewählt (oder übernommen)?
   function wahlDone(week = shownWeek()) {
     if (load(STORE.wahlKey(week), false)) return true;
     if (week === nextWeekKey() && state.nextDoc && state.nextDoc.week === week && Array.isArray(state.nextDoc.plan) && state.nextDoc.plan.every(d => !d.empty)) return true;
@@ -495,44 +503,9 @@
     const me = load(ME_KEY, null);
     return !!(v && v.week === week && me && v.votes && v.votes[me] && (v.votes[me].likes || []).length);
   }
-  // Roter Punkt: Mo–Mi für diese Woche, ab Donnerstag für die nächste
+  // Wochenwahl fällig (roter Punkt am schwebenden Knopf): Mo–Mi für diese Woche, ab Donnerstag für die nächste
   const wahlDue = () => (canPlanNext() ? !wahlDone(nextWeekKey()) : !wahlDone(weekKey()));
-  function markWahl() { $("openVoteBtn").classList.toggle("due", wahlDue()); }
-  function openWahlPop() {
-    $("wpopText").textContent = canPlanNext()
-      ? `Ab Donnerstag könnt ihr schon die nächste Woche planen. Für KW ${isoWeek(plusWeek())} ist noch nichts gewählt.`
-      : `Für KW ${isoWeek(new Date())} ist noch nichts gewählt. Stellt den Plan in einer Minute zusammen – der Rest füllt sich von selbst.`;
-    const pop = $("wpop");
-    pop.hidden = false;
-    pop.style.cssText = "";
-    requestAnimationFrame(() => requestAnimationFrame(() => { pop.classList.add("show"); $("wscrim").classList.add("show"); }));
-    setTimeout(() => $("wgo").focus({ preventScroll: true }), 350);
-  }
-  // Pop-up fliegt in das Kalender-Symbol oben (FLIP)
-  function dockWahlPop(then) {
-    const pop = $("wpop");
-    const btn = $("openVoteBtn");
-    $("wscrim").classList.remove("show");
-    const finish = () => { pop.classList.remove("show"); pop.hidden = true; markWahl(); if (then) then(); };
-    const a = pop.getBoundingClientRect();
-    const b = btn.getBoundingClientRect();
-    if (!pop.animate || !a.width || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
-    const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
-    const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
-    const anim = pop.animate([
-      { transform: getComputedStyle(pop).transform, opacity: 1 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${b.width / a.width}, ${b.height / a.height})`, opacity: 0, borderRadius: "999px" }
-    ], { duration: 520, easing: "cubic-bezier(.3,0,.1,1)" });
-    anim.onfinish = () => {
-      finish();
-      if (btn.animate) btn.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)" }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.34,1.45,.5,1)" });
-    };
-  }
-  $("wgo").onclick = () => dockWahlPop(openVoteFor);
-  $("wlater").onclick = () => dockWahlPop();
-  $("wscrim").onclick = () => dockWahlPop();
-  $("wpop").addEventListener("keydown", e => { if (e.key === "Escape") dockWahlPop(); });
-
+  function markWahl() { $("openVoteBtn").classList.toggle("due", wahlDue()); if (app.renderStep) app.renderStep(); }
   Object.assign(app, { imgCache, imgState, dishEmoji, loadImg, imgSpan, watchImages, shrinkImage, voteKey, saveVote, pullVote, pushCandidates, myId, renderVote, openVoteFor, wahlDue, markWahl,
-    openWahlPop });
+    wahlDone, applyFromCard, allVoted });
 })();

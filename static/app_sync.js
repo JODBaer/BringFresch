@@ -218,7 +218,7 @@
   (function pullToRefresh() {
     const ptr = $("ptr");
     let startY = null, dist = 0;
-    const blocked = () => document.querySelector("dialog[open]") || $("msheet").classList.contains("show") || !$("wpop").hidden;
+    const blocked = () => document.querySelector("dialog[open]") || $("msheet").classList.contains("show");
     window.addEventListener("touchstart", e => {
       if (app.scroller.scrollTop > 0 || blocked() || e.touches.length !== 1 || syncing) return;
       startY = e.touches[0].clientY;
@@ -521,6 +521,7 @@
         pushed += res.pushed || 0;
       }
       setBringList(await api("/bring/list"));
+      save(STORE.KEYS.FILLED_KEY, app.CORE.dayKey());
       refresh();
       app.setChip("done");
       const hidden = state.shopping.filter(it => it.isStaple).length;

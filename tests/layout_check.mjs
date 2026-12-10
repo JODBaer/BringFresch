@@ -54,8 +54,6 @@ for (const os of ["ios", "android"]) {
       await page.goto(`${page0}?os=${os}`, { waitUntil: "load" });
       await page.evaluate(() => document.fonts.ready);
       await new Promise(r => setTimeout(r, 900));
-      // Wochenwahl-Pop-up wegklicken, falls es erscheint
-      await page.evaluate(() => { const p = document.getElementById("wpop"); if (!p.hidden) document.getElementById("wlater").click(); });
       await new Promise(r => setTimeout(r, 700));
       const chip = await page.evaluate(() => { const c = document.getElementById("weekChip"); return { shown: !c.hidden, head: document.querySelector(".sechead").getBoundingClientRect().height }; });
       if (view === "next") {
@@ -79,26 +77,34 @@ for (const os of ["ios", "android"]) {
           await wait(450);
           const rs = rows();
           const last = rs[6].getBoundingClientRect();
+          // kleines Handy: die Liste darf so weit scrollen, dass der offene Tag ganz zu sehen ist – dann zählt die Lage relativ zur Liste
+          const st = document.getElementById("scroller").scrollTop;
           const head = rs[i].querySelector(".phead").getBoundingClientRect();
-          const aboveStill = rs.slice(0, i).every((r, k) => Math.abs(r.getBoundingClientRect().top - closed[k].top) < 0.5 && Math.abs(r.getBoundingClientRect().height - closed[k].height) < 0.5);
+          const aboveStill = rs.slice(0, i).every((r, k) => Math.abs(r.getBoundingClientRect().top + st - closed[k].top) < 0.5 && Math.abs(r.getBoundingClientRect().height - closed[k].height) < 0.5);
           const belowSameSize = rs.slice(i + 1).every((r, k) => Math.abs(r.getBoundingClientRect().height - closed[i + 1 + k].height) < 0.5);
           out.perDay.push({
             i,
             fits: last.bottom <= navTop + 0.5 && rs[0].getBoundingClientRect().top >= barBottom - 0.5,
+            // wie viele Tage ganz zu sehen sind (der offene muss dabei sein) – kleine Handys: mindestens 5 (Joshua 10.12.)
+            seen: rs.filter(r => r.getBoundingClientRect().bottom <= navTop + 0.5 && r.getBoundingClientRect().top >= barBottom - 0.5).length,
+            openSeen: rs[i].getBoundingClientRect().bottom <= navTop + 0.5 && rs[i].getBoundingClientRect().top >= barBottom - 0.5,
             lastBottom: Math.round(last.bottom), navTop: Math.round(navTop),
-            headTopStill: Math.abs(head.top - closed[i].top) < 0.5,
+            headTopStill: Math.abs(head.top + st - closed[i].top) < 0.5,
             aboveStill, belowSameSize,
             fontSame: getComputedStyle(rs[i].querySelector(".t")).fontSize === closedFont,
             scrolled: document.getElementById("scroller").scrollTop,
           });
           rows()[i].querySelector(".pday").click();
+          document.getElementById("scroller").scrollTop = 0;
           await wait(450);
         }
         return out;
       });
-      const bad = res.perDay.filter(d => !d.fits);
-      check(bad.length === 0, `${tag} [${res.density}]: alle 7 Tage sichtbar mit offenem Tag${bad.length ? " – nicht bei " + bad.map(d => `${d.i} (${d.lastBottom} > ${d.navTop})`).join(", ") : ""}`);
-      check(res.perDay.every(d => d.headTopStill && d.aboveStill && d.belowSameSize && d.fontSame && d.scrolled === 0), `${tag}: Aufklappen bewegt nur den offenen Tag`);
+      // Kleines Handy (unter 667 px hoch, z.B. 390×600): mindestens 5 Tage samt dem offenen reichen, damit man die Woche sieht (Joshua 10.12.)
+      const minDays = h < 667 ? 5 : 7;
+      const bad = res.perDay.filter(d => (minDays === 7 ? !d.fits : !(d.openSeen && d.seen >= minDays)));
+      check(bad.length === 0, `${tag} [${res.density}]: ${minDays === 7 ? "alle 7 Tage" : "mindestens 5 Tage"} sichtbar mit offenem Tag${bad.length ? " – nicht bei " + bad.map(d => `${d.i} (${d.seen} Tage, ${d.lastBottom} > ${d.navTop})`).join(", ") : ""}`);
+      check(res.perDay.every(d => d.headTopStill && d.aboveStill && d.belowSameSize && d.fontSame && (minDays === 5 || d.scrolled === 0)), `${tag}: Aufklappen bewegt nur den offenen Tag`);
       check(!res.hScroll, `${tag}: kein seitliches Scrollen`);
       check(errors.length === 0, `${tag}: keine JS-Fehler ${errors.join(" | ")}`);
       if (shots) {

@@ -250,6 +250,16 @@
     });
   }
 
+  // Kleines Handy: passt der aufgeklappte Tag nicht mehr über die Navigation, so weit scrollen, dass er ganz zu sehen ist
+  // (mindestens 5 Tage bleiben sichtbar, Joshua 10.12.)
+  function showOpen() {
+    const row = openIdx >= 0 && $("days").children[openIdx];
+    const nav = document.querySelector(".bnav");
+    if (!row || !nav) return;
+    const over = row.getBoundingClientRect().bottom - (nav.getBoundingClientRect().top - 6);
+    if (over > 0) scroller.scrollTop += over;
+  }
+
   // Tippen ja, Scrollen nein: Aktion nur, wenn Finger und Liste sich kaum bewegt haben
   const scroller = $("scroller");
   app.tapStart = null;
@@ -283,7 +293,7 @@
     const idx = +row.dataset.i;
     // Wochentag oder Gericht antippen = aufklappen (Issue #29); wechseln erst aufgeklappt mit «Wechseln» oder nach links wischen.
     // Offener Tag ohne Menü: gleich das Blatt zum Wählen (es gibt nichts zu ersetzen).
-    if (e.target.closest(".pday") || e.target.closest(".t:not([data-pick])")) return setOpen(openIdx === idx ? -1 : idx);
+    if (e.target.closest(".pday") || e.target.closest(".t:not([data-pick])")) { setOpen(openIdx === idx ? -1 : idx); return setTimeout(showOpen, 360); }
     const chip = e.target.closest("[data-member]");
     if (chip) return toggleEater(idx, chip.dataset.member);
     if (e.target.closest("[data-inc]")) return setBuffer(idx, ((state.plan[idx].leftover_buffer || 0) + 1) % 7);

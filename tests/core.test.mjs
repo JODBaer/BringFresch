@@ -418,5 +418,31 @@ check(C.formatAmount(0.5, "Stk") === "1 Stk" && C.formatAmount(1.5, "Stk") === "
   check(C.parseJoin("#join=x.kurz") === null && C.parseJoin("#plan=abc") === null && C.parseJoin("") === null, "kein Einladungslink: null");
 }
 
+// «Nächster Schritt»-Karte (plan.md Schritt 2): genau ein Schritt, Reihenfolge Wahl → Bring! → Kochtag
+{
+  const base = { kw: 51, applied: false, meVoted: false, voted: [], open: ["Joshua", "Lukas", "Leonie", "Jo"], bringN: 0 };
+  const k = s => (C.nextStep(s) || { k: null }).k;
+  check(k(base) === "wahl" && C.nextStep(base).s === "Noch niemand hat gewählt" && C.nextStep(base).t === "Wochenwahl für KW 51", "niemand gewählt: «Wochenwahl für KW 51»");
+  const two = { ...base, voted: ["Joshua", "Leonie"], open: ["Lukas", "Jo"] };
+  check(C.nextStep(two).s === "2 von 4 haben gewählt · du bist dran", "andere haben gewählt, ich nicht: «du bist dran»");
+  const wait = C.nextStep({ ...two, meVoted: true });
+  check(wait.k === "warten" && wait.go === "Anstupsen" && wait.s === "Noch offen: Lukas, Jo" && wait.bar === 50, "ich habe gewählt: 2 von 4, anstupsen, Balken 50 %");
+  check(k({ ...two, meVoted: true, solo: true }) === "uebernehmen", "ohne WG-Server: nach meiner Wahl gleich «Übernehmen»");
+  check(k({ ...base, meVoted: true, voted: ["A", "B"], open: [] }) === "uebernehmen", "alle gewählt: «Übernehmen»");
+  const done = { ...base, applied: true, open: [] };
+  check(C.nextStep({ ...done, bringN: 12 }).t === "Bring! füllen" && C.nextStep({ ...done, bringN: 1 }).s === "1 Sache für diese Woche", "Plan steht: «Bring! füllen · 12 Sachen»");
+  check(k({ ...done, allOn: true, filledToday: true }) === "offen" && C.nextStep({ ...done, allOn: true, filledToday: true }).go === "Bring! öffnen", "eben gefüllt: «Bring! öffnen»");
+  check(k({ ...done, allOn: true }) === null, "alles erledigt, kein Kochtag: keine Karte");
+  const today = { title: "Kürbis-Risotto", n: 6, time: "19:00", active: "35 Min." };
+  check(C.nextStep({ ...done, today }).s === "für 6 · 19:00 · 35 Min." && k({ ...done, today }) === "heute", "Kochtag: «Heute: Kürbis-Risotto · für 6 · 19:00»");
+  check(k({ ...done, bringN: 3, today }) === "bring", "Bring! füllen kommt vor dem Kochtag");
+  check(k({ ...done, today: { ...today, title: "Resteessen", leftovers: true } }) === "reste", "Resteabend: «Mit KI»");
+  check(C.nextStep({ ...base, first: true }).go === "Starten" && C.nextStep({ ...base, first: true }).first, "erste Woche: «Starten» + Satz darunter");
+  const pr = C.leftoverPrompt({ n: 4, vegi: 1, staples: ["Salz", "Öl"] });
+  check(/4 Personen, davon 1 vegetarisch/.test(pr) && /höchstens 8 Zutaten/.test(pr) && /Salz, Öl/.test(pr), "Reste-Prompt: Esser, vegi, einfach, Vorrat");
+  check(C.aiUrl("chatgpt", "a b").endsWith("?q=a%20b") && C.aiUrl("gemini", "x") === "https://gemini.google.com/app" && C.aiUrl("andere", "x") === null, "Lieblings-KI: Adresse mit Prompt, wo möglich");
+  check(C.dayKey(new Date(2026, 11, 3)) === "2026-12-03", "dayKey: lokaler Tag");
+}
+
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
 process.exit(fails ? 1 : 0);

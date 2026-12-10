@@ -1520,7 +1520,49 @@
     return { wg, code: m[2] };
   }
 
+  // «Nächster Schritt»-Karte oben im Plan (plan.md Schritt 2, Entwurf docs/design/naechster-schritt-entwurf.html, Joshua 10.12.):
+  // genau ein nächster Schritt je nach Stand der Woche, sonst null (Karte weg). Reihenfolge: Wochenwahl → Bring! → Kochtag.
+  //  s.kw / s.applied (Wahl der Zielwoche übernommen) / s.meVoted / s.solo (ohne WG-Server: niemand sonst wählt)
+  //  s.voted / s.open = Namen · s.bringN = fehlt auf Bring! · s.allOn + s.filledToday = eben gefüllt
+  //  s.today = { title, n, time, active, leftovers } oder null (offen, niemand isst, andere Woche)
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function nextStep(s) {
+    const voted = s.voted || [], open = s.open || [];
+    const total = voted.length + open.length;
+    if (!s.applied) {
+      if (!s.meVoted) return {
+        k: "wahl", ic: "🃏", t: `Wochenwahl für KW ${s.kw}`, go: s.first ? "Starten" : "Wählen",
+        s: s.first ? "Antippen, was du essen willst" : voted.length ? `${voted.length} von ${total} haben gewählt · du bist dran` : "Noch niemand hat gewählt",
+        first: !!s.first,
+      };
+      if (!s.solo && open.length) return {
+        k: "warten", ic: "⏳", t: `${voted.length} von ${total} haben gewählt`, s: `Noch offen: ${open.join(", ")}`, go: "Anstupsen",
+        bar: Math.round(100 * voted.length / Math.max(1, total)),
+      };
+      return { k: "uebernehmen", ic: "✅", t: s.solo ? "Du hast gewählt" : "Alle haben gewählt", s: "Top 7 auf die Tage legen", go: "Übernehmen" };
+    }
+    if (s.bringN > 0) return { k: "bring", ic: "🛒", t: "Bring! füllen", s: `${s.bringN} ${s.bringN === 1 ? "Sache" : "Sachen"} für diese Woche`, go: "Füllen" };
+    if (s.allOn && s.filledToday) return { k: "offen", ic: "✓", t: "Alles auf Bring!", s: s.list ? `Liste «${s.list}»` : "Einkaufsliste ist bereit", go: "Bring! öffnen" };
+    const d = s.today;
+    if (d && d.leftovers) return { k: "reste", ic: "🥡", t: `Heute: ${d.title}`, s: "Was koche ich mit den Resten?", go: "Mit KI" };
+    if (d) return { k: "heute", ic: "🍳", t: `Heute: ${d.title}`, s: [d.n ? `für ${d.n}` : "", d.time || "", d.active || ""].filter(Boolean).join(" · "), go: "Rezept ↗" };
+    return null;
+  }
+
+  // Prompt für «Mit KI» am Resteabend (kurz; der ganze Weg mit «Einfügen» kommt mit Schritt 5)
+  function leftoverPrompt({ n = 0, vegi = 0, staples = [] } = {}) {
+    return [
+      `Wir sind heute ${n || "ein paar"} Personen${vegi ? `, davon ${vegi} vegetarisch` : ""} und wollen Reste aus dem Kühlschrank verkochen.`,
+      "Schlag mir ein einfaches Znacht vor: höchstens 8 Zutaten, höchstens 30 Minuten Arbeit, möglichst nur Zutaten, die wir schon haben.",
+      staples.length ? `Sicher da sind: ${staples.slice(0, 15).join(", ")}.` : "",
+      "Frag mich zuerst kurz, was an Resten da ist.",
+    ].filter(Boolean).join("\n");
+  }
+  const AI_URLS = { chatgpt: "https://chatgpt.com/?q=", claude: "https://claude.ai/new?q=", gemini: "https://gemini.google.com/app" };
+  const aiUrl = (ai, prompt) => { const u = AI_URLS[ai]; return !u ? null : u.endsWith("=") ? u + encodeURIComponent(prompt) : u; };
+
   root.BF_CORE = {
+    nextStep, leftoverPrompt, aiUrl, dayKey,
     inviteLink, parseJoin,
     wallClock, isQuiet, QUIET_FROM, QUIET_TO, voteMessage, openDays, marketDue, bringReminder, searchFarms,
     parseHours, openState, hoursText, distKm, farmKey, farmPlaces, farmWeek, farmGroups, nearestFarm, favFarm, routeUrl, seasonVeg, kmlExport, kmlLayers, specialWhen, nthWeekday, specialDays, specialUpcoming,

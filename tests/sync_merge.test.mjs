@@ -76,7 +76,7 @@ function phone(me, { skew = 0, preset = {} } = {}) {
   }).window;
 }
 function pull(win) {
-  if (!win.document.getElementById("wpop").hidden) win.document.getElementById("wlater").click();
+  // (früher: Wochenwahl-Pop-up schliessen – gibt es seit Schritt 2 nicht mehr)
   win.document.querySelectorAll("dialog[open]").forEach(d => d.close());
   const ev = (type, y) => { const e = new win.Event(type); Object.defineProperty(e, "touches", { value: y == null ? [] : [{ clientY: y }] }); win.dispatchEvent(e); };
   ev("touchstart", 10); ev("touchmove", 60); ev("touchmove", 120); ev("touchend");

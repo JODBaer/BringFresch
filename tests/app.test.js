@@ -267,6 +267,24 @@ check(isDish(pl[4], t1), `Wunschtag Fr wird respektiert (${pl[4].title})`);
 check(pl.some(x => isDish(x, t0)), "Top-Gericht ist im Plan");
 check(!d.getElementById("voteDialog").open, "Wochenwahl schliesst nach Übernahme");
 
+// «Nächster Schritt»-Karte (Schritt 2): ohne WG-Server Wählen → Übernehmen → Bring! füllen
+{
+  const sd = boot({ bringfrisch_me: "joshua" });
+  const s = sd.window.document;
+  const T = () => `${s.getElementById("nextT").textContent} · ${s.getElementById("nextGo").textContent}`;
+  check(!s.getElementById("nextCard").hidden && T() === "Wochenwahl für KW 46 · Starten" && !s.getElementById("nextFirst").hidden, `Karte am Dienstag, erste Woche mit Satz darunter: ${T()}`);
+  s.getElementById("nextGo").click();
+  check(s.getElementById("voteDialog").open, "Karte «Wählen» öffnet die Wochenwahl");
+  s.querySelector("#voteGrid .vcard [data-like]").click();
+  s.getElementById("voteDialog").close();
+  sd.window.BF_APP.refresh();
+  check(T() === "Du hast gewählt · Übernehmen", `nach meiner Wahl: ${T()}`);
+  check(s.getElementById("openVoteBtn").hidden, "Wochenwahl-Knopf unten links weg, wenn ich gewählt habe (und oben)");
+  s.getElementById("nextGo").click();
+  check(sd.window.localStorage.getItem("bringfrisch_wahl_2026-W46") === "true", "«Übernehmen» legt die Top 7 auf die Tage");
+  check(/^Bring! füllen · Füllen$/.test(T()) && /Sachen? für diese Woche/.test(s.getElementById("nextS").textContent), `danach: ${T()} (${s.getElementById("nextS").textContent})`);
+}
+
 // 8. Plan-Link round trip
 const shareDom = boot();
 const payload = Buffer.from(JSON.stringify({ v: 2, members: [{ id: "a", name: "Alex", diet: "vegi" }], weekPlan: plan0() })).toString("base64");
@@ -301,6 +319,11 @@ const td = thuDom.window.document;
 const chip = td.getElementById("weekChip");
 check(!chip.hidden && /KW 47/.test(chip.textContent), `Donnerstag: Chip «KW 47 →» (${chip.textContent})`);
 check(td.getElementById("openVoteBtn").classList.contains("due"), "roter Punkt: nächste Woche noch offen");
+// «Nächster Schritt»-Karte (Schritt 2): ab Donnerstag für die nächste Woche, Wochenwahl-Knopf schwebt unten links
+check(!td.getElementById("nextCard").hidden && td.getElementById("nextT").textContent === "Wochenwahl für KW 47" && td.getElementById("nextGo").textContent === "Wählen",
+  `Karte: Wochenwahl für KW 47 (${td.getElementById("nextT").textContent} · ${td.getElementById("nextGo").textContent})`);
+check(!td.getElementById("openVoteBtn").hidden, "Wochenwahl-Knopf unten links sichtbar, solange die Wahl fällig ist");
+check(!td.querySelector(".appbar #openVoteBtn"), "kein Wochenwahl-Knopf mehr oben rechts");
 const curTitles = [...td.querySelectorAll("#days .prow .t")].map(e => e.textContent).join("|");
 const heightBefore = td.querySelectorAll("#days .prow").length;
 chip.click();
@@ -328,7 +351,7 @@ check(JSON.parse(monDom.window.localStorage.getItem("bringfrisch_current_plan"))
 const firstDom = boot({ bringfrisch_welcome: false });
 const fd = firstDom.window.document;
 check(fd.getElementById("welcomeDialog").open && !fd.getElementById("welcomeJoin").hidden, "erster Start: Willkommen mit WG-Name + PIN");
-check(!fd.getElementById("wpop").classList.contains("show"), "erster Start: kein Wochenwahl-Pop-up darüber");
+check(!fd.getElementById("wpop"), "kein Wochenwahl-Pop-up mehr (Karte «Nächster Schritt», Schritt 2)");
 check([...fd.querySelectorAll("#welcomeJoin .legal a")].map(a => a.getAttribute("href")).join() === "rechtliches.html#nutzung,rechtliches.html#datenschutz,rechtliches.html#cookies", "Willkommen: kleine Links Nutzungsbedingungen, Datenschutz, Cookies");
 check(fd.querySelectorAll("#legalLinks a").length === 3, "Einstellungen: Links Nutzungsbedingungen · Datenschutz · Cookies");
 fd.getElementById("welcomeSkip").click();

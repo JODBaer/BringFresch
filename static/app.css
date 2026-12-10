@@ -418,13 +418,8 @@ main::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .m3 .acts { position: absolute; right: 12px; top: calc(10px + var(--sat)); }
 html.dark.glass, html.dark.m3 { --brand: #90ee90; }
 
-.wahl { position: relative; width: 40px; height: 38px; border: 0; border-radius: 999px; display: grid; place-items: center; cursor: pointer; transition: border-radius .3s var(--spring); }
-.wahl .icon { width: 20px; height: 20px; }
 .wahl:active { border-radius: 12px; }
-.wahl.due::after { content: ""; position: absolute; top: 5px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--dot-ring, #fff); animation: dot 1.6s ease-in-out infinite; }
 @keyframes dot { 50% { transform: scale(1.35); } }
-.glass .wahl { background: rgba(255,255,255,.45); color: var(--fg); box-shadow: inset 0 1px 1px var(--rim); }
-.m3 .wahl { background: var(--sec-c); color: var(--on-sec-c); --dot-ring: var(--sec-c); }
 
 /* Bring!-Chip: immer am gleichen Platz */
 .bringchip { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 11px; border: 0; border-radius: 999px; cursor: pointer; font: 600 13.5px var(--font); white-space: nowrap; transition: background .3s, color .3s, border-radius .35s var(--spring), transform .35s var(--spring); }
@@ -438,7 +433,7 @@ html.dark.glass, html.dark.m3 { --brand: #90ee90; }
 .glass .bringchip.ready { background: linear-gradient(160deg, rgba(255,255,255,.45), transparent 50%), var(--pist); color: var(--on-pist); box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 4px 14px rgba(60,110,40,.3); }
 .m3 .bringchip { background: var(--s3); color: var(--fg); }
 .m3 .bringchip.ready { background: var(--primary); color: var(--on-primary); }
-html.dark.glass .wahl, html.dark.glass .bringchip:not(.ready) { background: rgba(255,255,255,.12); }
+html.dark.glass .bringchip:not(.ready) { background: rgba(255,255,255,.12); }
 
 /* «Wochenplan»-Zeile: 10 px, fix, verschwindet nie */
 .sechead { display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 12px; padding: 0 10px; margin: -2px 0 -4px; line-height: 1; }
@@ -739,26 +734,11 @@ html.dark.glass .opt, html.dark.glass .msearch { background: rgba(255,255,255,.1
 .sbar.drag i { width: 6px; opacity: .6; }
 
 /* ---------- Wochenwahl-Pop-up ---------- */
-.wscrim { position: fixed; inset: 0; z-index: 40; background: rgba(15,30,15,.28); opacity: 0; pointer-events: none; transition: opacity .3s; }
-.wscrim.show { opacity: 1; pointer-events: auto; }
-.glass .wscrim { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(20,40,20,.12); }
-.wpop { position: fixed; z-index: 41; left: 20px; right: 20px; max-width: 400px; margin: 0 auto; top: 50%; transform: translateY(-40%) scale(.85); opacity: 0; padding: 26px 22px 16px; border-radius: 32px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; transition: transform .55s var(--spring), opacity .25s; color: var(--fg); }
-.wpop.show { transform: translateY(-50%); opacity: 1; }
-.m3 .wpop { background: var(--s3); box-shadow: 0 8px 30px rgba(0,0,0,.18); }
-.wpop .wicon { width: 64px; height: 64px; display: grid; place-items: center; -webkit-mask: var(--cookie) center / 100% 100%; mask: var(--cookie) center / 100% 100%; margin-bottom: 4px; background: var(--today); color: var(--on-today); animation: wspin 8s linear infinite; }
-.wpop .wicon .icon { width: 30px; height: 30px; animation: wspin 8s linear infinite reverse; }
 @keyframes wspin { to { transform: rotate(360deg); } }
-.wpop h2 { margin: 0; font: 850 26px/1.1 var(--font); font-stretch: 115%; }
-.wpop p { margin: 0 0 10px; font-size: 14px; line-height: 1.45; color: var(--fg2); max-width: 30ch; }
-.wgo { width: 100%; height: 54px; border: 0; border-radius: 27px; font: 800 16px var(--font); cursor: pointer; transition: border-radius .35s var(--spring), transform .35s var(--spring); }
-.wgo:active { border-radius: 16px; transform: scale(.97); }
-.m3 .wgo { background: var(--primary); color: var(--on-primary); }
-.glass .wgo { background: linear-gradient(160deg, rgba(255,255,255,.4), transparent 50%), rgba(58,95,58,.92); color: #eefcee; box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 6px 18px rgba(30,70,30,.3); }
-.wlater { border: 0; background: none; height: 40px; padding: 0 16px; border-radius: 20px; font: 650 14px var(--font); cursor: pointer; color: var(--fg2); }
 
 @media (prefers-reduced-motion: reduce) {
   .anim .icon, .anim .icon * { animation: none !important; }
-  .appbar *, .bnav *, .prow *, .msheet, .wpop, .toast, .ptr i { transition-duration: .01s !important; animation-duration: .01s !important; }
+  .appbar *, .bnav *, .prow *, .msheet, .toast, .ptr i { transition-duration: .01s !important; animation-duration: .01s !important; }
 }
 
 /* ---------- Kein Zoom-Falle auf dem Handy ----------
@@ -1162,3 +1142,29 @@ html[data-tab="shop"] .toast { bottom: calc(var(--bottom-pad) + var(--sab) + 78p
 .invite-link { word-break: break-all; font-size: 13.5px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; margin: 0; }
 .invite-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .invite-actions .btn { text-align: center; text-decoration: none; }
+
+/* «Nächster Schritt» oben im Plan (Schritt 2, Entwurf docs/design/naechster-schritt-entwurf.html): eine Zeile + ein Knopf,
+   damit alle 7 Tage sichtbar bleiben. Nur Tokens, keine festen Grüntöne. */
+.nextcard { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 4px 12px 2px; padding: 8px 8px 8px 12px; border-radius: 18px; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--fg); }
+.nextcard[hidden], .nextfirst[hidden] { display: none; }
+.nextcard .ic { font-size: 20px; text-align: center; }
+.nextcard .tx { min-width: 0; }
+.nextcard b { display: block; font: 750 15px/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nextcard small { display: block; font-size: 12.5px; line-height: 1.25; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nextcard .go { border: 0; border-radius: 999px; padding: 9px 14px; min-height: 40px; font: 750 14px var(--font); white-space: nowrap; cursor: pointer; background: var(--accent); color: var(--on-accent); transition: border-radius .3s var(--spring); }
+.nextcard .go:active { border-radius: 12px; }
+.nextcard .bar { grid-column: 2 / 4; height: 4px; border-radius: 999px; background: var(--line, rgba(0,0,0,.1)); overflow: hidden; }
+.nextcard .bar i { display: block; height: 100%; background: var(--accent); }
+.glass .nextcard { background: rgba(255,255,255,.45); box-shadow: inset 0 1px 1px var(--rim); }
+html.dark.glass .nextcard { background: rgba(255,255,255,.1); }
+.nextfirst { margin: 0 18px; font-size: 12.5px; color: var(--fg2); }
+.d2 .nextcard, .d3 .nextcard { padding-block: 5px; margin-block: 2px 0; }
+.d2 .nextfirst, .d3 .nextfirst, .d3 .nextcard small { display: none; }
+.d3 .nextcard .go { min-height: 32px; padding: 6px 12px; }
+
+/* Wochenwahl: schwebender Knopf unten links (Gegenstück zum Bring!-Knopf im Einkauf), nur auf dem Plan */
+.wahlfab { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(var(--bottom-pad) + var(--sab) + 12px); z-index: 15;
+  display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 20px; padding: 12px 16px; cursor: pointer;
+  background: var(--surface, var(--bg)); color: var(--fg); font: 700 15px var(--font); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.wahlfab[hidden], html[data-tab]:not([data-tab="plan"]) .wahlfab, html.kbd .wahlfab { display: none !important; }
+.wahlfab.due { background: var(--accent); color: var(--on-accent); }
