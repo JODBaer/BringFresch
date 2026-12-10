@@ -71,6 +71,10 @@ h1 { font-size: 26px; font-weight: 800; margin: 0; text-wrap: balance; }
 .opt { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 .opt b { display: block; }
 .box.now { border: 2px solid var(--accent); }
+.phone { position: relative; }
+.fab { position: absolute; left: 14px; bottom: 64px; border: 0; border-radius: 999px; padding: 11px 16px; font-weight: 700; font-size: 14px; background: var(--card); color: var(--fg); box-shadow: 0 6px 18px rgba(20, 40, 20, .22); }
+.fab.due { background: var(--accent); color: var(--on-accent); }
+.opt.pick { border: 2px solid var(--accent); }
 .chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; font-size: 12px; color: var(--fg); font-weight: 600; margin-left: 4px; }
 .seg-like { align-self: flex-start; border: 1px solid var(--line); background: var(--card); padding: 7px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; }
 </style>
@@ -86,6 +90,7 @@ h1 { font-size: 26px; font-weight: 800; margin: 0; text-wrap: balance; }
     <div class="phone" aria-label="Handy-Vorschau">
       <div class="top"><b>KW 48</b><span class="cal" id="cal" aria-label="Wochenwahl">📅</span></div>
       <div class="scr" id="scr"></div>
+      <button type="button" class="fab" id="fab" hidden>🃏 Wochenwahl</button>
       <div class="nav" aria-hidden="true"><span>Plan</span><span>Einkauf</span><span>Rezepte</span><span>WG</span></div>
     </div>
 
@@ -124,8 +129,9 @@ h1 { font-size: 26px; font-weight: 800; margin: 0; text-wrap: balance; }
         <h2>Frage 4: Wochenwahl-Knopf 📅 oben rechts</h2>
         <div class="opt"><b>A · Knopf fällt weg</b><small>Die Karte öffnet die Wochenwahl. Später (nach dem Übernehmen) im Plan: Chip «Wochenwahl» in der Zeile «Wochenplan» neben «KW 49 →».</small></div>
         <div class="opt"><b>B · Knopf bleibt, ohne roten Punkt</b><small>Für alle, die ihn schon kennen. Der Hinweis steht nur noch in der Karte.</small></div>
-        <p><small>Vorschlag: A. Im Handy links umschaltbar.</small></p>
-        <button type="button" id="calToggle" class="seg-like">Vorschau: Knopf <span id="calState">weg</span></button>
+        <div class="opt pick"><b>C · Schwebender Knopf unten links (Joshua 10.12.)</b><small>Oben rechts fällt weg. Unten links schwebt «🃏 Wochenwahl», aber nur wenn nötig: solange die Wochenwahl offen ist (du hast noch nicht gewählt) oder wenn man nach unten scrollt und die Karte oben nicht mehr sieht. Gegenstück zum Bring!-Knopf unten rechts im Einkauf.</small></div>
+        <p><small>Gewählt: C. Im Handy links: «Scrollen» zeigt, wie er beim Herunterscrollen auftaucht.</small></p>
+        <button type="button" id="calToggle" class="seg-like">Vorschau: <span id="calState">oben</span></button>
       </div>
     </div>
   </div>
@@ -152,20 +158,23 @@ const STATES = [
   { k: "erste", l: "Erste Woche", ic: "🃏", t: "Wochenwahl für KW 48", s: "Antippen, was du essen willst", go: "Starten", empty: true, first: true,
     x: "Wie «Neue Woche», aber in der allerersten Woche mit einem kurzen Satz darunter." },
 ];
-let cur = 0, calOn = false;
+let cur = 0, calOn = false, scrolled = false;
 const $ = id => document.getElementById(id);
 function render() {
   const st = STATES[cur];
   $("seg").innerHTML = STATES.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}">${s.l}</button>`).join("");
-  $("cal").style.display = calOn ? "" : "none";
-  $("calState").textContent = calOn ? "bleibt (B)" : "weg (A)";
-  $("scr").innerHTML = `<div class="next"><span class="ic" aria-hidden="true">${st.ic}</span><span><b>${st.t}</b><small>${st.s}</small></span><button class="go" type="button">${st.go}</button>${st.bar ? `<span class="bar"><i style="width:${st.bar}%"></i></span>` : ""}</div>
+  $("cal").style.display = "none";
+  $("calState").textContent = scrolled ? "heruntergescrollt (Karte weg)" : "oben (Karte sichtbar)";
+  const need = !!st.empty && st.k !== "uebernehmen";
+  $("fab").hidden = !(need || scrolled);
+  $("fab").classList.toggle("due", need);
+  $("scr").innerHTML = (scrolled ? "" : `<div class="next"><span class="ic" aria-hidden="true">${st.ic}</span><span><b>${st.t}</b><small>${st.s}</small></span><button class="go" type="button">${st.go}</button>${st.bar ? `<span class="bar"><i style="width:${st.bar}%"></i></span>` : ""}</div>`) + `
     ${st.first ? `<p class="first">Danach: die Top 7 kommen auf die Tage, ein Knopf füllt Bring!.</p>` : ""}
-    <div class="sec"><span>Wochenplan</span><small>${!calOn && !st.empty ? '<span class="chip">🃏 Wochenwahl</span> ' : ""}<span class="chip">KW 49 →</span></small></div>
+    <div class="sec"><span>Wochenplan</span><small><span class="chip">KW 49 →</span></small></div>
     ${DAYS.map((d, i) => `<div class="day${st.today === i ? " today" : ""}${st.empty ? " empty" : ""}"><span class="d">${d}</span><span class="t">${st.empty ? "noch offen" : PLAN[i]}</span><span class="n">${st.empty ? "" : 6}</span></div>`).join("")}`;
   $("explain").innerHTML = `<h2>${st.l}</h2><p style="margin:0">${st.x}</p>`;
 }
 $("seg").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) { cur = +b.dataset.i; render(); } });
-$("calToggle").addEventListener("click", () => { calOn = !calOn; render(); });
+$("calToggle").addEventListener("click", () => { scrolled = !scrolled; render(); });
 render();
 </script>
