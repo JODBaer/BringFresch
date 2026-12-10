@@ -148,3 +148,13 @@ Schrift gekürzt (13.11.2026): Roboto Flex 196 KB → 125 KB, nur noch die benut
 
 - Flutter oder ein UI-Framework (Entscheid 23; Zeichnen ist kein Engpass).
 - Hosting wechseln. Seite + Server in einem Worker (wie die Test-Version) wäre einfacher, ändert aber die Adresse der installierten App → nur bei anderem Anlass.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](uebersicht.md)
+- [Obsonare – Plan](../plan.md)
+- [Vorbereitung: SQLite (Cloudflare D1 & node:sqlite), mehrere WGs, geteilte Rezepte](plan-d1.md)
+- [Übergabe: Umbau (Review-Chat) → nächster Chat](uebergabe-umbau.md)
+- [Teststrategie (Pareto / Lean Six Sigma, Joshua 19.11.2026)](teststrategie.md)

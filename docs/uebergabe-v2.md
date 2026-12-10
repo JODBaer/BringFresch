@@ -77,3 +77,12 @@ Bewusst nicht: KI für Geschmack oder Import (Kosten, erfindet Zutaten, wie im T
 - **Noch NICHT auf main, Arbeit anderer Chats (Stand 15.11.):**
   - `ccr-315f8b43-5aq49r` (Chat «Obsonare»): 2d250a0 «Speicher und Cache umbenannt, Umzug der Adressen vorbereitet», 55 Dateien. Das ist der offene Speicher-Umzug. Vor v2.0.0 mit Joshua klären, ob er mit hinein soll. Danach zusammenführen und `npm run ci`.
   - `ccr-c75d431f-nkpfcv` (Chat «Hofläden»): OSM-Karte, Liste mit Öffnungszeiten (`core.js`), Import-Skript `tools/update_hoflaeden.mjs`. Der erste Commit ist als «WIP» markiert. Erst übernehmen, wenn jener Chat sagt, dass er fertig und getestet ist.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](uebersicht.md)
+- [Übergabe – Stand 4.12.2026](uebergabe-stand.md)
+- [Übergabe: Obsonare 2.0.0 – Umbau](uebergabe-obsonare-2.md)
+- [Plan: Hofläden & Märkte – Übersicht](plan/hoflaeden-uebersicht.md)

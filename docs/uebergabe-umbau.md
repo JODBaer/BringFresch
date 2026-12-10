@@ -126,3 +126,13 @@ Joshua kommentiert dort; Datei im Repo und Seite immer gleich halten). Vor jedem
 - Rezepte oder Zutaten geändert → `einkauf_snapshot.test.js` schlägt an; gewollt = `node einkauf_snapshot.test.js --update`.
 - UI-Test «Grundvorrat verbunden» (Android dunkel) wackelt gelegentlich beim ersten Versuch (war schon vor dem Umbau so).
 - Jeder Push auf `main` startet die Test-Version neu und bricht den laufenden Lauf ab → vor einem Release nichts pushen.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](uebersicht.md)
+- [Übergabe – Stand 4.12.2026](uebergabe-stand.md)
+- [Refactoring-Plan (Arbeitsfassung für Claude)](refactoring-plan.md)
+- [Obsonare – Entscheide](../entscheide.md)
+- [Obsonare – Plan](../plan.md)

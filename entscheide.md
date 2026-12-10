@@ -28,3 +28,12 @@
 | 24 | WG-Server kommt mit dem Release-Tag (nach grünen Tests), vor der App | Kein ungetesteter Server mehr von Hand; Server zuerst, damit die neue App ihn schon findet. Rückweg: `wrangler rollback` |
 | 25 | Tägliche Sicherung der WG-Daten im Worker selbst (KV `backup:<Tag>`, 30 Tage) | Schützt vor kaputtem Überschreiben durch einen App-Fehler; bleibt in Cloudflare, nichts landet im öffentlichen Repo |
 | 26 | Grundvorrat neu nach **Variante C** des Entwurfs (`docs/design/grundvorrat-varianten.html`): Mengen pro Artikel, Knappes und Abbuchen vorne beim Einkauf, ein Grundvorrat statt Vorrat + Verwalten, nichts geht ungefragt auf Bring! | Von Joshua am 11.11.2026 im Entwurf gewählt («wir nehmen C»). 12.11.: «man kann es mal umsetzen, dann teste ich» → erste Fassung gebaut (Test-Version), Annahmen in `docs/uebergabe-umbau.md` Abschnitt 4. Ersetzt #16 (Pillen) und die Regel «Antippen = direkt auf Bring!» |
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](docs/uebersicht.md)
+- [Obsonare – Plan](plan.md)
+- [Übergabe: Umbau (Review-Chat) → nächster Chat](docs/uebergabe-umbau.md)
+- [Obsonare – Kontext für Claude](CLAUDE.md)

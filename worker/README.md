@@ -93,3 +93,11 @@ npx wrangler dev       # lokal starten
 ```
 
 Hinweis: Die Bring!-Schnittstelle ist inoffiziell (wie bei python-bring-api / Home Assistant). Falls Bring! sie ändert, funktioniert «Bring! füllen» weiterhin über Teilen/Kopieren.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](../docs/uebersicht.md)
+- [🥬 Obsonare](../README.md)
+- [Plan: Benachrichtigungen (Push)](../docs/plan/benachrichtigungen.md)

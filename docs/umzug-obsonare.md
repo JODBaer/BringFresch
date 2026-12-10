@@ -50,3 +50,11 @@ Die Icons auf dem Home-Bildschirm zeigen auf `/BringFresch/static/` und würden 
    `check_live`), `tools/setup-secrets.ps1` (`$Repo`). Danach Release.
 4. Auf jedem Handy die App einmal über die neue Adresse öffnen und neu «Zum Home-Bildschirm» hinzufügen;
    das alte Icon funktioniert über die Weiterleitung weiter.
+
+---
+
+## Verwandt
+
+- [Obsonare – Übersicht](uebersicht.md)
+- [Übergabe: Obsonare 2.0.0 – Umbau](uebergabe-obsonare-2.md)
+- [Obsonare – Kontext für Claude](../CLAUDE.md)
