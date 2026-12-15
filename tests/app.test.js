@@ -312,12 +312,22 @@ check(!d.getElementById("voteDialog").open, "Wochenwahl schliesst nach Übernahm
   check(s.getElementById("voteDialog").open, "Karte «Wählen» öffnet die Wochenwahl");
   s.querySelector("#voteGrid .vcard [data-like]").click();
   s.getElementById("voteDialog").close();
-  sd.window.BF_APP.refresh();
-  check(T() === "Du hast gewählt · Übernehmen", `nach meiner Wahl: ${T()}`);
+  s.getElementById("voteDialog").dispatchEvent(new sd.window.Event("close")); // wie der Browser (der Ersatz oben schickt keins)
+  check(T() === "Du hast gewählt · Übernehmen", `nach meiner Wahl, ohne Neuladen (Issue #53): ${T()}`);
   check(s.getElementById("openVoteBtn").hidden, "Wochenwahl-Knopf unten links weg, wenn ich gewählt habe (und oben)");
   s.getElementById("nextGo").click();
   check(sd.window.localStorage.getItem("bringfrisch_wahl_2026-W46") === "true", "«Übernehmen» legt die Top 7 auf die Tage");
   check(/^Bring! füllen · Füllen$/.test(T()) && /Sachen? für diese Woche/.test(s.getElementById("nextS").textContent), `danach: ${T()} (${s.getElementById("nextS").textContent})`);
+}
+{ // Issue #53: ohne «Ich bin» wählt die Wochenwahl als erste Person – die Karte geht trotzdem weiter
+  const sd = boot({});
+  const s = sd.window.document;
+  const T = () => `${s.getElementById("nextT").textContent} · ${s.getElementById("nextGo").textContent}`;
+  s.getElementById("nextGo").click();
+  s.querySelector("#voteGrid .vcard [data-like]").click();
+  s.getElementById("voteDialog").close();
+  s.getElementById("voteDialog").dispatchEvent(new sd.window.Event("close"));
+  check(T() === "Du hast gewählt · Übernehmen", `ohne «Ich bin»: nach der Wahl ${T()}`);
 }
 
 // 8. Plan-Link round trip

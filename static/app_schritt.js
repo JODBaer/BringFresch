@@ -25,7 +25,7 @@
   function facts() {
     const week = targetWeek();
     const v = state.vote && state.vote.week === week ? state.vote : load(app.voteKey(week), null);
-    const me = load(ME_KEY, null);
+    const me = state.members.length ? app.myId() : load(ME_KEY, null); // wie die Wochenwahl: ohne «Ich bin» die erste Person
     const voted = state.members.filter(m => likes(v, m.id).length > 0);
     const open = state.members.filter(m => likes(v, m.id).length === 0 && m.id !== me);
     const prev = prevWeek(week);
