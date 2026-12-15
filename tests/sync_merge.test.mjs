@@ -126,7 +126,7 @@ check(stA.length > 10, "Grundvorrat vorhanden");
 // «leer» melden wie beim Einkauf: Bereich «Vorrat», Zeile antippen = Blatt, dort «Leer»
 const leer = (w, name) => {
   w.document.querySelector('#tab-shop .seg [data-filter="staples"]').click();
-  w.document.getElementById("vAll").open = true;
+  { const f = w.document.querySelector("#vAll .fold"); if (f.getAttribute("aria-expanded") !== "true") f.click(); } // «Alles da» aufklappen
   [...w.document.querySelectorAll("#shopList [data-vleer]")].find(r => r.querySelector(".l").textContent.trim() === name).click(); // Blatt
   w.document.querySelector('#vBody [data-v="set"][data-n="0"]').click(); // «Leer»
   w.document.getElementById("stapleItemDialog").close();
