@@ -2,7 +2,7 @@
 
 Erzeugt von `node tools/build_app_karte.mjs` aus dem Code (nicht von Hand ändern, neu erzeugen). Eine Notiz pro Datei in [app-karte/](app-karte/app.md); in Obsidian zeigt die Graph-Ansicht damit die Abhängigkeiten. Als Karte: [App-Karte (Canvas)](app-karte.canvas). Befunde der Prüfung: [App-Prüfung](app-pruefung.md).
 
-Stand: 10.12.2026 · 14 App-Skripte, 11 Worker-Dateien
+Stand: 15.12.2026 · 15 App-Skripte, 11 Worker-Dateien
 
 ## Wie die App zusammenhängt
 
@@ -57,6 +57,7 @@ graph LR
   app_wahl -- 4 --> app_plan
   app_wahl -- 1 --> app_einstellungen
   app_wahl -- 2 --> app_rezepte
+  app_wahl -- 1 --> app_schritt
   app_alle -- 2 --> app_wahl
   app_alle -- 1 --> app_sync
   app_alle -- 2 --> app_plan
@@ -71,7 +72,7 @@ graph LR
   app_einstellungen -- 16 --> app_sync
   app_einstellungen -- 2 --> app_plan
   app_einstellungen -- 1 --> app_push
-  app_einstellungen -- 4 --> app_wahl
+  app_einstellungen -- 2 --> app_wahl
   app_einstellungen -- 2 --> app_einladen
   app_einladen -- 2 --> app_sync
   app_einladen -- 3 --> app_einstellungen
@@ -79,9 +80,12 @@ graph LR
   app_push -- 2 --> app_sync
   app_push -- 2 --> app_wahl
   app_theme -- 1 --> app_plan
+  app_schritt -- 3 --> app_wahl
+  app_schritt -- 2 --> app_sync
+  app_schritt -- 2 --> app_plan
   app_start -- 4 --> app_plan
   app_start -- 1 --> app_alle
-  app_start -- 4 --> app_wahl
+  app_start -- 2 --> app_wahl
   app_start -- 1 --> app_rezepte
   app_start -- 3 --> app_einstellungen
   app_start -- 2 --> app_sync
@@ -100,21 +104,22 @@ graph LR
 
 | Datei | Aufgabe | Zeilen | benutzt (ohne Grundlage) | wird benutzt von | Server |
 |---|---|---|---|---|---|
-| [core](app-karte/core.md) | reine Regeln (Woche, Portionen, Zutaten, Einkaufsliste). Kein Bildschirm, kein Speicher, kein Netz. | 1536 | – | alle + Worker | – |
-| [store](app-karte/store.md) | Speicher auf dem Handy (localStorage) an einer Stelle: alle Schlüssel, Lesen, Schreiben, Löschen. | 103 | – | alle | – |
-| [app](app-karte/app.md) | WG-Menüplaner mit Schweizer Saisongemüse und Bring!-Übergabe. | 411 | [app_start](app-karte/app_start.md), [app_sync](app-karte/app_sync.md), [app_plan](app-karte/app_plan.md), [app_einkauf](app-karte/app_einkauf.md), [app_einstellungen](app-karte/app_einstellungen.md) | [app_plan](app-karte/app_plan.md), [app_einkauf](app-karte/app_einkauf.md), [app_vorrat](app-karte/app_vorrat.md), [app_hof](app-karte/app_hof.md), [app_rezepte](app-karte/app_rezepte.md), [app_wahl](app-karte/app_wahl.md), [app_alle](app-karte/app_alle.md), [app_sync](app-karte/app_sync.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_einladen](app-karte/app_einladen.md), [app_push](app-karte/app_push.md), [app_theme](app-karte/app_theme.md), [app_start](app-karte/app_start.md) | – |
-| [app_plan](app-karte/app_plan.md) | Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3, | 714 | [app_sync](app-karte/app_sync.md), [app_wahl](app-karte/app_wahl.md), [app_rezepte](app-karte/app_rezepte.md) | [app](app-karte/app.md), [app_rezepte](app-karte/app_rezepte.md), [app_wahl](app-karte/app_wahl.md), [app_alle](app-karte/app_alle.md), [app_sync](app-karte/app_sync.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_theme](app-karte/app_theme.md), [app_start](app-karte/app_start.md) | – |
-| [app_einkauf](app-karte/app_einkauf.md) | Einkauf: Liste (zu kaufen / auf Bring! / Grundvorrat), kopieren, Bring! füllen per Teilen/Kopieren. | 152 | [app_vorrat](app-karte/app_vorrat.md), [app_sync](app-karte/app_sync.md) | [app](app-karte/app.md), [app_vorrat](app-karte/app_vorrat.md), [app_sync](app-karte/app_sync.md) | – |
+| [core](app-karte/core.md) | reine Regeln (Woche, Portionen, Zutaten, Einkaufsliste). Kein Bildschirm, kein Speicher, kein Netz. | 1539 | – | alle + Worker | – |
+| [store](app-karte/store.md) | Speicher auf dem Handy (localStorage) an einer Stelle: alle Schlüssel, Lesen, Schreiben, Löschen. | 104 | – | alle | – |
+| [app](app-karte/app.md) | WG-Menüplaner mit Schweizer Saisongemüse und Bring!-Übergabe. | 411 | [app_start](app-karte/app_start.md), [app_sync](app-karte/app_sync.md), [app_plan](app-karte/app_plan.md), [app_einkauf](app-karte/app_einkauf.md), [app_einstellungen](app-karte/app_einstellungen.md) | [app_plan](app-karte/app_plan.md), [app_einkauf](app-karte/app_einkauf.md), [app_vorrat](app-karte/app_vorrat.md), [app_hof](app-karte/app_hof.md), [app_rezepte](app-karte/app_rezepte.md), [app_wahl](app-karte/app_wahl.md), [app_alle](app-karte/app_alle.md), [app_sync](app-karte/app_sync.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_einladen](app-karte/app_einladen.md), [app_push](app-karte/app_push.md), [app_theme](app-karte/app_theme.md), [app_schritt](app-karte/app_schritt.md), [app_start](app-karte/app_start.md) | – |
+| [app_plan](app-karte/app_plan.md) | Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3, | 724 | [app_sync](app-karte/app_sync.md), [app_wahl](app-karte/app_wahl.md), [app_rezepte](app-karte/app_rezepte.md) | [app](app-karte/app.md), [app_rezepte](app-karte/app_rezepte.md), [app_wahl](app-karte/app_wahl.md), [app_alle](app-karte/app_alle.md), [app_sync](app-karte/app_sync.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_theme](app-karte/app_theme.md), [app_schritt](app-karte/app_schritt.md), [app_start](app-karte/app_start.md) | – |
+| [app_einkauf](app-karte/app_einkauf.md) | Einkauf: Liste (zu kaufen / auf Bring! / Grundvorrat), kopieren, Bring! füllen per Teilen/Kopieren. | 158 | [app_vorrat](app-karte/app_vorrat.md), [app_sync](app-karte/app_sync.md) | [app](app-karte/app.md), [app_vorrat](app-karte/app_vorrat.md), [app_sync](app-karte/app_sync.md) | – |
 | [app_vorrat](app-karte/app_vorrat.md) | Grundvorrat (Variante C, docs/design/grundvorrat-varianten.html): Mengen pro Artikel, Knappes und | 618 | [app_einkauf](app-karte/app_einkauf.md), [app_sync](app-karte/app_sync.md) | [app_einkauf](app-karte/app_einkauf.md), [app_sync](app-karte/app_sync.md) | `/bring/list` `/bring/remove` `/bring/sync` |
 | [app_hof](app-karte/app_hof.md) | Hofläden & Märkte (keine Karte). Oben «Am nächsten» und «Lieblings», dann Spezialmärkte der nächsten Wochen, | 172 | [app_rezepte](app-karte/app_rezepte.md), [app_sync](app-karte/app_sync.md) | [app_sync](app-karte/app_sync.md) | – |
 | [app_rezepte](app-karte/app_rezepte.md) | Rezepte & Saison: Saisonliste, Rezeptsuche, Katalog (Gericht wählen), eigenes Rezept, Webseiten, | 495 | [app_plan](app-karte/app_plan.md), [app_wahl](app-karte/app_wahl.md), [app_sync](app-karte/app_sync.md) | [app_plan](app-karte/app_plan.md), [app_hof](app-karte/app_hof.md), [app_wahl](app-karte/app_wahl.md), [app_alle](app-karte/app_alle.md), [app_sync](app-karte/app_sync.md), [app_start](app-karte/app_start.md) | `/recipe` |
-| [app_wahl](app-karte/app_wahl.md) | Wochenwahl (Memory): 14 Saison-Gerichte, Stimmen der WG, Bilder, Top 7 -> Plan, Pop-up beim Start. | 539 | [app_sync](app-karte/app_sync.md), [app_push](app-karte/app_push.md), [app_plan](app-karte/app_plan.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_rezepte](app-karte/app_rezepte.md) | [app_plan](app-karte/app_plan.md), [app_rezepte](app-karte/app_rezepte.md), [app_alle](app-karte/app_alle.md), [app_sync](app-karte/app_sync.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_einladen](app-karte/app_einladen.md), [app_push](app-karte/app_push.md), [app_start](app-karte/app_start.md) | `/img` `/week` |
+| [app_wahl](app-karte/app_wahl.md) | Wochenwahl (Memory): 14 Saison-Gerichte, Stimmen der WG, Bilder, Top 7 -> Plan, Pop-up beim Start. | 512 | [app_sync](app-karte/app_sync.md), [app_push](app-karte/app_push.md), [app_plan](app-karte/app_plan.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_rezepte](app-karte/app_rezepte.md), [app_schritt](app-karte/app_schritt.md) | [app_plan](app-karte/app_plan.md), [app_rezepte](app-karte/app_rezepte.md), [app_alle](app-karte/app_alle.md), [app_sync](app-karte/app_sync.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_einladen](app-karte/app_einladen.md), [app_push](app-karte/app_push.md), [app_schritt](app-karte/app_schritt.md), [app_start](app-karte/app_start.md) | `/img` `/week` |
 | [app_alle](app-karte/app_alle.md) | Reiter Rezepte = «Alle Rezepte» (Joshua 14.11. / 25.11., Entwurf docs/design/review-2511-entwurf.html): | 199 | [app_wahl](app-karte/app_wahl.md), [app_sync](app-karte/app_sync.md), [app_plan](app-karte/app_plan.md), [app_rezepte](app-karte/app_rezepte.md) | [app_start](app-karte/app_start.md) | – |
-| [app_sync](app-karte/app_sync.md) | Abgleich mit dem WG-Server (Cloudflare Worker): Verbindung, Plan / nächste Woche / Vorrat / Einstellungen | 550 | [app_wahl](app-karte/app_wahl.md), [app_plan](app-karte/app_plan.md), [app_rezepte](app-karte/app_rezepte.md), [app_hof](app-karte/app_hof.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_vorrat](app-karte/app_vorrat.md), [app_einkauf](app-karte/app_einkauf.md) | [app](app-karte/app.md), [app_plan](app-karte/app_plan.md), [app_einkauf](app-karte/app_einkauf.md), [app_vorrat](app-karte/app_vorrat.md), [app_hof](app-karte/app_hof.md), [app_rezepte](app-karte/app_rezepte.md), [app_wahl](app-karte/app_wahl.md), [app_alle](app-karte/app_alle.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_einladen](app-karte/app_einladen.md), [app_push](app-karte/app_push.md), [app_start](app-karte/app_start.md) | `/bring/list` `/bring/remove` `/bring/sync` `/plan` `/popular` `/recipes/shared` `/settings` `/vorrat` |
-| [app_einstellungen](app-karte/app_einstellungen.md) | Einstellungen + Willkommen: Mitbewohner, Anwesenheit, «Du bist», Verbindung (WG + PIN), | 492 | [app_sync](app-karte/app_sync.md), [app_plan](app-karte/app_plan.md), [app_push](app-karte/app_push.md), [app_wahl](app-karte/app_wahl.md), [app_einladen](app-karte/app_einladen.md) | [app](app-karte/app.md), [app_wahl](app-karte/app_wahl.md), [app_sync](app-karte/app_sync.md), [app_einladen](app-karte/app_einladen.md), [app_start](app-karte/app_start.md) | `/bring/list` `/bring/lists` `/bring/target` `/cal-link` `/settings` `/wg` |
+| [app_sync](app-karte/app_sync.md) | Abgleich mit dem WG-Server (Cloudflare Worker): Verbindung, Plan / nächste Woche / Vorrat / Einstellungen | 551 | [app_wahl](app-karte/app_wahl.md), [app_plan](app-karte/app_plan.md), [app_rezepte](app-karte/app_rezepte.md), [app_hof](app-karte/app_hof.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_vorrat](app-karte/app_vorrat.md), [app_einkauf](app-karte/app_einkauf.md) | [app](app-karte/app.md), [app_plan](app-karte/app_plan.md), [app_einkauf](app-karte/app_einkauf.md), [app_vorrat](app-karte/app_vorrat.md), [app_hof](app-karte/app_hof.md), [app_rezepte](app-karte/app_rezepte.md), [app_wahl](app-karte/app_wahl.md), [app_alle](app-karte/app_alle.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_einladen](app-karte/app_einladen.md), [app_push](app-karte/app_push.md), [app_schritt](app-karte/app_schritt.md), [app_start](app-karte/app_start.md) | `/bring/list` `/bring/remove` `/bring/sync` `/plan` `/popular` `/recipes/shared` `/settings` `/vorrat` |
+| [app_einstellungen](app-karte/app_einstellungen.md) | Einstellungen + Willkommen: Mitbewohner, Anwesenheit, «Du bist», Verbindung (WG + PIN), | 491 | [app_sync](app-karte/app_sync.md), [app_plan](app-karte/app_plan.md), [app_push](app-karte/app_push.md), [app_wahl](app-karte/app_wahl.md), [app_einladen](app-karte/app_einladen.md) | [app](app-karte/app.md), [app_wahl](app-karte/app_wahl.md), [app_sync](app-karte/app_sync.md), [app_einladen](app-karte/app_einladen.md), [app_start](app-karte/app_start.md) | `/bring/list` `/bring/lists` `/bring/target` `/cal-link` `/settings` `/wg` |
 | [app_einladen](app-karte/app_einladen.md) | Erster Start in 3 Schritten (plan.md Schritt 1, Entwurf docs/design/erster-start-entwurf.html, Joshua 25.11.): | 172 | [app_sync](app-karte/app_sync.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_wahl](app-karte/app_wahl.md) | [app_einstellungen](app-karte/app_einstellungen.md), [app_start](app-karte/app_start.md) | `/bring/lists` `/bring/target` `/invite` `/join` |
 | [app_push](app-karte/app_push.md) | Benachrichtigungen (Joshua 19.11.): Karte unter Einstellungen (pro Handy) und «Anstupsen» in der Wochenwahl. | 269 | [app_sync](app-karte/app_sync.md), [app_wahl](app-karte/app_wahl.md) | [app_wahl](app-karte/app_wahl.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_start](app-karte/app_start.md) | `/erinnerung` `/push` `/push/key` `/push/off` `/week` |
 | [app_theme](app-karte/app_theme.md) | Theme: Formen, Stil iPhone (Glas) / Android (Material 3), Farben (Akzent, Hintergrund), Hell/Dunkel. | 205 | [app_plan](app-karte/app_plan.md) | – | – |
+| [app_schritt](app-karte/app_schritt.md) | «Nächster Schritt»-Karte oben im Plan (plan.md Schritt 2, Entwurf docs/design/naechster-schritt-entwurf.html, | 109 | [app_wahl](app-karte/app_wahl.md), [app_sync](app-karte/app_sync.md), [app_plan](app-karte/app_plan.md) | [app_wahl](app-karte/app_wahl.md) | – |
 | [app_start](app-karte/app_start.md) | Start: Dialoge schliessen, Navigation (Tabs), Plan laden (Link, Wochenwechsel), erstes Zeichnen, Service Worke | 119 | [app_plan](app-karte/app_plan.md), [app_alle](app-karte/app_alle.md), [app_wahl](app-karte/app_wahl.md), [app_rezepte](app-karte/app_rezepte.md), [app_einstellungen](app-karte/app_einstellungen.md), [app_sync](app-karte/app_sync.md), [app_einladen](app-karte/app_einladen.md), [app_push](app-karte/app_push.md) | [app](app-karte/app.md) | – |
 
 ## Worker
@@ -177,7 +182,7 @@ graph LR
 
 ## Daten-Dateien
 
-[standalone_data.js](app-karte/standalone_data.md) · [recipes_imported.js](app-karte/recipes_imported.md) · [bring_catalog.js](app-karte/bring_catalog.md) · [recipe_importer.js](app-karte/recipe_importer.md) · [hoflaeden.js](app-karte/hoflaeden.md) · [maerkte_spezial.js](app-karte/maerkte_spezial.md)
+[standalone_data.js](app-karte/standalone_data.md) · [recipes_imported.js](app-karte/recipes_imported.md) · [bring_catalog.js](app-karte/bring_catalog.md) · [recipe_importer.js](app-karte/recipe_importer.md) · [hoflaeden.js](app-karte/hoflaeden.md) · [maerkte_spezial.js](app-karte/maerkte_spezial.md) · [app_schritt.js](app-karte/app_schritt.md)
 
 ---
 Zurück: [Übersicht](uebersicht.md)

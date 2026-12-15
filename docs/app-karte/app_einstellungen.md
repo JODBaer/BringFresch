@@ -2,14 +2,14 @@
 
 *Einstellungen + Willkommen: Mitbewohner, Anwesenheit, «Du bist», Verbindung (WG + PIN),*
 
-`static/app_einstellungen.js` · 492 Zeilen · Platz 18 von 22 in der Ladereihenfolge
+`static/app_einstellungen.js` · 491 Zeilen · Platz 18 von 23 in der Ladereihenfolge
 
 ## Benutzt
 
 - [app.js](app.md) (29): `APP_VERSION`, `CORE`, `DAYS`, `DEFAULT_SYNC_URL`, `DIET_LABEL`, `DINNER_KEY`, `DONATE_URL`, `LIVE_URL`, `ME_KEY`, `PLAN_UPDATED_KEY`, `SETTINGS_UPDATED_KEY`, `STORE`, `SYNC_KEY`, `TERMS_KEY`, `TEST_URL`, `WELCOME_KEY`, `copyText`, `esc`, `initialsMap`, `load`, `otherPlan`, `portionsFor`, `refresh`, `save`, `saveMembers`, `savePlan`, `shownWeek`, `state`, `toast`
 - [app_sync.js](app_sync.md) (16): `api`, `applySettings`, `connected`, `forgetWgStand`, `pullShared`, `pushNextNow`, `pushPlanNow`, `pushSettingsNow`, `runPullSync`, `schedulePlanPush`, `setBase`, `setBringList`, `setSyncStatus`, `settingsChanged`, `syncNow`, `wgSettings`
-- [app_wahl.js](app_wahl.md) (4): `markWahl`, `myId`, `openWahlPop`, `wahlDue`
 - [app_plan.js](app_plan.md) (2): `renderDays`, `toggleEater`
+- [app_wahl.js](app_wahl.md) (2): `markWahl`, `myId`
 - [app_einladen.js](app_einladen.md) (2): `afterWho`, `showWelcomeStep`
 - [app_push.js](app_push.md) (1): `pushSendPrefs`
 - [core.js](core.md) (4): `GOAL_WORD`, `goalsOf`, `portionsFor`, `toggleGoal`

@@ -2,7 +2,7 @@
 
 *Theme: Formen, Stil iPhone (Glas) / Android (Material 3), Farben (Akzent, Hintergrund), Hell/Dunkel.*
 
-`static/app_theme.js` · 205 Zeilen · Platz 21 von 22 in der Ladereihenfolge
+`static/app_theme.js` · 205 Zeilen · Platz 21 von 23 in der Ladereihenfolge
 
 ## Benutzt
 

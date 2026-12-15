@@ -580,7 +580,6 @@
   }
 
   // Worauf jemand achtet (pro Mitbewohner in den WG-Einstellungen, member.goal) und was das Menü dafür ist
-  const GOAL_LABEL = { "": "nichts Besonderes", kcal: "Kalorien", protein: "Proteine" };
   // Ernährung und Ziel getrennt wählbar (Joshua 23.11.: Knöpfe statt einer langen Auswahl): member.diet = eins von
   // Fleisch/Vegi/Vegan, member.goal = keins, eins oder beide von «protein» (proteinreich) und «kcal» (leicht), mit Leerzeichen getrennt.
   const GOAL_WORD = { protein: "proteinreich", kcal: "leicht" };
@@ -603,7 +602,6 @@
     return [goals.includes("protein") ? (n.protein >= PROTEIN_RICH ? "proteinreich" : n.protein < PROTEIN_LOW ? "wenig Protein" : "") : "",
       goals.includes("kcal") ? (n.kcal <= KCAL_LIGHT ? "leicht" : n.kcal >= KCAL_RICH ? "reichhaltig" : "") : ""].filter(Boolean).join(" · ");
   }
-  const nutritionText = n => (n ? `${n.src === "seite" ? "" : "≈ "}${n.kcal} kcal · ${n.protein} g Protein` : "");
 
   // ---------------------------------------------------------------------------
   // Rezeptwahl und Wochenwahl: was passt zu wem, was hat Saison, wer hat was gewählt, welches Gericht an welchem Tag
@@ -768,11 +766,6 @@
       return { ...r, title: b.name || r.title, addons: { season: opts.map(o => ({ key: o.key, label: o.label, months: o.months })) } };
     });
   }
-  // Gemüse eines Grundrezepts, die in diesem Monat Saison haben, je als fertiges Rezept (für die Rezept-Karte)
-  const baseVariants = (recipes, baseId, month) => {
-    const r = recipes.find(x => x.base_id === baseId && x.addons);
-    return r ? seasonChoices(r, month).map(o => withSeason(r, o.key, month)) : [];
-  };
   const COUNT_SKIP = /^(salz|pfeffer|öl|olivenöl|rapsöl|wasser|leitungswasser)\b/i;
   const ingredientCount = r => (r.ingredients || []).filter(i => !COUNT_SKIP.test(String((i && i.name) || i).trim())).length;
   // aktive Zeit (Rüsten, Kochen am Herd); ohne Angabe gilt die ganze Zeit (prep_time_min = total, so liefern es die Rezeptseiten)
@@ -1305,27 +1298,6 @@
     return items.filter(it => it.k !== "automat").map(it => ({ ...it, key: farmKey(it), km: distKm(ref, it), state: openState(it.oh, now) }))
       .sort((a, b) => a.km - b.km);
   }
-  // Pro Tag ab heute: was offen ist (Zeiten des Tages), nach Entfernung. Heute: nur was noch nicht zu ist.
-  // Orte ohne bekannte Zeiten erscheinen nicht (und nie als «offen»). favs = Schlüssel der Lieblinge (immer mit dabei).
-  function farmWeek(items, { ref, now, days = 7, favs = [], maxKm = 40, perDay = 8 }) {
-    const places = farmPlaces(items, ref, now).map(p => ({ ...p, rules: parseHours(p.oh) })).filter(p => p.rules);
-    const min = now.getHours() * 60 + now.getMinutes();
-    return Array.from({ length: days }, (_, i) => {
-      const date = addDays(now, i);
-      const rows = [];
-      for (const p of places) {
-        let spans = ohSpansOn(p.rules, date);
-        if (i === 0) spans = spans.filter(([, b]) => b > min);
-        if (!spans.length) continue;
-        const fav = favs.includes(p.key);
-        if (!fav && p.km > maxKm) continue;
-        const from = spans[0][0], to = spans[spans.length - 1][1];
-        rows.push({ ...p, fav, spans, text: spans.map(([a, b]) => `${ohClock(a)}–${b >= 1440 ? "24:00" : ohClock(b)}`).join(", "), from, to, now: i === 0 && spans.some(([a, b]) => min >= a && min < b) });
-      }
-      const keep = rows.filter(r => r.fav), rest = rows.filter(r => !r.fav).slice(0, perDay);
-      return { date, wd: ohWeekday(date), rows: [...keep, ...rest].sort((a, b) => a.km - b.km) };
-    });
-  }
   // Nach Art (Joshua 17.11.): Wochenmärkte, Hofläden, Bio-Läden, Hofautomaten – je Abschnitt nach Entfernung, im Umkreis maxKm.
   // Lieblinge stehen immer drin, auch weiter weg. Orte ohne Zeiten stehen auch drin (Text «Zeiten unbekannt» macht die App).
   const FARM_GROUPS = [["markt", "Wochenmärkte"], ["hof", "Hofläden"], ["bio", "Bio-Läden"], ["automat", "Hofautomaten"]];
@@ -1388,17 +1360,6 @@
       key: d.key, name: d.name, count: d.list.length, file: `Obsonare – ${d.name}.kml`,
       kml: `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xmlEsc("Obsonare – " + d.name)}</name><Style id="s"><IconStyle><scale>1.1</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/${d.icon}.png</href></Icon></IconStyle></Style>${d.list.map(i => kmlPm(i.n, d.desc(i), i, "s")).join("")}</Document></kml>\n`
     }));
-  }
-  // KML für Google «Meine Karten» (Import einmal von Hand): alle Orte + besondere Märkte, gleiche Daten wie die Liste
-  function kmlExport(items, specials, now) {
-    const pm = (name, desc, it) => `<Placemark><name>${xmlEsc(name)}</name><description>${xmlEsc(desc)}</description><Point><coordinates>${it.lon},${it.lat},0</coordinates></Point></Placemark>`;
-    const folder = (name, rows) => rows.length ? `<Folder><name>${xmlEsc(name)}</name>${rows.join("")}</Folder>` : "";
-    const KIND_DE = { hof: "Hofläden", markt: "Märkte", automat: "Hofautomaten" };
-    const body = ["hof", "markt", "automat"].map(k => folder(KIND_DE[k], items.filter(i => i.k === k).map(i =>
-      pm(i.n, [i.oh ? hoursText(i.oh, now) : "Öffnungszeiten unbekannt", [i.adr, i.ort].filter(Boolean).join(", "), i.bio ? "Bio" : "", i.web || ""].filter(Boolean).join("\n"), i))));
-    const sp = folder("Besondere Märkte", (specials || []).map(e =>
-      pm(e.n, [specialWhen(e), e.zeit || "", e.ort || "", e.pruefen ? "Datum prüfen" : "", e.web || ""].filter(Boolean).join("\n"), e)));
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Hofläden und Märkte (Obsonare)</name>${body.join("")}${sp}</Document></kml>\n`;
   }
   // n-ter Wochentag eines Monats (month 1–12, wd Mo=0, n 1–5); n = -1: der letzte
   function nthWeekday(year, month, n, wd) {
@@ -1565,13 +1526,13 @@
     nextStep, leftoverPrompt, aiUrl, dayKey,
     inviteLink, parseJoin,
     wallClock, isQuiet, QUIET_FROM, QUIET_TO, voteMessage, openDays, marketDue, bringReminder, searchFarms,
-    parseHours, openState, hoursText, distKm, farmKey, farmPlaces, farmWeek, farmGroups, nearestFarm, favFarm, routeUrl, seasonVeg, kmlExport, kmlLayers, specialWhen, nthWeekday, specialDays, specialUpcoming,
+    parseHours, openState, hoursText, distKm, farmKey, farmPlaces, farmGroups, nearestFarm, favFarm, routeUrl, seasonVeg, kmlLayers, specialWhen, nthWeekday, specialDays, specialUpcoming,
     swapDishes, groupByDish, groupByCategory, popularity, byPopularity, recipeSource, groupBySource,
     normName, bringSuggest, vUnit, vPack, vQty, knappAb, isKnapp, setQty, boughtStaple, stapleUse, isBooked, bookWeek, unbookWeek, weeksBetween,
     emptyWeeks, oftLeer, monthsSince, isOld, qtyText, packText, qtyLevels,
-    effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, baseVariants, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
+    effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
     DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, guestsOf, resetGuests,
     formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList,
-    nutrientOf, nutritionFor, cleanNutrition, nutritionTag, nutritionText, GOAL_LABEL, GOAL_WORD, goalsOf, toggleGoal
+    nutrientOf, nutritionFor, cleanNutrition, nutritionTag, GOAL_WORD, goalsOf, toggleGoal
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);

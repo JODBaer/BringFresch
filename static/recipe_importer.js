@@ -4,7 +4,8 @@ const UNIT_PATTERN = "kg|g|dl|ml|cl|l|el|tl|stk|stück|bund|prise|glas|dose|bech
 
 class RecipeImporter {
   constructor() {
-    this.customRecipesKey = "bringfrisch_custom_recipes";
+    // Speicher über store.js (lädt vorher), damit der Umzug auf obsonare_* alle Schlüssel an einer Stelle findet
+    this.customRecipesKey = window.BF_STORE.KEYS.CUSTOM_RECIPES_KEY;
     this.customRecipes = this.loadCustomRecipes();
   }
 
@@ -20,17 +21,12 @@ class RecipeImporter {
   }
 
   loadCustomRecipes() {
-    try {
-      const raw = localStorage.getItem(this.customRecipesKey);
-      return raw ? JSON.parse(raw) : [];
-    } catch (e) {
-      console.warn("Eigene Rezepte konnten nicht geladen werden", e);
-      return [];
-    }
+    const list = window.BF_STORE.load(this.customRecipesKey, []);
+    return Array.isArray(list) ? list : [];
   }
 
   saveCustomRecipes() {
-    localStorage.setItem(this.customRecipesKey, JSON.stringify(this.customRecipes));
+    window.BF_STORE.save(this.customRecipesKey, this.customRecipes);
   }
 
   // Erkennt die Supermarkt-Abteilung grob am Namen

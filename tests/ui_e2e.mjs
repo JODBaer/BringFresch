@@ -1080,6 +1080,7 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   await until(A, () => document.getElementById("addDialog").open, "«+ Einfügen» geht nicht auf");
   expect(await A.page.$eval("#addDialog #quickLink", e => !!e.offsetParent), "Link-Feld fehlt im Einfügen-Blatt");
   expect((await A.page.$$eval("#addDialog #recipeSites a.btile", a => a.length)) >= 4, "Rezeptseiten fehlen im Einfügen-Blatt");
+  expect(await A.page.$eval("#addPhotoBtn", b => b.offsetParent === null), "«Foto mit KI» (kommt bald) sollte ausgeblendet sein – keine Knöpfe, die nichts tun");
   await dialogNoHScroll(A, "addDialog");
   await shot(A, "10d-einfuegen");
   // Zurück von der Rezeptseite: kopierter Link steht schon im Feld, nur noch «Holen» (Joshua 27.11.)

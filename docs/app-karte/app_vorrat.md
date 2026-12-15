@@ -2,7 +2,7 @@
 
 *Grundvorrat (Variante C, docs/design/grundvorrat-varianten.html): Mengen pro Artikel, Knappes und*
 
-`static/app_vorrat.js` · 618 Zeilen · Platz 10 von 22 in der Ladereihenfolge
+`static/app_vorrat.js` · 618 Zeilen · Platz 10 von 23 in der Ladereihenfolge
 
 ## Benutzt
 

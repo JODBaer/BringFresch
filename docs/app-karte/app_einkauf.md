@@ -2,11 +2,11 @@
 
 *Einkauf: Liste (zu kaufen / auf Bring! / Grundvorrat), kopieren, Bring! füllen per Teilen/Kopieren.*
 
-`static/app_einkauf.js` · 152 Zeilen · Platz 9 von 22 in der Ladereihenfolge
+`static/app_einkauf.js` · 158 Zeilen · Platz 9 von 23 in der Ladereihenfolge
 
 ## Benutzt
 
-- [app.js](app.md) (15): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `state`, `toBuyItems`, `toast`
+- [app.js](app.md) (16): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `isOpenWeek`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `state`, `toBuyItems`, `toast`
 - [app_vorrat.js](app_vorrat.md) (6): `cookSwHtml`, `knappShopHtml`, `onBringVorratHtml`, `renderTray`, `toggleOnBring`, `vorratShopHtml`
 - [app_sync.js](app_sync.md) (2): `connected`, `syncToBring`
 - [core.js](core.md) (5): `bringPayload`, `groupByCategory`, `groupByDish`, `isoWeek`, `plusWeek`

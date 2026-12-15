@@ -2,7 +2,7 @@
 
 *Benachrichtigungen (Joshua 19.11.): Karte unter Einstellungen (pro Handy) und «Anstupsen» in der Wochenwahl.*
 
-`static/app_push.js` · 269 Zeilen · Platz 20 von 22 in der Ladereihenfolge
+`static/app_push.js` · 269 Zeilen · Platz 20 von 23 in der Ladereihenfolge
 
 ## Benutzt
 

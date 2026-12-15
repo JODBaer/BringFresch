@@ -2,7 +2,7 @@
 
 *Automatisch erzeugt von tools/import_recipes.py merge/add – nicht von Hand bearbeiten.*
 
-`static/recipes_imported.js` · 4 Zeilen · Platz 2 von 22 in der Ladereihenfolge
+`static/recipes_imported.js` · 4 Zeilen · Platz 2 von 23 in der Ladereihenfolge
 
 Daten / Hilfsdatei, global geladen (siehe Kopf der Datei).
 
