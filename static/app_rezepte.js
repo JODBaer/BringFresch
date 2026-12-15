@@ -392,7 +392,7 @@
     const link = linkIn($("quickLink").value);
     if (!link) return toast("Kein Link gefunden – bitte https://… einfügen");
     $("quickLink").value = "";
-    state.catalogMode = "save";
+    state.catalogMode = state.addMode || "save"; // aus dem Menü-Blatt: «day» = gleich einplanen
     openRecipeForm(link);
   }
   $("quickLinkBtn").onclick = quickImport;
@@ -440,7 +440,7 @@
     $("quickPasteBtn").hidden = true;
     quickImport();
   };
-  $("addDialog").addEventListener("close", () => { $("quickPasteBtn").hidden = true; $("quickLinkHint").hidden = true; $("quickLinkBtn").classList.remove("pulse"); });
+  $("addDialog").addEventListener("close", () => { state.addMode = null; $("quickPasteBtn").hidden = true; $("quickLinkHint").hidden = true; $("quickLinkBtn").classList.remove("pulse"); });
   $("quickLink").addEventListener("paste", () => setTimeout(() => { if (linkIn($("quickLink").value)) quickImport(); }, 0));
   $("myRecipeNewBtn").onclick = () => { state.catalogMode = "save"; openRecipeForm(); };
   function renderMyRecipes() {

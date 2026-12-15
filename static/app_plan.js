@@ -395,8 +395,13 @@
   const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
   const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+  // Menü wählen = dieselben Karten wie im Reiter Rezepte (Joshua 15.12.: nur noch zwei Ansichten zum Wählen – Wochenwahl
+  // und die Karten). 3 pro Zeile, Abschnitte nach «Ordnen» (pro Handy, wie im Reiter); «Mehr» = Ordnen, Filter, «+ Einfügen».
+  const mFilter = {}; // Filter im Blatt (nicht gemerkt, wie im Reiter)
+  const mClosed = new Set(), mMore = new Set();
   function sheetOptions() {
-    const f = norm($("msearch").value.trim());
+    const C = app.recipeCards;
+    const raw = $("msearch").value.trim(), f = norm(raw);
     const pasted = app.linkIn($("msearch").value);
     if (pasted) {
       $("mlist").innerHTML = `<button type="button" class="opt" role="option" data-link="${esc(pasted)}"><span><span class="n">🔗 Rezept von diesem Link holen</span><small>${esc(pasted.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</small></span></button>`;
@@ -404,25 +409,59 @@
     }
     const pc = app.popularCounts(), counts = Object.keys(pc).length ? pc : dishCounts(); // WG-Stimmen, sonst dieses Handy
     const current = state.plan[sheetDay] ? String(state.plan[sheetDay].id) : null;
-    const all = allRecipes().filter(r => String(r.id) !== current && app.CORE.recipeMatches(r, f, dayMeta(r))); // gleiche Suchregel wie Katalog/«Alle Rezepte»
-    const optHTML = r => `<button type="button" class="opt" role="option" data-id="${esc(r.id)}">${app.imgSpan(r, "othumb")}<span><span class="n">${esc(r.title)}</span><small>${esc(dayMeta(r))}${inSeason(r) ? "" : " · nicht Saison"}</small></span>${counts[r.id] ? `<span class="pop">♥ ${counts[r.id]}×</span>` : ""}</button>`;
-    // Neues Rezept direkt von hier (Joshua 18.11.): öffnet sofort das Formular, nach dem Speichern gilt es für diesen Tag
-    let h = `<button type="button" class="opt opt-new" role="option" data-recipe-new="1"><span><span class="n">＋ Neues Rezept</span><small>Link einfügen oder von Hand</small></span></button>`;
+    const found = allRecipes().filter(r => String(r.id) !== current && app.CORE.recipeMatches(r, f, dayMeta(r))); // gleiche Suchregel wie Katalog/«Alle Rezepte»
+    const diet = (app.meMember() || {}).diet;
+    const all = found.filter(r => app.CORE.recipeFilter(r, mFilter, diet, C.vegName));
+    const mode = C.sortMode(), month = currentMonth();
+    $("mSort").innerHTML = C.sortOptions(mode);
+    $("mSortLabel").textContent = C.sortLabel(mode);
+    $("mFilters").innerHTML = C.filterChips(found, mFilter, diet, "mVeg");
+    const active = Object.values(mFilter).filter(Boolean).length;
+    $("mMoreN").textContent = active ? `· ${active}` : "";
+    const card = r => C.pickCard(r, month, counts[r.id]);
+    let h = "";
     if (!f) {
-      const popular = all.filter(r => counts[r.id]).sort((a, b) => counts[b.id] - counts[a.id]).slice(0, 4);
-      const rest = all.filter(r => !popular.includes(r)).sort((a, b) => (inSeason(b) - inSeason(a)) || a.title.localeCompare(b.title, "de"));
-      if (popular.length) h += `<div class="msec">Beliebt bei euch</div>` + popular.map(optHTML).join("");
-      h += `<div class="msec">Weitere</div>` + rest.map(optHTML).join("");
+      const popular = all.filter(r => counts[r.id]).sort((a, b) => counts[b.id] - counts[a.id]).slice(0, 3);
+      if (popular.length) h += `<div class="msec">Beliebt bei euch</div><div class="agrid">${popular.map(card).join("")}</div>`;
+      h += C.sections(app.CORE.recipeGroups(all, mode, month, C.vegName), { month, q: "", closed: mClosed, more: mMore, card });
     } else {
       // Treffer im Titel zuerst, dann über Zutaten; innerhalb: beliebt zuerst
       const inTitle = r => app.CORE.recipeMatches({ title: r.title }, f) ? 1 : 0;
-      h += all.sort((a, b) => (inTitle(b) - inTitle(a)) || ((counts[b.id] || 0) - (counts[a.id] || 0))).map(optHTML).join("");
-      h += `<button type="button" class="opt" role="option" data-new="1"><span><span class="n">«${esc($("msearch").value.trim())}» eintragen</span><small>eigenes Menü</small></span></button>`;
+      const hits = all.sort((a, b) => (inTitle(b) - inTitle(a)) || ((counts[b.id] || 0) - (counts[a.id] || 0)));
+      if (hits.length) h += `<div class="agrid">${hits.map(card).join("")}</div>`;
+      h += `<button type="button" class="opt" role="option" data-new="1"><span><span class="n">«${esc(raw)}» eintragen</span><small>eigenes Menü</small></span></button>`;
     }
-    h += `<button type="button" class="opt more-link" data-catalog="1">Alle Rezepte, Filter &amp; eigenes Rezept …</button>`;
+    if (!all.length && !f) h += `<div class="empty">Keine Rezepte – Filter unter «Mehr» lockern.</div>`;
     $("mlist").innerHTML = h;
     app.watchImages($("mlist"), $("mlist")); // Vorschaubilder (WG-Server, verkleinert), erst wenn sichtbar
   }
+  function setMore(open) {
+    $("mmore").hidden = !open;
+    $("mMoreBtn").setAttribute("aria-expanded", String(open));
+  }
+  $("mMoreBtn").onclick = () => { setMore($("mmore").hidden); if (!$("mmore").hidden) tall(true); };
+  $("mSort").onchange = () => { save(app.STORE.KEYS.RECIPE_SORT_KEY, $("mSort").value); mClosed.clear(); mMore.clear(); sheetOptions(); };
+  $("mFilters").addEventListener("click", e => {
+    if (e.target.closest("[data-reset]")) { Object.keys(mFilter).forEach(k => delete mFilter[k]); return sheetOptions(); }
+    const b = e.target.closest("[data-filter]");
+    if (b) { mFilter[b.dataset.filter] = !mFilter[b.dataset.filter]; sheetOptions(); }
+  });
+  $("mFilters").addEventListener("change", e => { if (e.target.id === "mVeg") { mFilter.veg = e.target.value; sheetOptions(); } });
+  // «+ Einfügen»: dasselbe Blatt wie im Reiter Rezepte (Link, Rezeptseiten, Text, Von Hand) – das neue Rezept kommt auf diesen Tag
+  $("mAddBtn").onclick = () => {
+    const idx = sheetDay;
+    closeMenuSheet();
+    state.catalogDay = idx;
+    state.addMode = "day";
+    app.renderSites();
+    $("addDialog").showModal();
+  };
+  $("mCatalogBtn").onclick = () => {
+    const idx = sheetDay;
+    closeMenuSheet();
+    state.catalogMode = "day";
+    app.openCatalog(idx);
+  };
 
   function fitKeyboard() {
     const vv = window.visualViewport;
@@ -451,6 +490,7 @@
     $("mseason").innerHTML = choices.length < 2 ? "" : `<span class="mswap-l">🥬 Gemüse</span>` + choices.map(o =>
       `<button type="button" class="mswap-d mseason-d" data-season="${esc(o.key)}" aria-pressed="${String(day.season_key || "").split("+").includes(o.key)}">${esc(o.label)}</button>`).join("");
     $("msearch").value = "";
+    setMore(false);
     sheetOptions();
     $("mlist").scrollTop = 0;
     $("msheet").classList.remove("tall");
@@ -487,17 +527,6 @@
   }
   function pickFromSheet(btn) {
     const idx = sheetDay;
-    if (btn.dataset.catalog) {
-      closeMenuSheet();
-      state.catalogMode = "day";
-      return app.openCatalog(idx);
-    }
-    if (btn.dataset.recipeNew) {
-      closeMenuSheet();
-      state.catalogMode = "day";
-      state.catalogDay = idx;
-      return app.openRecipeForm();
-    }
     if (btn.dataset.link) {
       closeMenuSheet();
       state.catalogMode = "day";
@@ -607,6 +636,10 @@
   $("msearch").addEventListener("input", sheetOptions);
   trackTaps($("mlist"), () => $("mlist").scrollTop);
   $("mlist").addEventListener("click", e => {
+    const sec = e.target.closest("[data-sec]");
+    if (sec) { const k = sec.dataset.sec; mClosed.has(k) ? mClosed.delete(k) : mClosed.add(k); return sheetOptions(); }
+    const mo = e.target.closest("[data-more]");
+    if (mo) { mMore.add(mo.dataset.more); return sheetOptions(); }
     const b = e.target.closest(".opt");
     if (!b) return;
     if (wasScroll(() => $("mlist").scrollTop)) return;

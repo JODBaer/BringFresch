@@ -34,14 +34,52 @@
     return `KW ${kw}${state.viewNext ? " (nächste Woche)" : ""} · Karte antippen, dann Tag wählen`;
   }
 
+  // Kurzzeile auf der Karte: Ernährung · Zutaten · Zeit (aktive Zeit zählt, Ofen daneben steht dabei – Joshua 25.11.)
+  function cardMeta(r) {
+    const a = CORE.activeMin(r), t = CORE.totalMin(r);
+    const n = r.is_leftovers ? 0 : CORE.ingredientCount(r); // ohne Salz/Pfeffer/Öl/Wasser (Plan Schritt 0: «6 Zutaten · 25 Min.»)
+    return `${r.is_leftovers ? "♻️" : r.quick ? "⚡" : DIET_LABEL[r.diet] || "Vegi"}${n ? ` · ${n} Zutaten` : ""} · ${a}′${t > a ? ` · ${t}′ total` : ""}`;
+  }
+  // Karte im Menü-Blatt des Plans: nur die Vorderseite, antippen = für diesen Tag wählen (Klasse .opt wie die Zeilen davor)
+  function pickCard(r, month, pop) {
+    return `<button type="button" class="opt mcard vcard acard${inSeason(r, month) ? "" : " off"}" role="option" data-id="${esc(r.id)}" aria-label="${esc(r.title)}">`
+      + `<span class="vfront">${app.imgSpan(r)}<span class="vshade" aria-hidden="true"></span>`
+      + `<span class="vband"><span class="n vbt">${esc(r.title)}</span><span class="vbm">${esc(cardMeta(r))}</span></span>`
+      + `${pop ? `<span class="vwish">♥ ${pop}</span>` : ""}</span></button>`;
+  }
+  // Filter-Chips (an/aus) + Hauptgemüse als Auswahl: die häufigsten der Treffer (ohne Gemüse-Filter gezählt)
+  function filterChips(found, filter, diet, selectId) {
+    const vegCount = new Map();
+    found.filter(r => CORE.recipeFilter(r, { ...filter, veg: "" }, diet, vegName)).forEach(r => { const v = CORE.mainVeg(r, vegName); if (v) vegCount.set(v, (vegCount.get(v) || 0) + 1); });
+    const vegs = [...vegCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "de")).slice(0, 30).map(([v]) => v);
+    if (filter.veg && !vegs.includes(filter.veg)) vegs.unshift(filter.veg);
+    return CORE.RECIPE_FILTERS.map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${!!filter[k]}">${esc(l)}</button>`).join("")
+      + `<label class="rz-veg rz-dd${filter.veg ? " on" : ""}"><span aria-hidden="true">🥬 ${esc(filter.veg || "Gemüse")} ▾</span><select id="${selectId}" aria-label="Hauptgemüse"><option value="">🥬 Gemüse</option>${vegs.map(v => `<option value="${esc(v)}"${v === filter.veg ? " selected" : ""}>🥬 ${esc(v)}</option>`).join("")}</select></label>`
+      + (Object.values(filter).some(Boolean) ? `<button type="button" class="rz-reset" data-reset="1" aria-label="Alle Filter aus">✕ Filter aus</button>` : "");
+  }
+  // Abschnitte (Kopf antippen = auf/zu, je 6 Karten, «Alle N zeigen»); beim Suchen alles offen
+  function sections(groups, { month, q, closed, more, card: cardFn }) {
+    return groups.map(g => {
+      const isOpen = !closed.has(g.key) || !!q;
+      const all = more.has(g.key) || !!q;
+      const label = g.key === "einfach" ? `Einfach im ${MONTHS[month - 1]}` : g.label;
+      const shown = all ? g.recipes : g.recipes.slice(0, SHOW);
+      return `
+        <section class="asec asrc" data-src="${esc(g.key)}" data-open="${isOpen}">
+          <button type="button" class="asec-h" data-sec="${esc(g.key)}" aria-expanded="${isOpen}">${esc(label)} <small>${g.recipes.length}</small><i aria-hidden="true">›</i></button>
+          ${isOpen ? `<div class="agrid">${shown.map(cardFn).join("")}${shown.length < g.recipes.length ? `<button type="button" class="amore" data-more="${esc(g.key)}">Alle ${g.recipes.length} zeigen</button>` : ""}</div>` : ""}
+        </section>`;
+    }).join("");
+  }
+  const sortOptions = mode => CORE.RECIPE_SORTS.map(([k, l]) => `<option value="${k}"${k === mode ? " selected" : ""}>${l}</option>`).join("");
+  const sortLabel = mode => (CORE.RECIPE_SORTS.find(([k]) => k === mode) || [, ""])[1];
+
   function card(r, month) {
     const id = String(r.id);
     const on = daysOf(id);
     const href = recipeHref(r);
     const img = app.imgSpan(r); // gemeinsamer Bild-Lader (app_wahl.js)
-    const a = CORE.activeMin(r), t = CORE.totalMin(r); // aktive Zeit zählt, Ofen daneben steht dabei (Joshua 25.11.)
-    const n = r.is_leftovers ? 0 : CORE.ingredientCount(r); // ohne Salz/Pfeffer/Öl/Wasser (Plan Schritt 0: «6 Zutaten · 25 Min.»)
-    const meta = `${r.is_leftovers ? "♻️" : r.quick ? "⚡" : DIET_LABEL[r.diet] || "Vegi"}${n ? ` · ${n} Zutaten` : ""} · ${a}′${t > a ? ` · ${t}′ total` : ""}`;
+    const meta = cardMeta(r);
     const s = r.addons ? seasonal(r) : null;
     return `
       <div class="vcard acard${on.length ? " on" : ""}${open === id ? " open" : ""}${inSeason(r, month) ? "" : " off"}" data-id="${esc(id)}">
@@ -72,36 +110,19 @@
         `<button type="button" data-next="${next}" aria-pressed="${state.viewNext === next}">KW ${isoWeek(next ? plusWeek() : new Date())}</button>`).join("");
     }
     const mode = sortMode();
-    $("recipeSort").innerHTML = CORE.RECIPE_SORTS.map(([k, l]) => `<option value="${k}"${k === mode ? " selected" : ""}>${l}</option>`).join("");
-    $("recipeSortLabel").textContent = (CORE.RECIPE_SORTS.find(([k]) => k === mode) || [, ""])[1];
+    $("recipeSort").innerHTML = sortOptions(mode);
+    $("recipeSortLabel").textContent = sortLabel(mode);
     const q = query.trim();
     const found = allRecipes().filter(r => CORE.recipeMatches(r, q)); // gleiche Suchregel wie Menü-Blatt und Katalog
     const diet = (app.meMember() || {}).diet;
     const list = found.filter(r => CORE.recipeFilter(r, filter, diet, vegName));
-    // Filter-Chips: an/aus; Hauptgemüse = die häufigsten der Treffer (ohne Gemüse-Filter gezählt)
-    const vegCount = new Map();
-    found.filter(r => CORE.recipeFilter(r, { ...filter, veg: "" }, diet, vegName)).forEach(r => { const v = CORE.mainVeg(r, vegName); if (v) vegCount.set(v, (vegCount.get(v) || 0) + 1); });
-    const vegs = [...vegCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "de")).slice(0, 30).map(([v]) => v);
-    if (filter.veg && !vegs.includes(filter.veg)) vegs.unshift(filter.veg);
-    $("recipeFilters").innerHTML = CORE.RECIPE_FILTERS.map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${!!filter[k]}">${esc(l)}</button>`).join("")
-      + `<label class="rz-veg rz-dd${filter.veg ? " on" : ""}"><span aria-hidden="true">🥬 ${esc(filter.veg || "Gemüse")} ▾</span><select id="recipeVeg" aria-label="Hauptgemüse"><option value="">🥬 Gemüse</option>${vegs.map(v => `<option value="${esc(v)}"${v === filter.veg ? " selected" : ""}>🥬 ${esc(v)}</option>`).join("")}</select></label>`
-      + (Object.values(filter).some(Boolean) ? `<button type="button" class="rz-reset" data-reset="1" aria-label="Alle Filter aus">✕ Filter aus</button>` : "");
+    $("recipeFilters").innerHTML = filterChips(found, filter, diet, "recipeVeg");
     const month = currentMonth();
     const groups = CORE.recipeGroups(list, mode, month, vegName);
     $("allCount").textContent = `${list.length} Rezepte`;
     $("allList").innerHTML = groups.length === 0
       ? `<div class="empty">Keine Rezepte gefunden.</div>`
-      : groups.map(g => {
-        const isOpen = !closed.has(g.key) || !!q; // beim Suchen alles offen
-        const all = more.has(g.key) || !!q;
-        const label = g.key === "einfach" ? `Einfach im ${MONTHS[month - 1]}` : g.label;
-        const shown = all ? g.recipes : g.recipes.slice(0, SHOW);
-        return `
-        <section class="asec asrc" data-src="${esc(g.key)}" data-open="${isOpen}">
-          <button type="button" class="asec-h" data-sec="${esc(g.key)}" aria-expanded="${isOpen}">${esc(label)} <small>${g.recipes.length}</small><i aria-hidden="true">›</i></button>
-          ${isOpen ? `<div class="agrid">${shown.map(r => card(r, month)).join("")}${shown.length < g.recipes.length ? `<button type="button" class="amore" data-more="${esc(g.key)}">Alle ${g.recipes.length} zeigen</button>` : ""}</div>` : ""}
-        </section>`;
-      }).join("")
+      : sections(groups, { month, q, closed, more, card: r => card(r, month) })
       // Andere WGs (Issue #28): ohne geteilte Rezepte sagen, warum der Abschnitt fehlt
       + (mode === "herkunft" && !q && !Object.values(filter).some(Boolean) && app.connected && app.connected() && !groups.some(g => g.key === "geteilt")
         ? `<p class="hint asrc-none">Andere WGs: noch keine geteilten Rezepte. Teilt eine andere WG ein eigenes Rezept, steht es hier.</p>` : "");
@@ -187,12 +208,13 @@
   });
 
   // «+ Einfügen»: Blatt mit Link, Rezeptseiten, Text, Von Hand
-  $("addRecipeBtn").onclick = () => { app.renderSites(); $("addDialog").showModal(); };
-  const form = focusId => { $("addDialog").close(); state.catalogMode = "save"; app.openRecipeForm(); if (focusId) $(focusId).focus(); };
+  // state.addMode = "day": aus dem Menü-Blatt im Plan geöffnet – das neue Rezept kommt gleich auf den Tag (state.catalogDay)
+  $("addRecipeBtn").onclick = () => { state.addMode = null; app.renderSites(); $("addDialog").showModal(); };
+  const form = focusId => { state.catalogMode = state.addMode || "save"; $("addDialog").close(); app.openRecipeForm(); if (focusId) $(focusId).focus(); };
   $("addTextBtn").onclick = () => form("recipeUrl"); // Link-Feld nimmt auch geteilten Text
   $("addHandBtn").onclick = () => form("recipeTitle");
 
   // Reiter offen: nach jeder Änderung neu zeichnen (Plan-Tage auf den Karten, Woche, neue Rezepte)
   app.subscribe(() => { if (!$("tab-season").hidden) render(); });
-  Object.assign(app, { renderRecipes: render });
+  Object.assign(app, { renderRecipes: render, recipeCards: { pickCard, filterChips, sections, sortMode, sortOptions, sortLabel, vegName } });
 })();

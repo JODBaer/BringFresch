@@ -353,6 +353,13 @@ async function openMenu(P, i) {
   await until(P, r => document.querySelector(r).classList.contains("open"), "Tag klappt beim Antippen des Gerichts nicht auf", row);
   await tap(P, `${row} .links [data-pick]`);
 }
+// Menü-Blatt: alte Liste mit Bearbeiten liegt unter «Mehr» (bis die Karten Anpassen/Löschen haben, Schritt 3)
+async function sheetCatalog(P) {
+  await until(P, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
+  if (await P.page.$eval("#mmore", m => m.hidden)) await tap(P, "#mMoreBtn");
+  await until(P, () => !document.getElementById("mmore").hidden, "«Mehr» geht nicht auf");
+  await tap(P, "#mCatalogBtn");
+}
 const dayNum = async (P, i) => +(await text(P, `.prow[data-i="${i}"] .num`));
 const titles = P => P.page.$$eval("#days .prow .t", l => l.map(e => e.textContent));
 const ctaCount = async P => parseInt((await text(P, "#ctaCount")).replace(/\D/g, "") || "0", 10);
@@ -483,17 +490,19 @@ await step(A, "Menü wechseln: Blatt öffnen, suchen, Gericht wählen, «Rückg�
   await openMenu(A, 2);
   await until(A, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
   expect((await text(A, "#msheetTitle")).startsWith("Mi: Menü wechseln"), "Titel des Blatts");
-  expect((await A.page.$$eval("#mlist .msec", l => l.map(e => e.textContent))).includes("Weitere"), "Abschnitt «Weitere» fehlt");
-  expect(await A.page.$$eval("#mlist .opt[data-id]", o => o.length > 0 && o.every(x => x.querySelector(".othumb"))), "Menü-Blatt: Bild-Fläche pro Gericht fehlt");
+  // Joshua 15.12.: Menü wählen = dieselben Karten wie im Reiter Rezepte, 3 pro Zeile, Abschnitte nach «Ordnen»
+  expect(await A.page.$$eval("#mlist .asec .asec-h", l => l.length > 1), "Abschnitte (wie Reiter Rezepte) fehlen");
+  expect(await A.page.$$eval("#mlist .mcard[data-id]", o => o.length > 0 && o.every(x => x.querySelector(".vimg"))), "Menü-Blatt: Bild-Fläche pro Gericht fehlt");
+  expect(await A.page.$eval("#mlist .asec .agrid", g => { const xs = [...g.querySelectorAll(".mcard")].slice(0, 4).map(c => Math.round(c.getBoundingClientRect().top)); return xs[0] === xs[1] && xs[1] === xs[2] && xs[3] > xs[0]; }), "Menü-Blatt: nicht 3 Karten pro Zeile");
   await shot(A, "04-menu-blatt");
-  const target = await A.page.$eval("#mlist .opt[data-id]:nth-of-type(3) .n", e => e.textContent);
+  const target = await A.page.$eval("#mlist .mcard[data-id]:nth-of-type(3) .n", e => e.textContent);
   const word = target.split(/\s+/).find(w => w.length >= 4) || target;
   await typeInto(A, "#msearch", word);
   // gleiche Suchregel wie Katalog/«Alle Rezepte»: Titel oder Zutaten → mindestens ein Titel passt, die Liste wird kürzer
-  await until(A, w => { const n = [...document.querySelectorAll("#mlist .opt[data-id] .n")]; const f = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return n.length > 0 && n.length < 60 && n.some(x => f(x.textContent).includes(f(w))) && document.querySelector("#mlist [data-new]"); }, `Suche «${word}» filtert nicht`, word);
+  await until(A, w => { const n = [...document.querySelectorAll("#mlist .mcard[data-id] .n")]; const f = x => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); return n.length > 0 && n.length < 60 && n.some(x => f(x.textContent).includes(f(w))) && document.querySelector("#mlist [data-new]"); }, `Suche «${word}» filtert nicht`, word);
   // Das Blatt schrumpft mit der kürzeren Liste (Animation): erst tippen, wenn es stillsteht – wie ein Mensch
   await A.page.waitForFunction(() => new Promise(r => { const y = () => document.getElementById("msheet").getBoundingClientRect().top; const a = y(); setTimeout(() => r(Math.abs(y() - a) < 1), 250); }), { timeout: 5000 }).catch(() => {});
-  const opt = await A.page.evaluateHandle(t => [...document.querySelectorAll("#mlist .opt[data-id]")].find(o => o.querySelector(".n").textContent === t), target);
+  const opt = await A.page.evaluateHandle(t => [...document.querySelectorAll("#mlist .mcard[data-id]")].find(o => o.querySelector(".n").textContent === t), target);
   await tap(A, opt);
   await until(A, ([t]) => document.querySelector('.prow[data-i="2"] .t').textContent === t && !document.getElementById("msheet").classList.contains("show"), "Gericht nicht übernommen", [target]);
   await toastIs(A, new RegExp(`^Mi: `));
@@ -502,8 +511,8 @@ await step(A, "Menü wechseln: Blatt öffnen, suchen, Gericht wählen, «Rückg�
   // nochmals wählen und behalten
   await openMenu(A, 2);
   await until(A, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
-  const first = await A.page.$eval("#mlist .opt[data-id] .n", e => e.textContent);
-  await tap(A, "#mlist .opt[data-id]");
+  const first = await A.page.$eval("#mlist .mcard[data-id] .n", e => e.textContent);
+  await tap(A, "#mlist .mcard[data-id]");
   await until(A, t => document.querySelector('.prow[data-i="2"] .t').textContent === t, "Gericht nicht übernommen", first);
   pickedTitle = first;
 });
@@ -538,7 +547,7 @@ let allCount = 0;
 await step(A, "Rezept-Katalog: über das Blatt öffnen, Filter Alle/Vegi/Fleisch/Saison/Eigene, Suche", async () => {
   await openMenu(A, 4);
   await until(A, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
-  await tap(A, "#mlist [data-catalog]");
+  await sheetCatalog(A);
   await until(A, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   expect((await text(A, "#catalogSubtitle")) === "für Freitag · 4 Esser", `Untertitel: ${await text(A, "#catalogSubtitle")}`);
   allCount = await count(A, "#catalogList .recipe");
@@ -569,22 +578,28 @@ await step(A, "Rezept-Katalog: Gericht einplanen, «Zufällig», mit ✕ schlies
   await until(A, t => !document.getElementById("catalogDialog").open && document.querySelector('.prow[data-i="4"] .t').textContent === t, "Einplanen klappt nicht", t);
   await toastIs(A, /^Freitag: /);
   await openMenu(A, 4);
-  await tap(A, "#mlist [data-catalog]");
+  await sheetCatalog(A);
   await until(A, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await clearToasts(A);
   await tap(A, "#randomPickBtn");
   await until(A, t => !document.getElementById("catalogDialog").open && document.querySelector('.prow[data-i="4"] .t').textContent !== t, "Zufällig klappt nicht", t);
   await toastIs(A, /^Freitag: /);
   await openMenu(A, 4);
-  await tap(A, "#mlist [data-catalog]");
+  await sheetCatalog(A);
   await until(A, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await closeDialog(A, "catalogDialog");
 });
 
-await step(A, "Eigenes Rezept direkt aus dem Menü-Blatt («＋ Neues Rezept»): Titel aus Link, Formular, Speichern & einplanen, Mengen umgerechnet", async () => {
+await step(A, "Eigenes Rezept direkt aus dem Menü-Blatt («Mehr» → «＋ Einfügen» → Von Hand): Titel aus Link, Formular, Speichern & einplanen, Mengen umgerechnet", async () => {
   await openMenu(A, 5);
-  await until(A, () => document.querySelector("#mlist .opt") && document.querySelector("#mlist .opt").dataset.recipeNew === "1", "«＋ Neues Rezept» steht nicht zuoberst im Menü-Blatt");
-  await tap(A, "#mlist [data-recipe-new]");
+  // «Mehr» → Ordnen, Filter, «+ Einfügen» (Joshua 15.12.) → «Von Hand»
+  await until(A, () => document.getElementById("msheet").classList.contains("show") && document.getElementById("mmore").hidden, "Blatt geht nicht auf («Mehr» zu)");
+  await tap(A, "#mMoreBtn");
+  await until(A, () => !document.getElementById("mmore").hidden && document.querySelectorAll("#mFilters [data-filter]").length >= 4 && document.querySelectorAll("#mSort option").length >= 6, "«Mehr» zeigt Ordnen/Filter nicht");
+  await shot(A, "04b-menu-blatt-mehr");
+  await tap(A, "#mAddBtn");
+  await until(A, () => document.getElementById("addDialog").open && !document.getElementById("msheet").classList.contains("show"), "«+ Einfügen» geht nicht auf");
+  await tap(A, "#addHandBtn");
   await until(A, () => document.getElementById("recipeDialog").open && !document.getElementById("msheet").classList.contains("show"), "Rezept-Formular geht nicht auf");
   expect((await text(A, "#recipeSubmitBtn")) === "Speichern & einplanen", "Knopf sollte «Speichern & einplanen» heissen");
   // ohne WG-Server: Titel wird aus dem Link abgeleitet
@@ -609,7 +624,7 @@ await step(A, "Eigenes Rezept direkt aus dem Menü-Blatt («＋ Neues Rezept»):
 
 await step(A, "Eigenes Rezept löschen (Katalog → Eigene → Löschen → Wirklich?)", async () => {
   await openMenu(A, 6);
-  await tap(A, "#mlist [data-catalog]");
+  await sheetCatalog(A);
   await until(A, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await tap(A, '#catalogFilters [data-filter="custom"]');
   await until(A, () => document.querySelectorAll("#catalogList .recipe").length === 2, "zwei eigene Rezepte erwartet");
@@ -1063,10 +1078,10 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   await until(A, n => parseInt(document.getElementById("allCount").textContent, 10) < n && !document.querySelector('#allList .acard[data-id="b-hoernli"]'), "Filter vegi wirkt nicht", n0);
   const veg = await A.page.$eval("#recipeVeg option:nth-child(2)", o => o.value);
   await choose(A, "#recipeVeg", veg);
-  await until(A, () => document.querySelector(".rz-veg").classList.contains("on") && parseInt(document.getElementById("allCount").textContent, 10) > 0, "Gemüse-Filter wirkt nicht");
+  await until(A, () => document.querySelector("#recipeFilters .rz-veg").classList.contains("on") && parseInt(document.getElementById("allCount").textContent, 10) > 0, "Gemüse-Filter wirkt nicht");
   // Issue #27: Ordnen + Filter brechen um statt seitlich zu scrollen, Chips zeigen die Wahl, «✕ Filter aus» schaltet alles aus
-  expect(await A.page.evaluate(v => document.querySelector(".rz-veg").textContent.includes(v) && document.getElementById("recipeSortLabel").textContent === "Herkunft"
-    && [...document.querySelectorAll(".rz-tools .rz-sort, #recipeFilters > *")].every(c => { const r = c.getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1; }), veg), "Ordnen/Filter: Chip abgeschnitten oder Wahl nicht sichtbar");
+  expect(await A.page.evaluate(v => document.querySelector("#recipeFilters .rz-veg").textContent.includes(v) && document.getElementById("recipeSortLabel").textContent === "Herkunft"
+    && [...document.querySelectorAll("#tab-season .rz-tools .rz-sort, #recipeFilters > *")].every(c => { const r = c.getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1; }), veg), "Ordnen/Filter: Chip abgeschnitten oder Wahl nicht sichtbar");
   await shot(A, "10e-rezepte-filter");
   await tap(A, "#recipeFilters [data-reset]");
   await until(A, n => parseInt(document.getElementById("allCount").textContent, 10) === n && !document.querySelector("#recipeFilters [data-reset]") && !document.querySelector(".rz-veg.on"), "Filter lassen sich nicht ausschalten", n0);
@@ -1838,7 +1853,7 @@ await step(B, "WG-Server nicht erreichbar: «Bring! füllen» zeigt Fehler und d
 
 await step(B, "Rezept-Link importieren (WG-Server holt Titel, Portionen, Zutaten), einplanen, löschen", async () => {
   await openMenu(B, 5);
-  await tap(B, "#mlist [data-catalog]");
+  await sheetCatalog(B);
   await until(B, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await tap(B, "#newRecipeBtn");
   await until(B, () => document.getElementById("recipeDialog").open, "Formular geht nicht auf");
@@ -1864,7 +1879,7 @@ await step(B, "Rezept-Link importieren (WG-Server holt Titel, Portionen, Zutaten
   await until(B, () => document.querySelector('.prow[data-i="5"] .t').textContent === "Kürbis-Lasagne", "nicht eingeplant");
   // Seite ohne Rezeptdaten: WG-Server meldet es, Titel kommt aus dem Link
   await openMenu(B, 4);
-  await tap(B, "#mlist [data-catalog]");
+  await sheetCatalog(B);
   await until(B, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await tap(B, "#newRecipeBtn");
   B.allow.push(/status of 4\d\d|status of 5\d\d/);
@@ -1887,7 +1902,7 @@ await step(B, "Rezept-Link importieren (WG-Server holt Titel, Portionen, Zutaten
   await tap(B, '#recipeForm button[type="submit"]');
   await until(B, () => document.querySelector('.prow[data-i="6"] .t').textContent === "Kürbis-Lasagne", "Link-Rezept nicht am Sonntag eingeplant");
   await openMenu(B, 4);
-  await tap(B, "#mlist [data-catalog]");
+  await sheetCatalog(B);
   await until(B, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await tap(B, '#catalogFilters [data-filter="custom"]');
   // eigene Rezepte reisen jetzt mit den WG-Einstellungen: es können auch die von Handy A dabei sein
@@ -1966,7 +1981,7 @@ await step(B, "Rezepte-Tab: Link einfügen → Zutaten geholt, Personen anpassen
 
 await step(B, "Katalog: «Anpassen» macht eine eigene Kopie (z.B. andere Personenzahl)", async () => {
   await openMenu(B, 2);
-  await tap(B, "#mlist [data-catalog]");
+  await sheetCatalog(B);
   await until(B, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await tap(B, '#catalogFilters [data-filter="all"]');
   const title = await B.page.$eval("#catalogList [data-edit]", b => b.closest(".recipe").querySelector("b").textContent);
@@ -1994,7 +2009,7 @@ await step(B, "Geteilte Rezepte: eigene gehen standardmässig an alle WGs, Rezep
   await until(B, () => (JSON.parse(localStorage.getItem("bringfrisch_shared_recipes") || "[]")).some(r => r.title === "Sonnenhof-Curry"), "geteiltes Rezept nicht abgeholt");
   await goTab(B, "plan");
   await openMenu(B, 3);
-  await tap(B, "#mlist [data-catalog]");
+  await sheetCatalog(B);
   await until(B, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await tap(B, '#catalogFilters [data-filter="shared"]');
   await until(B, () => { const r = [...document.querySelectorAll("#catalogList .recipe")]; return r.length === 1 && r[0].querySelector("b").textContent === "Sonnenhof-Curry" && /geteilt/.test(r[0].querySelector("small").textContent); }, "Filter «Andere WGs» zeigt das Rezept der anderen WG nicht");
@@ -2003,7 +2018,7 @@ await step(B, "Geteilte Rezepte: eigene gehen standardmässig an alle WGs, Rezep
   await until(B, () => document.querySelector('.prow[data-i="3"] .t').textContent === "Sonnenhof-Curry", "Rezept der anderen WG nicht eingeplant");
   // neues eigenes Rezept: «Mit allen WGs teilen» ist vorgewählt
   await openMenu(B, 3);
-  await tap(B, "#mlist [data-catalog]");
+  await sheetCatalog(B);
   await until(B, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await tap(B, '#catalogFilters [data-filter="all"]');
   await tap(B, "#newRecipeBtn");
@@ -2073,7 +2088,7 @@ await step(B, "Menü tauschen (Blatt «Tauschen mit»), Einkauf nach Gericht, Ka
   const pop = await B.page.evaluate(() => JSON.parse(localStorage.getItem("bringfrisch_popular") || "null"));
   expect(pop && Object.keys(pop.weeks || {}).length > 0, `Beliebtheit nicht vom WG-Server geholt: ${JSON.stringify(pop)}`);
   await openMenu(B, 2);
-  await tap(B, "#mlist [data-catalog]");
+  await sheetCatalog(B);
   await until(B, () => document.getElementById("catalogDialog").open, "Katalog geht nicht auf");
   await tap(B, '#catalogFilters [data-filter="all"]');
   await until(B, () => /♥ \d/.test((document.querySelector("#catalogList .recipe .likes") || {}).textContent || "") && document.querySelector("#catalogList .recipe").querySelector(".likes"), "gewähltes Gericht steht nicht oben mit ♥");
@@ -2135,8 +2150,8 @@ await step(C, "Chip → nächste Woche: 7 Tage «noch offen», nichts einzukaufe
 await step(C, "Offenen Tag planen: Gericht wählen, Plan der KW 47 beim WG-Server, Kalender nur für geplante Tage", async () => {
   await openMenu(C, 0);
   await until(C, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
-  const t = await C.page.$eval("#mlist .opt[data-id] .n", e => e.textContent);
-  await tap(C, "#mlist .opt[data-id]");
+  const t = await C.page.$eval("#mlist .mcard[data-id] .n", e => e.textContent);
+  await tap(C, "#mlist .mcard[data-id]");
   await until(C, t => document.querySelector('.prow[data-i="0"] .t').textContent === t && !document.querySelector('.prow[data-i="0"]').classList.contains("unplanned"), "Tag nicht geplant", t);
   await until(C, () => !/ 0 Zutaten/.test(document.getElementById("shopSummary").textContent), "Einkauf zählt den geplanten Tag nicht");
   await waitPushed(C);

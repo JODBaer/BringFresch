@@ -275,7 +275,7 @@ const N1 = phone("joshua", T);
 await wait(400);
 N1.document.getElementById("weekChip").click();
 N1.document.querySelectorAll("#days .prow")[1].querySelector(".t").click();
-const pickN = N1.document.querySelector("#mlist .opt[data-id]");
+const pickN = N1.document.querySelector("#mlist .mcard[data-id]");
 const nextTitle = pickN.querySelector(".n").textContent;
 pickN.click();
 await wait(1900); // nächste Woche wird nach 1.5 s an den Worker gesendet
