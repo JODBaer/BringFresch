@@ -447,10 +447,10 @@
     toast(swapped ? `${swapped} Gerichte neu gemischelt` : "Alle Gerichte haben schon Stimmen");
   };
 
+  // «+ Gericht»: dieselben Karten wie im Menü-Blatt und im Reiter Rezepte (Issue #53), Karte antippen = in die Wahl
   $("voteAddBtn").onclick = () => {
-    state.catalogMode = "vote";
     $("voteDialog").close();
-    app.openCatalog(0);
+    app.openMenuSheet(0, null, "vote");
   };
 
   // Neues Rezept direkt in die Wochenwahl (Joshua 18.11.): Formular, nach dem Speichern steht es unter den Gerichten

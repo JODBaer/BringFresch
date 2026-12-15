@@ -1537,18 +1537,20 @@ await step(B, "«Neu mischeln»: Gerichte ohne Stimme werden ersetzt, gewählte 
   cand = now;
 });
 
-await step(B, "«+ Gericht»: Katalog im Wochenwahl-Modus, Gericht dazu → 15 Gerichte", async () => {
+await step(B, "«+ Gericht»: dieselben Karten wie im Menü-Blatt (Issue #53), Gericht dazu → 15 Gerichte", async () => {
   await tap(B, "#voteAddBtn");
-  await until(B, () => document.getElementById("catalogDialog").open && !document.getElementById("voteDialog").open, "Katalog geht nicht auf");
-  expect((await text(B, "#catalogSubtitle")) === "Gericht zur Wochenwahl hinzufügen", "Untertitel");
-  expect(await B.page.$eval("#randomPickBtn", b => b.hidden), "«Zufällig» sichtbar");
-  const k = await B.page.evaluate(c => [...document.querySelectorAll("#catalogList .recipe")].findIndex(r => !c.includes(r.querySelector("b").textContent)), cand);
-  const t = await B.page.$eval(`#catalogList .recipe:nth-child(${k + 1}) b`, b => b.textContent);
+  await until(B, () => document.getElementById("msheet").classList.contains("show") && !document.getElementById("voteDialog").open && document.querySelectorAll("#mlist .acard").length > 0, "Karten gehen nicht auf");
+  expect(/^Gericht zur Wochenwahl/.test(await text(B, "#msheetTitle")), "Titel");
+  expect(await B.page.$eval("#mswap", e => e.hidden) && await B.page.$eval("#mCatalogBtn", e => e.hidden), "«Tauschen mit» / «Liste» sichtbar");
+  const k = await B.page.evaluate(c => [...document.querySelectorAll("#mlist .acard")].findIndex(r => !c.includes(r.querySelector(".vbt").textContent)), cand);
+  const title = await B.page.evaluate(k => document.querySelectorAll("#mlist .acard")[k].querySelector(".vbt").textContent, k);
   await clearToasts(B);
-  await tap(B, `#catalogList .recipe:nth-child(${k + 1}) [data-assign]`);
+  await B.page.evaluate(k => document.querySelectorAll("#mlist .acard")[k].scrollIntoView({ block: "center" }), k);
+  await B.page.evaluate(k => document.querySelectorAll("#mlist .acard")[k].setAttribute("data-e2e", "pick"), k);
+  await tap(B, '#mlist .acard[data-e2e="pick"]');
   await until(B, () => document.getElementById("voteDialog").open && document.querySelectorAll("#voteGrid .vcard").length === 15, "nicht 15 Gerichte");
   await toastIs(B, /ist in der Wochenwahl/);
-  expect((await text(B, "#voteGrid .vcard:last-child .vt")) === t, "neues Gericht fehlt");
+  expect((await text(B, "#voteGrid .vcard:last-child .vt")) === title, "neues Gericht fehlt");
 });
 
 await step(B, "WG-Ranking: Tag pro Gericht (Vorschlag Mi ★), antippen = Mo–So, belegter Tag tauscht, zurück auf Mi", async () => {
