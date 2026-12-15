@@ -1,6 +1,6 @@
 # App-Prüfung – Sackgassen, toter Code, Zoom (10.12.2026)
 
-Geprüft mit der [App-Karte](app-karte.md) (aus dem Code erzeugt), einem Durchklicken im Browser (390×844, Touch, «Ohne WG ausprobieren»: keine Fehler in der Konsole, nichts ragt seitlich hinaus) und Suchen im Code. **Stand 15.12.:** 3 (nur «Foto mit KI»; die Lieblings-KI wird seit dem Resteabend «Mit KI» gebraucht), 4, 5 und 7 sind behoben. Offen: 1, 2, 6, 8.
+Geprüft mit der [App-Karte](app-karte.md) (aus dem Code erzeugt), einem Durchklicken im Browser (390×844, Touch, «Ohne WG ausprobieren»: keine Fehler in der Konsole, nichts ragt seitlich hinaus) und Suchen im Code. **Stand 15.12.:** 3 (nur «Foto mit KI»; die Lieblings-KI wird seit dem Resteabend «Mit KI» gebraucht), 4, 5 und 7 sind behoben, 1 auch (Gesten fragen `app.zoomed()`). Offen: 2, 6, 8.
 
 ## Was in Ordnung ist
 

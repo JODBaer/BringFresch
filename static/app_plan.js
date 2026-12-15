@@ -512,7 +512,7 @@
     const top = $("msheet");
     top.addEventListener("touchstart", e => { y0 = e.touches.length === 1 && e.target.closest(".grip, header") ? e.touches[0].clientY : null; }, { passive: true });
     top.addEventListener("touchend", e => {
-      if (y0 === null) return;
+      if (y0 === null || app.zoomed()) { y0 = null; return; }
       const dy = e.changedTouches[0].clientY - y0;
       y0 = null;
       if (dy < -30) tall(true);
@@ -697,6 +697,7 @@
     }, { passive: true });
     $("days").addEventListener("touchend", e => {
       if (sx === null) return;
+      if (app.zoomed()) { sx = null; return; } // gezoomt = Ansicht verschieben, nicht Woche wechseln
       if (app.dragging || app.justDragged) { sx = null; return; }
       const t = e.changedTouches[0];
       const dx = t.clientX - sx, dy = t.clientY - sy;

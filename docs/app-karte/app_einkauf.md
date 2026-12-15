@@ -6,7 +6,7 @@
 
 ## Benutzt
 
-- [app.js](app.md) (16): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `isOpenWeek`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `state`, `toBuyItems`, `toast`
+- [app.js](app.md) (17): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `isOpenWeek`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `state`, `toBuyItems`, `toast`, `zoomed`
 - [app_vorrat.js](app_vorrat.md) (6): `cookSwHtml`, `knappShopHtml`, `onBringVorratHtml`, `renderTray`, `toggleOnBring`, `vorratShopHtml`
 - [app_sync.js](app_sync.md) (2): `connected`, `syncToBring`
 - [core.js](core.md) (5): `bringPayload`, `groupByCategory`, `groupByDish`, `isoWeek`, `plusWeek`

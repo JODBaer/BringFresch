@@ -16,7 +16,7 @@
 
 ## Wird benutzt von
 
-- [app_plan.js](app_plan.md) (3): `linkIn`, `openCatalog`, `openRecipeForm`
+- [app_plan.js](app_plan.md) (4): `linkIn`, `openCatalog`, `openRecipeForm`, `renderSites`
 - [app_sync.js](app_sync.md) (3): `renderCatalog`, `renderMyRecipes`, `renderSites`
 - [app_wahl.js](app_wahl.md) (2): `openCatalog`, `openRecipeForm`
 - [app_alle.js](app_alle.md) (2): `openRecipeForm`, `renderSites`

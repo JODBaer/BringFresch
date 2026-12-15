@@ -439,6 +439,21 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   ew.recipeImporter.deleteCustomRecipe("c1");
   check(ew.localStorage.getItem("bringfrisch_custom_recipes") === "[]", "eigene Rezepte: über BF_STORE gespeichert (gleicher Schlüssel)");
 }
+{ // App-Prüfung 10.12.: gezoomt (zwei Finger) ist Schieben = Ansicht verschieben, keine Wisch-Geste (Reiter wechseln)
+  const zw = boot({ bringfrisch_members: [{ id: "m1", name: "Jonas", diet: "meat" }] }).window;
+  const A = zw.BF_APP, tab = zw.document.getElementById("tab-shop");
+  const swipe = () => {
+    const ev = (type, x) => { const e = new zw.Event(type, { bubbles: true }); const t = [{ clientX: x, clientY: 300 }]; e.touches = type === "touchend" ? [] : t; e.changedTouches = t; return e; };
+    tab.dispatchEvent(ev("touchstart", 300)); tab.dispatchEvent(ev("touchend", 100));
+  };
+  A.state.shopFilter = "toBuy"; A.renderShop();
+  zw.visualViewport = { scale: 2.5, addEventListener() {} };
+  swipe();
+  check(A.zoomed() && A.state.shopFilter === "toBuy", "gezoomt: Wischen im Einkauf wechselt den Reiter nicht");
+  zw.visualViewport = { scale: 1, addEventListener() {} };
+  swipe();
+  check(!A.zoomed() && A.state.shopFilter === "onBring", "ohne Zoom: Wischen wechselt den Reiter wie bisher");
+}
 check(errors.length === 0, `keine JS-Fehler insgesamt ${errors.join(" | ")}`);
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
 process.exit(fails ? 1 : 0);

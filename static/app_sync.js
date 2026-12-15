@@ -220,7 +220,7 @@
     let startY = null, dist = 0;
     const blocked = () => document.querySelector("dialog[open]") || $("msheet").classList.contains("show");
     window.addEventListener("touchstart", e => {
-      if (app.scroller.scrollTop > 0 || blocked() || e.touches.length !== 1 || syncing) return;
+      if (app.scroller.scrollTop > 0 || blocked() || app.zoomed() || e.touches.length !== 1 || syncing) return;
       startY = e.touches[0].clientY;
       dist = 0;
     }, { passive: true });
