@@ -81,7 +81,7 @@
     const tab = $("tab-shop");
     tab.addEventListener("touchstart", e => { if (e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
     tab.addEventListener("touchend", e => {
-      if (x0 == null || document.querySelector("dialog[open]")) return;
+      if (x0 == null || document.querySelector("dialog[open]") || app.zoomed()) return;
       const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
       x0 = null;
       if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
