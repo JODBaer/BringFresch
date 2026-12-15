@@ -230,8 +230,9 @@
             <p class="hint" id="pushPreview"></p>
           </div>
         </div>
-        <details class="set-row push-kb" id="pushKb">
-          <summary><span class="set-sub">Beim Ankommen erinnern <small>iPhone-Kurzbefehl, 1× pro Woche</small></span></summary>
+        <div class="set-row push-kb" id="pushKb">
+          <button type="button" class="fold push-kb-sum" id="pushKbBtn" aria-expanded="false"><span class="set-sub">Beim Ankommen erinnern <small>iPhone-Kurzbefehl, 1× pro Woche</small></span></button>
+          <div class="push-kb-body" hidden>
           <p class="hint">Obsonare sieht deinen Standort nicht. Ein Kurzbefehl auf dem iPhone fragt beim Ankommen am Hof nach, ob auf Bring! etwas steht – höchstens einmal pro Woche.</p>
           <ol class="push-steps">
             <li>App <b>Kurzbefehle</b> → Automation → <b>+</b> → <b>Ankommen</b>, Ort wählen, «Sofort ausführen».</li>
@@ -244,7 +245,8 @@
             <button class="btn" type="button" id="pushRemindBtn">Adresse erstellen</button>
             <button class="btn" type="button" id="pushRemindCopy" hidden>Kopieren</button>
           </div>
-        </details>
+          </div>
+        </div>
       </div>
       <!-- Standort (pro Handy): nur die Zustimmung für die Hofläden-Entfernung, ausschalten hier (app_hof.js) -->
       <p class="label">Standort <small>nur auf diesem Handy</small></p>
