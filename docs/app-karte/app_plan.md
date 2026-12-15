@@ -2,16 +2,17 @@
 
 *Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3,*
 
-`static/app_plan.js` · 724 Zeilen · Platz 8 von 23 in der Ladereihenfolge
+`static/app_plan.js` · 758 Zeilen · Platz 8 von 23 in der Ladereihenfolge
 
 ## Benutzt
 
-- [app.js](app.md) (37): `CORE`, `COUNTS_KEY`, `DATA`, `DAYS`, `DEFAULT_SERVINGS`, `DINNER_KEY`, `ME_KEY`, `MONTHS`, `allRecipes`, `canPlanNext`, `cleanIngredient`, `copyText`, `currentMonth`, `esc`, `formatAmount`, `formatCookAmount`, `generateWeek`, `importer`, `inSeason`, `initialsMap`, `isoWeek`, `load`, `makeDay`, `nextPlan`, `nutritionHTML`, `nutritionOf`, `plusWeek`, `popularCounts`, `portionsFor`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `state`, `toast`, `todayIndex`
-- [app_wahl.js](app_wahl.md) (3): `imgSpan`, `markWahl`, `watchImages`
-- [app_rezepte.js](app_rezepte.md) (3): `linkIn`, `openCatalog`, `openRecipeForm`
+- [app.js](app.md) (40): `CORE`, `COUNTS_KEY`, `DATA`, `DAYS`, `DEFAULT_SERVINGS`, `DINNER_KEY`, `ME_KEY`, `MONTHS`, `STORE`, `allRecipes`, `canPlanNext`, `cleanIngredient`, `copyText`, `currentMonth`, `esc`, `formatAmount`, `formatCookAmount`, `generateWeek`, `importer`, `inSeason`, `initialsMap`, `isoWeek`, `load`, `makeDay`, `meMember`, `nextPlan`, `nutritionHTML`, `nutritionOf`, `plusWeek`, `popularCounts`, `portionsFor`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `state`, `toast`, `todayIndex`, `zoomed`
+- [app_rezepte.js](app_rezepte.md) (4): `linkIn`, `openCatalog`, `openRecipeForm`, `renderSites`
 - [app_sync.js](app_sync.md) (2): `bringDiff`, `settingsChanged`
-- [core.js](core.md) (15): `DEFAULT_SERVINGS`, `cleanIngredient`, `formatAmount`, `formatCookAmount`, `guestsOf`, `inSeason`, `isoWeek`, `plusWeek`, `portionsFor`, `recipeMatches`, `seasonChoices`, `swapDishes`, `timeText`, `toggleSeasonKey`, `withSeason`
-- [store.js](store.md): `COUNTS_KEY`, `DINNER_KEY`, `ME_KEY`
+- [app_wahl.js](app_wahl.md) (2): `markWahl`, `watchImages`
+- [app_alle.js](app_alle.md) (1): `recipeCards`
+- [core.js](core.md) (17): `DEFAULT_SERVINGS`, `cleanIngredient`, `formatAmount`, `formatCookAmount`, `guestsOf`, `inSeason`, `isoWeek`, `plusWeek`, `portionsFor`, `recipeFilter`, `recipeGroups`, `recipeMatches`, `seasonChoices`, `swapDishes`, `timeText`, `toggleSeasonKey`, `withSeason`
+- [store.js](store.md): `COUNTS_KEY`, `DINNER_KEY`, `ME_KEY`, `RECIPE_SORT_KEY`
 
 ## Wird benutzt von
 

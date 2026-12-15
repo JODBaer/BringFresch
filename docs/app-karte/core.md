@@ -9,7 +9,7 @@ Reine Regeln (`BF_CORE`), ohne Bildschirm/Speicher/Netz. Auch vom Worker importi
 ## Benutzt von
 
 - [app.js](app.md) (29)
-- [app_plan.js](app_plan.md) (15)
+- [app_plan.js](app_plan.md) (17)
 - [app_einkauf.js](app_einkauf.md) (5)
 - [app_vorrat.js](app_vorrat.md) (24)
 - [app_hof.js](app_hof.md) (8)

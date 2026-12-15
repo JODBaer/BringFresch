@@ -358,13 +358,17 @@
   const { dietGroup } = CORE;
 
   const nextWeekKey = () => weekKey(plusWeek());
-  const canPlanNext = () => todayIndex() >= 3; // ab Donnerstag
+  const canPlanNext = () => todayIndex() >= 3; // ab Donnerstag: Wochenwahl und «Nächster Schritt» gelten der nächsten Woche
+  const canViewNext = () => todayIndex() >= 1; // ab Dienstag: nächste Woche ansehen und planen (Chip, Wischen; Issue #54)
   const shownWeek = () => (state.viewNext ? nextWeekKey() : weekKey());
 
   // Noch nicht geplanter Tag der nächsten Woche: kauft nichts, Gericht antippen = wählen
   function emptyDay(idx) {
     return { id: null, title: "noch offen", empty: true, day: DAYS[idx], ingredients: [], eaters: state.members.map(m => m.id), leftover_buffer: DEFAULT_BUFFER, extra_guests: 0 };
   }
+  // Mit zwei Fingern hineingezoomt? Dann ist Schieben = Ansicht verschieben, keine Geste (Reiter, Woche, Herunterziehen, Blatt zu).
+  // App-Prüfung 10.12.: sonst wechselte gezoomtes Schieben den Reiter oder die Woche («ins Nirgendwo»).
+  const zoomed = () => { const vv = window.visualViewport; return !!vv && vv.scale > 1.05; };
   const isOpenWeek = plan => !Array.isArray(plan) || plan.every(d => d && d.empty);
   function nextPlan() {
     if (state.nextDoc && state.nextDoc.week === nextWeekKey() && Array.isArray(state.nextDoc.plan) && state.nextDoc.plan.length === 7) return normalizeWeek(state.nextDoc.plan);
@@ -411,13 +415,13 @@
     if (b.dataset.fold) { if (on) folds.add(b.dataset.fold); else folds.delete(b.dataset.fold); }
   });
 
-  Object.assign(app, { foldOpen, meMember, nutritionOf, nutritionHTML, emptyDay, DATA, CORE, isoWeek, weekKey, plusWeek, portionsFor, formatAmount, formatCookAmount, cleanIngredient, hasWord,
+  Object.assign(app, { zoomed, foldOpen, meMember, nutritionOf, nutritionHTML, emptyDay, DATA, CORE, isoWeek, weekKey, plusWeek, portionsFor, formatAmount, formatCookAmount, cleanIngredient, hasWord,
     bringItemId, bringPayload, importer, DAYS, MONTHS, DEFAULT_SERVINGS, DEFAULT_MEMBERS, APP_VERSION, DONATE_URL,
     REPO_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, STORE, load, save, remove, baseKey, SYNC_KEY, PLAN_UPDATED_KEY,
     VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY, PLAN_WEEK_KEY, DINNER_KEY, NEXT_KEY, SITES_KEY, VOTE_KEY, ME_KEY,
     WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY, SEARCH_SITE_KEY, KEYS, state, currentPlan, otherPlan, savePlan,
     saveMembers, saveStaples, $, searchKey, searchName, recipeLinkLabel, recipeHref, guessMeat, esc, currentMonth, todayIndex, initialsMap,
     toast, copyText, allRecipes, allRecipesFull, recipeByLink, popularCounts, effectiveDiet, fitsDiet, inSeason, pickRecipe, makeDay, generateWeek, normalizePlan,
-    normalizeWeek, subscribe, notify, toBuyItems, listLine, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext,
+    normalizeWeek, subscribe, notify, toBuyItems, listLine, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext, canViewNext,
     shownWeek, isOpenWeek, nextPlan, setCurrentPlan });
 })();

@@ -426,7 +426,7 @@ await step(A, "Start: Karte «Wochenwahl für KW 46» oben im Plan, Wochenwahl-K
 
 await step(A, "Plan: Kopfzeile und Wochen-Chip", async () => {
   expect(await text(A, "#weekLabel") === "KW 46 · November", `Kopfzeile: ${await text(A, "#weekLabel")}`);
-  expect(await A.page.$eval("#weekChip", c => c.hidden), "Wochen-Chip am Dienstag sichtbar");
+  expect(await A.page.$eval("#weekChip", c => !c.hidden && c.textContent === "KW 47 →"), "Wochen-Chip am Dienstag fehlt (ab Dienstag, Issue #54)");
   await shot(A, "02-plan");
 });
 

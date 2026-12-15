@@ -336,9 +336,19 @@ qd.getElementById("openVoteBtn").click();
 const quickCards = [...qd.querySelectorAll("#voteGrid .vm")].filter(e => /⚡|♻️/.test(e.textContent)).length;
 check(quickCards === 2, `2 schnelle/Reste-Gerichte im Memory (${quickCards})`);
 
-// 10. Ab Donnerstag: nächste Woche planen
+// 10. Nächste Woche: ansehen ab Dienstag (Issue #54), Wochenwahl dafür ab Donnerstag
+const mon = boot({}, "2026-11-09T12:00:00");
+check(mon.window.document.getElementById("weekChip").hidden, "Montag: kein Wochen-Chip");
 const wed = boot({}, "2026-11-11T12:00:00");
-check(wed.window.document.getElementById("weekChip").hidden, "Mittwoch: kein Wochen-Chip");
+{
+  const wd = wed.window.document, wc = wd.getElementById("weekChip");
+  check(!wc.hidden && /KW 47/.test(wc.textContent), `Mittwoch: Chip «KW 47 →» schon da (${wc.textContent})`);
+  wc.click();
+  check(wed.window.BF_APP.state.viewNext && /nächste Woche/.test(wd.getElementById("weekLabel").textContent), "Mittwoch: Chip zeigt die nächste Woche");
+  check(/KW 46/.test(wd.getElementById("nextT").textContent), `Mittwoch: Karte bleibt bei der Wochenwahl dieser Woche (${wd.getElementById("nextT").textContent})`);
+  wd.getElementById("nextGo").click();
+  check(!wed.window.BF_APP.state.viewNext && wd.getElementById("voteDialog").open, "Mittwoch auf der nächsten Woche: Wochenwahl geht für diese Woche auf");
+}
 const thuDom = boot({ "bringfrisch_wahl_2026-W46": true }, "2026-11-12T12:00:00");
 const td = thuDom.window.document;
 const chip = td.getElementById("weekChip");
@@ -438,6 +448,21 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   check(ew.recipeImporter.customRecipes.some(r => r.title === "Omas Gratin"), "eigene Rezepte: über BF_STORE geladen");
   ew.recipeImporter.deleteCustomRecipe("c1");
   check(ew.localStorage.getItem("bringfrisch_custom_recipes") === "[]", "eigene Rezepte: über BF_STORE gespeichert (gleicher Schlüssel)");
+}
+{ // App-Prüfung 10.12.: gezoomt (zwei Finger) ist Schieben = Ansicht verschieben, keine Wisch-Geste (Reiter wechseln)
+  const zw = boot({ bringfrisch_members: [{ id: "m1", name: "Jonas", diet: "meat" }] }).window;
+  const A = zw.BF_APP, tab = zw.document.getElementById("tab-shop");
+  const swipe = () => {
+    const ev = (type, x) => { const e = new zw.Event(type, { bubbles: true }); const t = [{ clientX: x, clientY: 300 }]; e.touches = type === "touchend" ? [] : t; e.changedTouches = t; return e; };
+    tab.dispatchEvent(ev("touchstart", 300)); tab.dispatchEvent(ev("touchend", 100));
+  };
+  A.state.shopFilter = "toBuy"; A.renderShop();
+  zw.visualViewport = { scale: 2.5, addEventListener() {} };
+  swipe();
+  check(A.zoomed() && A.state.shopFilter === "toBuy", "gezoomt: Wischen im Einkauf wechselt den Reiter nicht");
+  zw.visualViewport = { scale: 1, addEventListener() {} };
+  swipe();
+  check(!A.zoomed() && A.state.shopFilter === "onBring", "ohne Zoom: Wischen wechselt den Reiter wie bisher");
 }
 { // App-Prüfung 6 + 8: Aufklappen mit Knopf statt <details>; Suche ohne Treffer mit «Filter aus»
   const fw = boot({}).window, fd = fw.document;

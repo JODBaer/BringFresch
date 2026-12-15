@@ -7,7 +7,7 @@
   if (!app) return;
   const { STORE, weekKey, bringPayload, importer, DEFAULT_MEMBERS, DEFAULT_SYNC_URL, load, save, remove, baseKey, SYNC_KEY,
     PLAN_UPDATED_KEY, VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY, DINNER_KEY, NEXT_KEY, SITES_KEY, KEYS, state,
-    currentPlan, otherPlan, saveStaples, $, esc, toast, normalizeWeek, refresh, nextWeekKey, canPlanNext, isOpenWeek,
+    currentPlan, otherPlan, saveStaples, $, esc, toast, normalizeWeek, refresh, nextWeekKey, canPlanNext, canViewNext, isOpenWeek,
     setCurrentPlan } = app;
 
   // ---------------------------------------------------------------------------
@@ -220,7 +220,7 @@
     let startY = null, dist = 0;
     const blocked = () => document.querySelector("dialog[open]") || $("msheet").classList.contains("show");
     window.addEventListener("touchstart", e => {
-      if (app.scroller.scrollTop > 0 || blocked() || e.touches.length !== 1 || syncing) return;
+      if (app.scroller.scrollTop > 0 || blocked() || app.zoomed() || e.touches.length !== 1 || syncing) return;
       startY = e.touches[0].clientY;
       dist = 0;
     }, { passive: true });
@@ -324,7 +324,7 @@
     try {
       const [remote, bring, vorrat, remoteNext, remoteSettings, shared, popular] = await Promise.all([
         api("/plan"), api("/bring/list"), api("/vorrat"),
-        canPlanNext() ? api(`/plan/${nextWeekKey()}`).catch(() => null) : null,
+        canViewNext() ? api(`/plan/${nextWeekKey()}`).catch(() => null) : null,
         api("/settings").catch(e => { if (/Endpunkt/.test(e.message)) settingsServer = false; return null; }),
         api("/recipes/shared").catch(() => null), // älterer Server: keine geteilten Rezepte
         api("/popular").catch(() => null)         // Beliebtheit dieser WG (Stimmen pro Woche)

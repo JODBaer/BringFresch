@@ -7,7 +7,7 @@
   if (!app) return;
   const { DATA, isoWeek, plusWeek, portionsFor, formatAmount, formatCookAmount, cleanIngredient, importer, DAYS, MONTHS,
     DEFAULT_SERVINGS, load, save, DINNER_KEY, ME_KEY, COUNTS_KEY, state, savePlan, $, recipeHref, recipeLinkLabel, esc, currentMonth,
-    todayIndex, initialsMap, toast, copyText, allRecipes, inSeason, makeDay, generateWeek, refresh, canPlanNext,
+    todayIndex, initialsMap, toast, copyText, allRecipes, inSeason, makeDay, generateWeek, refresh, canViewNext,
     nextPlan } = app;
 
   // ---------------------------------------------------------------------------
@@ -21,7 +21,7 @@
     $("appbar").classList.toggle("nextwk", state.viewNext);
     $("secTitle").textContent = state.viewNext ? `Nächste Woche` : "Wochenplan";
     const chip = $("weekChip");
-    chip.hidden = !canPlanNext();
+    chip.hidden = !canViewNext();
     chip.textContent = state.viewNext ? `← KW ${kwNow}` : `KW ${kwNext} →`;
     chip.setAttribute("aria-label", state.viewNext ? `Zurück zu dieser Woche (KW ${kwNow})` : `Nächste Woche planen (KW ${kwNext})`);
   }
@@ -77,7 +77,7 @@
 
   // Woche wechseln: nur Inhalt und Beschriftung ändern sich, das Raster bleibt stehen
   function setWeekView(next) {
-    next = !!next && canPlanNext();
+    next = !!next && canViewNext();
     if (next === state.viewNext) return;
     if (next) {
       state.curPlan = state.plan;
@@ -512,7 +512,7 @@
     const top = $("msheet");
     top.addEventListener("touchstart", e => { y0 = e.touches.length === 1 && e.target.closest(".grip, header") ? e.touches[0].clientY : null; }, { passive: true });
     top.addEventListener("touchend", e => {
-      if (y0 === null) return;
+      if (y0 === null || app.zoomed()) { y0 = null; return; }
       const dy = e.changedTouches[0].clientY - y0;
       y0 = null;
       if (dy < -30) tall(true);
@@ -692,11 +692,12 @@
     $("days").addEventListener("touchstart", e => {
       const row = e.touches.length === 1 && e.target.closest && e.target.closest(".prow");
       startRow = row ? +row.dataset.i : -1;
-      sx = (canPlanNext() || startRow === openIdx) && e.touches.length === 1 ? e.touches[0].clientX : null;
+      sx = (canViewNext() || startRow === openIdx) && e.touches.length === 1 ? e.touches[0].clientX : null;
       sy = sx === null ? 0 : e.touches[0].clientY;
     }, { passive: true });
     $("days").addEventListener("touchend", e => {
       if (sx === null) return;
+      if (app.zoomed()) { sx = null; return; } // gezoomt = Ansicht verschieben, nicht Woche wechseln
       if (app.dragging || app.justDragged) { sx = null; return; }
       const t = e.changedTouches[0];
       const dx = t.clientX - sx, dy = t.clientY - sy;
@@ -704,7 +705,7 @@
       if (!(Math.abs(dx) > 70 && Math.abs(dy) < 40)) return;
       // aufgeklappter Tag nach links wischen = Menü wechseln (Issue #29), sonst Woche wechseln
       if (dx < 0 && startRow >= 0 && startRow === openIdx && !state.plan[startRow].empty) return openMenuSheet(startRow);
-      if (canPlanNext()) setWeekView(dx < 0);
+      if (canViewNext()) setWeekView(dx < 0);
     }, { passive: true });
   })();
 
