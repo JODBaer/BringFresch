@@ -336,9 +336,19 @@ qd.getElementById("openVoteBtn").click();
 const quickCards = [...qd.querySelectorAll("#voteGrid .vm")].filter(e => /⚡|♻️/.test(e.textContent)).length;
 check(quickCards === 2, `2 schnelle/Reste-Gerichte im Memory (${quickCards})`);
 
-// 10. Ab Donnerstag: nächste Woche planen
+// 10. Nächste Woche: ansehen ab Dienstag (Issue #54), Wochenwahl dafür ab Donnerstag
+const mon = boot({}, "2026-11-09T12:00:00");
+check(mon.window.document.getElementById("weekChip").hidden, "Montag: kein Wochen-Chip");
 const wed = boot({}, "2026-11-11T12:00:00");
-check(wed.window.document.getElementById("weekChip").hidden, "Mittwoch: kein Wochen-Chip");
+{
+  const wd = wed.window.document, wc = wd.getElementById("weekChip");
+  check(!wc.hidden && /KW 47/.test(wc.textContent), `Mittwoch: Chip «KW 47 →» schon da (${wc.textContent})`);
+  wc.click();
+  check(wed.window.BF_APP.state.viewNext && /nächste Woche/.test(wd.getElementById("weekLabel").textContent), "Mittwoch: Chip zeigt die nächste Woche");
+  check(/KW 46/.test(wd.getElementById("nextT").textContent), `Mittwoch: Karte bleibt bei der Wochenwahl dieser Woche (${wd.getElementById("nextT").textContent})`);
+  wd.getElementById("nextGo").click();
+  check(!wed.window.BF_APP.state.viewNext && wd.getElementById("voteDialog").open, "Mittwoch auf der nächsten Woche: Wochenwahl geht für diese Woche auf");
+}
 const thuDom = boot({ "bringfrisch_wahl_2026-W46": true }, "2026-11-12T12:00:00");
 const td = thuDom.window.document;
 const chip = td.getElementById("weekChip");

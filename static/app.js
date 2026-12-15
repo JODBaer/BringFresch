@@ -358,7 +358,8 @@
   const { dietGroup } = CORE;
 
   const nextWeekKey = () => weekKey(plusWeek());
-  const canPlanNext = () => todayIndex() >= 3; // ab Donnerstag
+  const canPlanNext = () => todayIndex() >= 3; // ab Donnerstag: Wochenwahl und «Nächster Schritt» gelten der nächsten Woche
+  const canViewNext = () => todayIndex() >= 1; // ab Dienstag: nächste Woche ansehen und planen (Chip, Wischen; Issue #54)
   const shownWeek = () => (state.viewNext ? nextWeekKey() : weekKey());
 
   // Noch nicht geplanter Tag der nächsten Woche: kauft nichts, Gericht antippen = wählen
@@ -408,6 +409,6 @@
     WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY, SEARCH_SITE_KEY, KEYS, state, currentPlan, otherPlan, savePlan,
     saveMembers, saveStaples, $, searchKey, searchName, recipeLinkLabel, recipeHref, guessMeat, esc, currentMonth, todayIndex, initialsMap,
     toast, copyText, allRecipes, allRecipesFull, recipeByLink, popularCounts, effectiveDiet, fitsDiet, inSeason, pickRecipe, makeDay, generateWeek, normalizePlan,
-    normalizeWeek, subscribe, notify, toBuyItems, listLine, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext,
+    normalizeWeek, subscribe, notify, toBuyItems, listLine, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext, canViewNext,
     shownWeek, isOpenWeek, nextPlan, setCurrentPlan });
 })();

@@ -350,6 +350,7 @@
   // Wochenwahl (Knopf unten links, Karte «Nächster Schritt»): ab Donnerstag geht es zur nächsten Woche, solange dort noch nichts gewählt ist
   function openVoteFor() {
     if (canPlanNext() && !state.viewNext && !wahlDone(nextWeekKey())) app.setWeekView(true);
+    else if (!canPlanNext() && state.viewNext) app.setWeekView(false); // Di/Mi auf der nächsten Woche: gewählt wird für diese
     openVote();
   }
   $("openVoteBtn").onclick = openVoteFor;
@@ -485,6 +486,7 @@
   // Karte «Nächster Schritt» → «Übernehmen»: ein Tipp legt die Top 7 der Zielwoche auf die Tage (mit Rückgängig)
   function applyFromCard() {
     if (canPlanNext() && !state.viewNext) app.setWeekView(true);
+    else if (!canPlanNext() && state.viewNext) app.setWeekView(false);
     picked = {};
     state.vote = loadVote();
     applyVote();
