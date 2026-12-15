@@ -78,12 +78,19 @@ class RecipeImporter {
     }
   }
 
+  freeId(id) {
+    const taken = new Set(this.customRecipes.map(r => String(r.id)));
+    let n = 1, out = id;
+    while (taken.has(out)) out = `${id}-${++n}`;
+    return out;
+  }
+
   // shared: für alle WGs sichtbar (Standard). Nur «false» wird gespeichert (fehlt = geteilt).
   // nutrition: Nährwerte der Rezeptseite pro Portion (vom WG-Server beim Link-Import), sonst schätzt die App aus den Zutaten
   createCustomRecipe({ title, url = "", diet = "vegi", servings = 4, ingredientsText = "", instructions = "", shared = true, nutrition }) {
     const cleanUrl = (url || "").trim();
     const recipe = {
-      id: "custom-" + Date.now(),
+      id: this.freeId("custom-" + Date.now()), // zwei Rezepte in derselben Millisekunde: eindeutig bleiben
       title: (title || "").trim() || this.analyzeRecipeUrl(cleanUrl).title || "Eigenes Rezept",
       category: "eigenes",
       diet,

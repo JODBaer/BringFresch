@@ -336,8 +336,21 @@
       <h2 id="msheetTitle">Menü wechseln</h2>
       <button class="iconbtn" id="msheetClose" type="button" aria-label="Schliessen"><svg class="icon" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
     </header>
+    <!-- Menü wählen = dieselben Karten wie im Reiter Rezepte (3 pro Zeile); «Mehr» = Ordnen, Filter, «+ Einfügen» -->
+    <div class="mbar">
     <label class="msearch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
       <input id="msearch" type="search" placeholder="Menü suchen oder eintippen" autocomplete="off" enterkeyhint="done" aria-controls="mlist" aria-label="Menü suchen oder eintippen"></label>
+      <button type="button" class="mmore-btn" id="mMoreBtn" aria-expanded="false" aria-controls="mmore">Mehr <span id="mMoreN"></span></button>
+    </div>
+    <div class="rz-tools mmore" id="mmore" hidden>
+      <label class="rz-sort rz-dd" title="Ordnen"><span aria-hidden="true">⇅ <span id="mSortLabel">Herkunft</span> ▾</span><select id="mSort" aria-label="Ordnen nach"></select></label>
+      <div class="rz-filters" id="mFilters" role="group" aria-label="Filter"></div>
+      <div class="mmore-row">
+        <button type="button" class="btn primary" id="mAddBtn">＋ Einfügen</button>
+        <!-- bis die Karten «Anpassen»/«Löschen» haben (Schritt 3): die alte Liste mit Bearbeiten -->
+        <button type="button" class="btn" id="mCatalogBtn">Liste · bearbeiten</button>
+      </div>
+    </div>
     <div class="websearch" data-ws="msearch" hidden></div>
     <div class="mswap" id="mswap" role="group" aria-label="Gericht mit einem anderen Tag tauschen"></div>
     <div class="mswap" id="mseason" role="group" aria-label="Gemüse vom Monat wählen" hidden></div>

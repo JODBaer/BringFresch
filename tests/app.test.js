@@ -113,10 +113,10 @@ check(shop.every(s => !/\d\.\d{3,}/.test(s)), "keine krummen Mengen wie 333.3333
 // Menü wechseln: Blatt mit Suche, «Beliebt bei euch», eigenes Menü
 d.querySelector("#days [data-pick='2']").click();
 check(d.getElementById("msheet").classList.contains("show"), "Gericht antippen öffnet «Menü wechseln»");
-check(/Beliebt bei euch/.test(d.getElementById("mlist").textContent) && /♥ \d+×/.test(d.getElementById("mlist").textContent), "«Beliebt bei euch» mit ♥ n×");
+check(/Beliebt bei euch/.test(d.getElementById("mlist").textContent) && /♥ \d+/.test(d.getElementById("mlist").textContent), "«Beliebt bei euch» mit ♥ n×");
 d.getElementById("msearch").value = "Älpler";
 d.getElementById("msearch").dispatchEvent(new w.Event("input"));
-const hit = d.querySelector("#mlist .opt[data-id]");
+const hit = d.querySelector("#mlist .mcard[data-id]");
 const hitTitle = hit.querySelector(".n").textContent;
 hit.click();
 check(plan0()[2].title === hitTitle && !d.getElementById("msheet").classList.contains("show"), `Suche + Wahl setzt Menü (${hitTitle})`);
@@ -128,6 +128,31 @@ d.getElementById("msearch").value = "Pizza bestellen";
 d.getElementById("msearch").dispatchEvent(new w.Event("input"));
 d.querySelector("#mlist .opt[data-new]").click();
 check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
+// Menü wählen = Karten wie im Reiter Rezepte (Joshua 15.12.): Abschnitte, «Mehr» = Ordnen, Filter, «+ Einfügen»
+{
+  d.querySelector("#days [data-pick='5']").click();
+  check(d.querySelectorAll("#mlist .agrid .mcard[data-id]").length > 6 && d.querySelectorAll("#mlist .asec").length > 1, "Menü-Blatt: Karten in Abschnitten (wie Reiter Rezepte)");
+  check(d.getElementById("mmore").hidden, "«Mehr» ist zu beim Öffnen");
+  d.getElementById("mMoreBtn").click();
+  check(!d.getElementById("mmore").hidden && d.getElementById("mMoreBtn").getAttribute("aria-expanded") === "true", "«Mehr» zeigt Ordnen, Filter, Einfügen");
+  const sort = d.getElementById("mSort");
+  sort.value = "az"; sort.dispatchEvent(new w.Event("change"));
+  check(w.localStorage.getItem("bringfrisch_recipe_sort") === '"az"' && d.getElementById("mSortLabel").textContent === "A–Z", "Ordnen A–Z im Blatt (gleiche Wahl wie im Reiter)");
+  const n0 = d.querySelectorAll("#mlist .mcard[data-id]").length;
+  d.querySelector('#mFilters [data-filter="vegi"]').click();
+  const vegiIds = [...d.querySelectorAll("#mlist .mcard[data-id]")].map(c => c.dataset.id);
+  check(vegiIds.length > 0 && /· 1/.test(d.getElementById("mMoreN").textContent), `Filter vegi im Blatt (${vegiIds.length} Karten, vorher ${n0})`);
+  d.querySelector("#mFilters [data-reset]").click();
+  sort.value = "herkunft"; sort.dispatchEvent(new w.Event("change"));
+  d.getElementById("mAddBtn").click();
+  check(d.getElementById("addDialog").open && !d.getElementById("msheet").classList.contains("show"), "«+ Einfügen» öffnet das Einfügen-Blatt");
+  d.getElementById("addHandBtn").click();
+  check(d.getElementById("recipeSubmitBtn").textContent === "Speichern & einplanen", "aus dem Plan: «Speichern & einplanen»");
+  d.getElementById("recipeTitle").value = "Blatt-Suppe";
+  d.getElementById("recipeIngredients").value = "1 Stk Lauch";
+  d.getElementById("recipeForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
+  check(plan0()[5].title === "Blatt-Suppe", "neues Rezept steht gleich am Tag (Sa)");
+}
 // Menü verschieben: im Blatt «Tauschen mit» – Gericht wandert, Esser bleiben am Tag
 {
   const p0 = plan0(), t1 = p0[1].title, t4 = p0[4].title, e1 = JSON.stringify(p0[1].eaters), e4 = JSON.stringify(p0[4].eaters);
@@ -147,7 +172,7 @@ check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
 
 
 d.querySelector("#days [data-pick='2']").click();
-d.querySelector("#mlist [data-catalog]").click();
+d.querySelector("#mCatalogBtn").click();
 check(d.getElementById("catalogDialog").open, "Katalog öffnet");
 const assign = d.querySelector("#catalogList [data-assign]");
 const title = assign.closest(".recipe").querySelector("b").textContent;
@@ -156,7 +181,7 @@ check(plan0()[2].title === title, `Rezept für Mi eingeplant (${title})`);
 
 // 6. Eigenes Rezept
 d.querySelector("#days [data-pick='3']").click();
-d.querySelector("#mlist [data-catalog]").click();
+d.querySelector("#mCatalogBtn").click();
 d.getElementById("newRecipeBtn").click();
 d.getElementById("recipeTitle").value = "Testgratin";
 d.getElementById("recipeServings").value = "2";
@@ -171,7 +196,7 @@ check(p.ingredients[2].name === "Gemüsebouillon" && p.ingredients[2].unit === "
   // Rezepte anderer WGs (Zwischenspeicher von /recipes/shared) gehören zum Bestand: Katalog, Filter «Andere WGs»
   w.localStorage.setItem("bringfrisch_shared_recipes", JSON.stringify([{ id: "x-sonnenhof-custom-9", title: "Sonnenhof-Curry", diet: "vegi", servings: 4, ingredients: [{ name: "Kichererbsen", amount: "400", unit: "g" }], season_months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], shared_from: true }]));
   d.querySelector("#days [data-pick='3']").click();
-  d.querySelector("#mlist [data-catalog]").click();
+  d.querySelector("#mCatalogBtn").click();
   d.querySelector('#catalogFilters [data-filter="shared"]').click();
   const rows = [...d.querySelectorAll("#catalogList .recipe")];
   check(rows.length === 1 && rows[0].querySelector("b").textContent === "Sonnenhof-Curry" && /geteilt/.test(rows[0].querySelector("small").textContent), "Rezept einer anderen WG im Katalog, mit «geteilt»");
@@ -185,7 +210,7 @@ check(p.ingredients[2].name === "Gemüsebouillon" && p.ingredients[2].unit === "
   check(priv && priv.shared === false, "abgewählt: Rezept bleibt in der eigenen WG (shared:false)");
   w.localStorage.removeItem("bringfrisch_shared_recipes");
   d.querySelector("#days [data-pick='3']").click();
-  d.querySelector("#mlist [data-catalog]").click();
+  d.querySelector("#mCatalogBtn").click();
   d.querySelector('#catalogFilters [data-filter="all"]').click(); // Katalog wieder «Alle» für die nächsten Schritte
   d.getElementById("catalogDialog").close();
 }
