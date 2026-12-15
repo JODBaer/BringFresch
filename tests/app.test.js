@@ -400,6 +400,20 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   off(); A.refresh();
   check(calls === 1, "Abmelden wirkt");
 }
+{ // App-Prüfung 10.12.: leere Woche = «Noch nichts geplant» + «Zum Plan» statt «Nichts mehr zu kaufen»; eigene Rezepte über store.js
+  const days = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(day => ({ id: null, title: "noch offen", empty: true, day, ingredients: [], eaters: ["m1"] }));
+  const ew = boot({ bringfrisch_members: [{ id: "m1", name: "Jonas", diet: "meat" }], bringfrisch_current_plan: days, bringfrisch_plan_week: "2026-W46",
+    bringfrisch_custom_recipes: [{ id: "c1", title: "Omas Gratin", ingredients: [] }] }).window;
+  const A = ew.BF_APP;
+  A.state.shopFilter = "toBuy"; A.renderShop();
+  const box = ew.document.getElementById("shopNoPlan");
+  check(!!box && !/Nichts mehr zu kaufen/.test(ew.document.getElementById("shopList").textContent), "leere Woche: «Noch nichts geplant» statt «Nichts mehr zu kaufen»");
+  box.querySelector("[data-goplan]").click();
+  check(!ew.document.getElementById("tab-plan").hidden && ew.document.getElementById("tab-shop").hidden, "«Zum Plan» öffnet den Plan");
+  check(ew.recipeImporter.customRecipes.some(r => r.title === "Omas Gratin"), "eigene Rezepte: über BF_STORE geladen");
+  ew.recipeImporter.deleteCustomRecipe("c1");
+  check(ew.localStorage.getItem("bringfrisch_custom_recipes") === "[]", "eigene Rezepte: über BF_STORE gespeichert (gleicher Schlüssel)");
+}
 check(errors.length === 0, `keine JS-Fehler insgesamt ${errors.join(" | ")}`);
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
 process.exit(fails ? 1 : 0);

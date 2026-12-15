@@ -2,7 +2,7 @@
 
 *Rezepte & Saison: Saisonliste, Rezeptsuche, Katalog (Gericht wählen), eigenes Rezept, Webseiten,*
 
-`static/app_rezepte.js` · 495 Zeilen · Platz 14 von 22 in der Ladereihenfolge
+`static/app_rezepte.js` · 495 Zeilen · Platz 14 von 23 in der Ladereihenfolge
 
 ## Benutzt
 

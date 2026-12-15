@@ -2,7 +2,7 @@
 
 *Erster Start in 3 Schritten (plan.md Schritt 1, Entwurf docs/design/erster-start-entwurf.html, Joshua 25.11.):*
 
-`static/app_einladen.js` · 172 Zeilen · Platz 19 von 22 in der Ladereihenfolge
+`static/app_einladen.js` · 172 Zeilen · Platz 19 von 23 in der Ladereihenfolge
 
 ## Benutzt
 

@@ -2,7 +2,7 @@
 
 *Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3,*
 
-`static/app_plan.js` · 714 Zeilen · Platz 8 von 22 in der Ladereihenfolge
+`static/app_plan.js` · 724 Zeilen · Platz 8 von 23 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -22,6 +22,7 @@
 - [app_rezepte.js](app_rezepte.md) (2): `countDish`, `renderDays`
 - [app_alle.js](app_alle.md) (2): `countDish`, `setWeekView`
 - [app_einstellungen.js](app_einstellungen.md) (2): `renderDays`, `toggleEater`
+- [app_schritt.js](app_schritt.md) (2): `fitDensity`, `scroller`
 - [app_theme.js](app_theme.md) (1): `fitDensity`
 
 ## Bietet an (BF_APP)

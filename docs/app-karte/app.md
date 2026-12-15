@@ -2,7 +2,7 @@
 
 *WG-Menüplaner mit Schweizer Saisongemüse und Bring!-Übergabe.*
 
-`static/app.js` · 411 Zeilen · Platz 7 von 22 in der Ladereihenfolge
+`static/app.js` · 411 Zeilen · Platz 7 von 23 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -24,7 +24,8 @@
 - [app_alle.js](app_alle.md) (26): `CORE`, `DATA`, `DAYS`, `DIET_LABEL`, `MONTHS`, `STORE`, `allRecipes`, `canPlanNext`, `currentMonth`, `emptyDay`, `esc`, `inSeason`, `isoWeek`, `load`, `makeDay`, `meMember`, `plusWeek`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `shownWeek`, `state`, `subscribe`, `toast`
 - [app_start.js](app_start.md) (20): `APP_VERSION`, `CORE`, `KEYS`, `NEXT_KEY`, `PLAN_WEEK_KEY`, `REPO_URL`, `STORE`, `VOTE_KEY`, `WELCOME_KEY`, `isOpenWeek`, `load`, `normalizePlan`, `refresh`, `remove`, `save`, `saveMembers`, `savePlan`, `state`, `toast`, `weekKey`
 - [app_vorrat.js](app_vorrat.md) (18): `CORE`, `DAYS`, `MONTHS`, `STORE`, `bringItemId`, `bringPayload`, `cleanIngredient`, `copyText`, `esc`, `hasWord`, `load`, `refresh`, `saveStaples`, `shownWeek`, `state`, `subscribe`, `toast`, `weekKey`
-- [app_einkauf.js](app_einkauf.md) (15): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `state`, `toBuyItems`, `toast`
+- [app_einkauf.js](app_einkauf.md) (16): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `isOpenWeek`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `state`, `toBuyItems`, `toast`
+- [app_schritt.js](app_schritt.md) (16): `CORE`, `DINNER_KEY`, `ME_KEY`, `STORE`, `canPlanNext`, `copyText`, `load`, `nextWeekKey`, `portionsFor`, `recipeById`, `recipeHref`, `state`, `subscribe`, `toast`, `todayIndex`, `weekKey`
 - [app_push.js](app_push.md) (10): `CORE`, `ME_KEY`, `STORE`, `copyText`, `esc`, `load`, `save`, `state`, `subscribe`, `toast`
 - [app_hof.js](app_hof.md) (9): `CORE`, `DATA`, `STORE`, `esc`, `load`, `save`, `state`, `subscribe`, `toast`
 - [app_theme.js](app_theme.md) (9): `MODE_KEY`, `OS_KEY`, `STORE`, `THEME_KEY`, `esc`, `load`, `remove`, `save`, `toast`

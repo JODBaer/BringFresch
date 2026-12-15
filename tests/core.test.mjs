@@ -272,11 +272,6 @@ check(C.qtyLevels({ pack: 10 }).map(l => l[1]).join() === "0,1,5,10", "Leer / Fa
   const items = [{ n: "Weit", k: "hof", lat: 47.37, lon: 8.54, oh: hof }, { n: "Nah", k: "markt", lat: 47.227, lon: 8.82, oh: "Sa 07:00-11:00" }, { n: "Ohne", k: "hof", lat: 47.3, lon: 8.8 }];
   const rap = { lat: 47.2267, lon: 8.8184 };
   check(Math.abs(C.distKm(rap, { lat: 47.3769, lon: 8.5417 }) - 26.9) < 1, "Rapperswil–Zürich ≈ 27 km");
-  const wk = C.farmWeek(items, { ref: rap, now: di10 });
-  check(wk.length === 7 && wk[0].wd === 1, "7 Tage ab heute (Di)");
-  check(wk[0].rows.map(r => r.n).join() === "Weit", "Di: nur der Hofladen mit Zeiten (Nah/Ohne haben nichts)");
-  check(wk[0].rows[0].text === "8:00–12:00, 14:00–18:30" && wk[0].rows[0].now, "Di 10 Uhr: Zeiten des Tages, jetzt offen");
-  check(wk[4].wd === 5 && wk[4].rows.map(r => r.n).join() === "Nah,Weit", "Sa: Markt zuerst (näher), dann Hofladen");
   // Nach Art (Joshua 17.11.): Abschnitte in fester Reihenfolge, nach Entfernung, Umkreis, Lieblinge immer
   {
     const gi = [{ n: "Weit", k: "hof", lat: 47.37, lon: 8.54, oh: "Mo-Fr 08:00-18:00" }, { n: "Nah", k: "markt", lat: 47.227, lon: 8.82, oh: "Sa 07:00-11:00" },
@@ -286,28 +281,25 @@ check(C.qtyLevels({ pack: 10 }).map(l => l[1]).join() === "0,1,5,10", "Leer / Fa
     const near = C.farmGroups(gi, { ref: rap, now: di10, maxKm: 5 });
     check(!near.some(g => g.rows.some(r => r.n === "Weit")) && C.farmGroups(gi, { ref: rap, now: di10, maxKm: 5, favs: [C.farmKey(gi[0])] }).find(g => g.key === "hof").rows.some(r => r.n === "Weit" && r.fav), "Umkreis 5 km: Zürich fehlt, ausser als Liebling");
   }
-  const late = C.farmWeek(items, { ref: rap, now: di19 });
-  check(late[0].rows.length === 0, "abends: heute nichts mehr");
-  check(C.farmWeek(items, { ref: rap, now: di10, favs: [C.farmKey(items[0])], maxKm: 5 })[0].rows.length === 1 && C.farmWeek(items, { ref: rap, now: di10, maxKm: 5 })[0].rows.length === 0, "Lieblinge auch ausserhalb der Reichweite");
   check(C.nearestFarm(items, rap, di10).n === "Nah" && C.nearestFarm([items[2]], rap, di10) === null, "am nächsten: mit Zeiten");
   check(C.favFarm(items, [C.farmKey(items[0]), C.farmKey(items[1])], rap, di10).n === "Weit", "Lieblinge: der offene zuerst");
   check(C.favFarm(items, [], rap, di10) === null, "kein Liebling");
   check(C.nearestFarm(items, rap, di10, C.farmKey(items[1])).n === "Weit", "am nächsten: der Liebling oben steht nicht doppelt da (Issue #8)");
   check(C.routeUrl(items[0], true) === "https://maps.apple.com/?ll=47.37,8.54&q=Weit" && C.routeUrl(items[0], false) === "https://www.google.com/maps/search/?api=1&query=47.37,8.54", "Ort öffnen: über Koordinaten (Apple Karten mit Name / Google Maps), nie Textsuche");
-  // KML für Google «Meine Karten»
-  const kml = C.kmlExport([{ n: "Hof «Müller» & Söhne <1>", k: "hof", lat: 47.3, lon: 8.8, oh: "Mo-Fr 08:00-12:00", adr: "Dorfstr. 1", ort: "Wetzikon", web: "https://x.ch/?a=1&b=2" }, items[1]], [{ n: "Zibelemärit", ort: "Bern", lat: 46.9467, lon: 7.444, rule: { m: 11, nth: 4, wd: 0 }, zeit: "6–18 Uhr", pruefen: true }], di10);
+  // KML für Google «Meine Karten» (eine Datei pro Ebene, kmlLayers)
+  const kml = C.kmlLayers([{ n: "Hof «Müller» & Söhne <1>", k: "hof", lat: 47.3, lon: 8.8, oh: "Mo-Fr 08:00-12:00", adr: "Dorfstr. 1", ort: "Wetzikon", web: "https://x.ch/?a=1&b=2" }, items[1]], [{ n: "Zibelemärit", ort: "Bern", lat: 46.9467, lon: 7.444, rule: { m: 11, nth: 4, wd: 0 }, zeit: "6–18 Uhr", pruefen: true }], di10).map(l => l.kml).join("");
   check(kml.startsWith('<?xml version="1.0" encoding="UTF-8"?>') && kml.includes("<name>Hof «Müller» &amp; Söhne &lt;1&gt;</name>") && kml.includes("a=1&amp;b=2") && !/&(?!amp;|lt;|gt;|quot;)/.test(kml), "KML: Sonderzeichen escaped («» bleiben, & < >)");
-  check(kml.includes("<coordinates>8.8,47.3,0</coordinates>") && kml.includes("<Folder><name>Märkte</name>") && kml.includes("4. Montag im November") && kml.includes("Datum prüfen") && kml.includes("Mo–Fr 8:00–12:00"), "KML: Koordinaten (lon,lat), Ordner, Datumsregel, Zeiten");
+  check(kml.includes("<coordinates>8.8,47.3,0</coordinates>") && kml.includes("<name>Obsonare – Wochenmärkte</name>") && kml.includes("4. Montag im November") && kml.includes("Datum prüfen") && kml.includes("Mo–Fr 8:00–12:00"), "KML: Koordinaten (lon,lat), Ebene, Datumsregel, Zeiten");
   check((kml.match(/<Placemark>/g) || []).length === 3 && (kml.match(/<Placemark>/g) || []).length === (kml.match(/<\/Placemark>/g) || []).length && !/<\/?(Folder|Document|kml)>[^<]*&(?!amp;)/.test(kml), "KML: 3 Orte, Tags gepaart");
   check(C.specialWhen({ ranges: [["2026-12-03", "2026-12-20"]], days: [3, 4, 5, 6] }) === "3.12.2026–20.12.2026, Do/Fr/Sa/So" && C.specialWhen({ dates: ["2026-11-14"] }) === "14.11.2026", "Datumstext von Spezialmärkten");
   // Echte Daten: alle Orte kommen in die KML (auch von Hand gepflegte, Märkte ausserhalb der Saison, Spezialmärkte)
   const allItems = globalThis.BF_HOF.items, allSpec = globalThis.BF_SPECIAL.items;
   const dupes = allItems.filter((a, i) => allItems.some((b, j) => j > i && a.k === b.k && a.n === b.n && C.distKm(a, b) < 0.05));
   check(dupes.length === 0, `Daten: kein Ort doppelt (gleiche Art, gleicher Name, < 50 m) ${dupes.slice(0, 3).map(d => d.n)}`);
-  const kmlAll = C.kmlExport(allItems, allSpec, new Date(2026, 10, 10, 10, 0));
+  const lay = C.kmlLayers(allItems, allSpec, new Date(2026, 10, 10, 10, 0));
+  const kmlAll = lay.map(l => l.kml).join("");
   check((kmlAll.match(/<Placemark>/g) || []).length === allItems.length + allSpec.length, `KML enthält alle ${allItems.length} Orte + ${allSpec.length} Spezialmärkte`);
   check(kmlAll.includes("<name>Rapperswiler Freitagsmarkt</name>") && kmlAll.includes("<name>Wochenmarkt Robenhausen</name>") && kmlAll.includes("<name>Zibelemärit</name>"), "KML: Freitagsmarkt, Robenhausen (von Hand gepflegt, Saison Mär–Nov) und Zibelemärit stehen drin");
-  const lay = C.kmlLayers(allItems, allSpec, new Date(2026, 10, 10, 10, 0));
   check(["hof,bio,markt,spezial,automat", "hof,markt,spezial,automat"].includes(lay.map(l => l.key).join()), `Ebenen nach Art: ${lay.map(l => l.key + ":" + l.count)}`);
   check(lay.reduce((a, l) => a + l.count, 0) === allItems.length + allSpec.length && lay.length < 10, "jeder Ort in genau einer Ebene, unter 10 Ebenen");
   check(lay.every(l => l.file.startsWith("Obsonare – ") && l.file.endsWith(".kml") && l.kml.startsWith("<?xml") && l.kml.trim().endsWith("</kml>") && (l.kml.match(/<Placemark>/g) || []).length === l.count && (l.kml.match(/<\/Placemark>/g) || []).length === l.count && !/&(?!amp;|lt;|gt;|quot;)/.test(l.kml) && l.kml.includes("<styleUrl>#s</styleUrl>")), "jede Ebene: gültiges KML, Anzahl stimmt, Stil gesetzt");

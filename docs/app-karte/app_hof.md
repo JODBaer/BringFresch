@@ -2,7 +2,7 @@
 
 *Hofläden & Märkte (keine Karte). Oben «Am nächsten» und «Lieblings», dann Spezialmärkte der nächsten Wochen,*
 
-`static/app_hof.js` · 172 Zeilen · Platz 13 von 22 in der Ladereihenfolge
+`static/app_hof.js` · 172 Zeilen · Platz 13 von 23 in der Ladereihenfolge
 
 ## Benutzt
 

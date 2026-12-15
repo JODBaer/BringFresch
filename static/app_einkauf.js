@@ -4,7 +4,7 @@
   "use strict";
   const app = window.BF_APP;
   if (!app) return;
-  const { isoWeek, plusWeek, bringPayload, state, $, esc, toast, copyText, toBuyItems, listLine, refresh, CORE, DAYS, STORE, load, save } = app;
+  const { isoWeek, plusWeek, bringPayload, isOpenWeek, state, $, esc, toast, copyText, toBuyItems, listLine, refresh, CORE, DAYS, STORE, load, save } = app;
   // Sortierung (pro Handy): nach Rezept wie im Plan oder nach Kategorie wie in Bring!
   const sortMode = () => (load(STORE.KEYS.SHOP_SORT_KEY, "rezept") === "kat" ? "kat" : "rezept");
   // In «Kaufen» angetippt = für Bring! vorgemerkt (durchgestrichen, bleibt stehen); gesendet wird erst mit dem Knopf
@@ -39,6 +39,11 @@
     const items = state.shopFilter === "toBuy" ? toBuy : onBring;
     const extra = state.shopFilter === "toBuy" ? knapp.html : vorratOnBring.html;
     if (items.length === 0) {
+      // Woche noch leer: nicht «Nichts mehr zu kaufen», sondern zum Plan (App-Prüfung 10.12.)
+      if (state.shopFilter === "toBuy" && isOpenWeek(state.plan)) {
+        $("shopList").innerHTML = `<div class="empty" id="shopNoPlan">Noch nichts geplant – der Einkauf kommt aus dem Plan.<br><button type="button" class="btn" data-goplan="1" style="margin-top:10px">Zum Plan</button></div>` + extra;
+        return;
+      }
       const msg = state.shopFilter === "toBuy" ? "Nichts mehr zu kaufen. 🎉" : "Noch nichts davon steht auf Bring!.";
       $("shopList").innerHTML = (extra ? "" : `<div class="empty">${msg}</div>`) + extra;
       return;
@@ -68,6 +73,7 @@
     save(STORE.KEYS.SHOP_SORT_KEY, b.dataset.sort);
     renderShop();
   });
+  $("shopList").addEventListener("click", e => { if (e.target.closest("[data-goplan]")) document.querySelector('.bnav [data-tab="plan"]').click(); });
   // Wischen nach links/rechts wechselt den Reiter: Kaufen ⇄ Auf Bring! ⇄ Vorrat
   (() => {
     const order = ["toBuy", "onBring", "staples"];
