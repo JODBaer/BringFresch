@@ -408,8 +408,9 @@
       return;
     }
     const pc = app.popularCounts(), counts = Object.keys(pc).length ? pc : dishCounts(); // WG-Stimmen, sonst dieses Handy
-    const current = state.plan[sheetDay] ? String(state.plan[sheetDay].id) : null;
-    const found = allRecipes().filter(r => String(r.id) !== current && app.CORE.recipeMatches(r, f, dayMeta(r))); // gleiche Suchregel wie Katalog/«Alle Rezepte»
+    // Wochenwahl «+ Gericht»: was schon in der Wahl steht, nicht nochmals anbieten; sonst das Gericht des Tages
+    const skip = new Set(sheetMode === "vote" ? ((state.vote && state.vote.candidates) || []).map(String) : state.plan[sheetDay] ? [String(state.plan[sheetDay].id)] : []);
+    const found = allRecipes().filter(r => !skip.has(String(r.id)) && app.CORE.recipeMatches(r, f, dayMeta(r))); // gleiche Suchregel wie Katalog/«Alle Rezepte»
     const diet = (app.meMember() || {}).diet;
     const all = found.filter(r => app.CORE.recipeFilter(r, mFilter, diet, C.vegName));
     const mode = C.sortMode(), month = currentMonth();
@@ -449,10 +450,10 @@
   $("mFilters").addEventListener("change", e => { if (e.target.id === "mVeg") { mFilter.veg = e.target.value; sheetOptions(); } });
   // «+ Einfügen»: dasselbe Blatt wie im Reiter Rezepte (Link, Rezeptseiten, Text, Von Hand) – das neue Rezept kommt auf diesen Tag
   $("mAddBtn").onclick = () => {
-    const idx = sheetDay;
-    closeMenuSheet();
+    const idx = sheetDay, vote = sheetMode === "vote";
+    closeMenuSheet(false);
     state.catalogDay = idx;
-    state.addMode = "day";
+    state.addMode = vote ? "vote" : "day"; // aus der Wochenwahl: neues Rezept kommt in die Wahl
     app.renderSites();
     $("addDialog").showModal();
   };
@@ -475,9 +476,21 @@
     window.visualViewport.addEventListener("scroll", fitKeyboard);
   }
 
-  function openMenuSheet(idx, from) {
+  // mode "vote": dasselbe Blatt für «+ Gericht» in der Wochenwahl (Issue #53: Rezepte überall gleich) – Karte antippen = in die Wahl
+  let sheetMode = "day";
+  function openMenuSheet(idx, from, mode = "day") {
     sheetDay = idx;
     sheetReturn = from || null;
+    sheetMode = mode;
+    const vote = mode === "vote";
+    $("mswap").hidden = vote;
+    $("mCatalogBtn").hidden = vote;
+    if (vote) {
+      $("msheetTitle").innerHTML = `Gericht zur Wochenwahl<small>Karte antippen = kommt in die Wochenwahl</small>`;
+      $("mswap").innerHTML = "";
+      $("mseason").hidden = true;
+      return showSheet();
+    }
     const day = state.plan[idx];
     $("msheetTitle").innerHTML = `${esc(DAYS[idx].slice(0, 2))}: Menü wechseln<small>jetzt: ${esc(day.title)}</small>`;
     // Gericht auf einen anderen Tag verschieben (tauschen): Esser, Gäste und Zeit bleiben am Tag
@@ -489,6 +502,9 @@
     $("mseason").hidden = choices.length < 2;
     $("mseason").innerHTML = choices.length < 2 ? "" : `<span class="mswap-l">🥬 Gemüse</span>` + choices.map(o =>
       `<button type="button" class="mswap-d mseason-d" data-season="${esc(o.key)}" aria-pressed="${String(day.season_key || "").split("+").includes(o.key)}">${esc(o.label)}</button>`).join("");
+    showSheet();
+  }
+  function showSheet() {
     $("msearch").value = "";
     setMore(false);
     sheetOptions();
@@ -519,13 +535,29 @@
       else if (dy > 50) { if (top.classList.contains("tall")) tall(false); else closeMenuSheet(); }
     }, { passive: true });
   })();
-  function closeMenuSheet() {
+  // back = false: es geht anderswo weiter (Formular, Einfügen, Gericht gewählt); sonst aus der Wochenwahl zurück in die Wahl
+  function closeMenuSheet(back = true) {
     $("msearch").blur();
     $("msheet").classList.remove("show");
     $("mscrim").classList.remove("show");
+    const fromVote = sheetMode === "vote";
+    sheetMode = "day";
+    if (fromVote) { if (back !== false) { app.renderVote(); $("voteDialog").showModal(); } return; }
     if (sheetReturn && sheetReturn.isConnected) sheetReturn.focus({ preventScroll: true });
   }
+  function pickForVote(btn) {
+    closeMenuSheet(false);
+    if (btn.dataset.link) { state.catalogMode = "vote"; return app.openRecipeForm(btn.dataset.link); }
+    let recipe;
+    if (btn.dataset.new) {
+      recipe = importer.createCustomRecipe({ title: $("msearch").value.trim(), diet: "vegi", servings: DEFAULT_SERVINGS });
+      app.settingsChanged();
+    } else recipe = allRecipes().find(r => String(r.id) === btn.dataset.id);
+    if (recipe) app.useRecipe(recipe, "vote"); // in die Wahl, Wochenwahl geht wieder auf
+    else { app.renderVote(); $("voteDialog").showModal(); }
+  }
   function pickFromSheet(btn) {
+    if (sheetMode === "vote") return pickForVote(btn);
     const idx = sheetDay;
     if (btn.dataset.link) {
       closeMenuSheet();
@@ -654,8 +686,8 @@
     e.preventDefault();
     pickFromSheet(b);
   }, { passive: false });
-  $("mscrim").onclick = closeMenuSheet;
-  $("msheetClose").onclick = closeMenuSheet;
+  $("mscrim").onclick = () => closeMenuSheet();
+  $("msheetClose").onclick = () => closeMenuSheet();
   $("msheet").addEventListener("keydown", e => {
     const opts = [...$("mlist").querySelectorAll(".opt")];
     const at = opts.indexOf(document.activeElement);
@@ -752,6 +784,6 @@
     update(false);
   })();
 
-  Object.assign(app, { renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
+  Object.assign(app, { openMenuSheet, renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
     importPlanFromHash, renderDays, scroller, fitDensity, countDish, setChip });
 })();
