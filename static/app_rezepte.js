@@ -440,7 +440,9 @@
     $("quickPasteBtn").hidden = true;
     quickImport();
   };
-  $("addDialog").addEventListener("close", () => { state.addMode = null; $("quickPasteBtn").hidden = true; $("quickLinkHint").hidden = true; $("quickLinkBtn").classList.remove("pulse"); });
+  $("addDialog").addEventListener("close", () => {
+    if (state.addMode === "vote" && !$("recipeDialog").open) { state.catalogMode = "day"; app.renderVote(); $("voteDialog").showModal(); }
+    state.addMode = null; $("quickPasteBtn").hidden = true; $("quickLinkHint").hidden = true; $("quickLinkBtn").classList.remove("pulse"); });
   $("quickLink").addEventListener("paste", () => setTimeout(() => { if (linkIn($("quickLink").value)) quickImport(); }, 0));
   $("myRecipeNewBtn").onclick = () => { state.catalogMode = "save"; openRecipeForm(); };
   function renderMyRecipes() {
@@ -490,5 +492,5 @@
     }
   }
 
-  Object.assign(app, { vegLook, setupSeason, openCatalog, openRecipeForm, linkIn, renderSites, renderMyRecipes, renderCatalog });
+  Object.assign(app, { useRecipe, vegLook, setupSeason, openCatalog, openRecipeForm, linkIn, renderSites, renderMyRecipes, renderCatalog });
 })();

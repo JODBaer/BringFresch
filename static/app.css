@@ -224,7 +224,26 @@ dialog.full { max-height: 100vh; height: 100%; border-radius: 0; margin: 0 auto;
 dialog.full .sheet { max-height: 100vh; height: 100%; }
 .vote-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .vote-bar select { width: auto; }
-.vote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+/* 3 pro Zeile wie die Karten im Reiter Rezepte und im Menü-Blatt (Issue #53: Rezepte überall gleich) */
+.vote-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 560px) { .vote-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } }
+@media (max-width: 559.98px) {
+  .vote-grid .vcard { min-height: 0; aspect-ratio: 2 / 3; }
+  .vote-grid .vcard .vband { padding: 0 24px 7px 7px; }
+  .vote-grid .vcard .vbt { font-size: 11.5px; line-height: 1.2; }
+  .vote-grid .vcard .vbm { font-size: 10px; }
+  .vote-grid .vcard .vgo { width: 32px; height: 32px; font-size: 15px; right: 0; bottom: 0; }
+  .vote-grid .vcard .vtag, .vote-grid .vcard .vwish { top: 6px; right: 6px; font-size: 9.5px; padding: 1px 5px; }
+  .vote-grid .vcard .vtag.low { top: 26px; }
+  .vote-grid .vcard .vv { top: 6px; left: 6px; right: 30px; }
+  .vote-grid .vcard .vimg.none::after { font-size: 34px; margin-bottom: 34px; }
+  .vote-grid .vcard .vtop { padding: 7px; gap: 5px; }
+  .vote-grid .vcard .days-l { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vote-grid .vback .vbm { display: none; }
+  .vote-grid .vback .vbt { -webkit-line-clamp: 2; }
+  .vote-grid .vcard .days-pick button { font-size: 10px; padding: 4px 0; }
+  .vote-grid .vcard .vpick { padding: 6px 4px; font-size: 11.5px; }
+}
 /* Memory-Karte: vorne Bild der Rezeptseite (im WG-Server abgelegt) mit Titel, Antippen dreht um */
 .vcard {
   position: relative; aspect-ratio: 3 / 4; min-height: 210px; min-width: 0; perspective: 1000px;
