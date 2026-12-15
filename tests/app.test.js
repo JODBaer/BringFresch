@@ -281,9 +281,19 @@ for (let k = 0; k < 8; k++) d.getElementById("voteShuffleBtn").click(); // oft m
 const shuffled = cards().map(titleOf);
 check(new Set(shuffled).size === shuffled.length, `Mischeln: kein Gericht doppelt (${shuffled.length - new Set(shuffled).size} doppelt)`);
 d.getElementById("voteAddBtn").click();
-check(d.getElementById("catalogDialog").open && /Wochenwahl/.test(d.getElementById("catalogSubtitle").textContent), "+ Gericht öffnet Katalog im Wochenwahl-Modus");
-d.querySelector("#catalogList [data-assign]").click();
-check(d.getElementById("voteDialog").open && !d.getElementById("catalogDialog").open, "zurück in der Wochenwahl nach Hinzufügen");
+check(d.getElementById("msheet").classList.contains("show") && !d.getElementById("voteDialog").open && /Wochenwahl/.test(d.getElementById("msheetTitle").textContent)
+  && d.querySelectorAll("#mlist .acard").length > 0 && d.getElementById("mswap").hidden, "+ Gericht öffnet dieselben Karten wie das Menü-Blatt (Issue #53)");
+{
+  const inVote = new Set(w.BF_APP.state.vote.candidates.map(String));
+  check(![...d.querySelectorAll("#mlist .acard")].some(c => inVote.has(c.dataset.id)), "+ Gericht: was schon in der Wahl steht, fehlt");
+  const n0 = inVote.size, pick = d.querySelector("#mlist .acard"), pid = pick.dataset.id;
+  pick.click();
+  check(d.getElementById("voteDialog").open && !d.getElementById("msheet").classList.contains("show") && w.BF_APP.state.vote.candidates.length === n0 + 1
+    && w.BF_APP.state.vote.candidates.map(String).includes(pid), "Karte antippen = in der Wochenwahl, zurück in der Wahl");
+  d.getElementById("voteAddBtn").click();
+  d.getElementById("msheetClose").click();
+  check(d.getElementById("voteDialog").open && !d.getElementById("msheet").classList.contains("show"), "+ Gericht ohne Auswahl schliessen = zurück in der Wahl");
+}
 d.getElementById("voteApplyBtn").click();
 const pl = plan0();
 // Grundrezept: im Plan mit Gemüse («Hörnli & Ghacktes mit Lauch»), in der Wahl der Rezept-Titel → über die Id vergleichen
