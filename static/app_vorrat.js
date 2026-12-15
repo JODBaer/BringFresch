@@ -61,7 +61,6 @@
     const shown = new Set([...week, ...oft, ...low]);
     return { week, oft, low, rest: idx.filter(i => !shown.has(i)) };
   }
-  let allOpen = false;
   // «Woche gekocht» steht oben in der Kopfzeile (nur im Reiter «Vorrat»)
   function cookSwHtml() {
     const booked = isBooked(state.staples, app.shownWeek());
@@ -98,7 +97,7 @@
     if (!shown.length) html = `<p class="vnone">Der Plan braucht nichts aus dem Vorrat, nichts ist knapp.</p>`;
     return {
       count: shown.length,
-      html: html + `<details class="vall" id="vAll"${allOpen ? " open" : ""}><summary>Alles da <small>${g.rest.length}</small></summary>${g.rest.map(i => vrow(i)).join("")}</details>
+      html: html + `<div class="vall" id="vAll"><button type="button" class="fold vall-sum" data-fold="vall" aria-expanded="${app.foldOpen("vall")}">Alles da <small>${g.rest.length}</small></button><div${app.foldOpen("vall") ? "" : " hidden"}>${g.rest.map(i => vrow(i)).join("")}</div></div>
         <p class="hint vfoot">${booked ? "Woche abgebucht. " : ""}Name antippen = für Bring! vormerken · Zeile antippen oder Name lange drücken = Blatt zum Artikel (Menge, Leer · Fast leer · Halb · Voll).</p>`
     };
   }
@@ -208,7 +207,6 @@
   $("shopList").addEventListener("keydown", e => {
     if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-vname], [data-vleer]")) { e.preventDefault(); e.stopPropagation(); e.target.click(); }
   });
-  $("shopList").addEventListener("toggle", e => { if (e.target.id === "vAll") allOpen = e.target.open; }, true);
   $("shopFab").onclick = async () => {
     if (undoLeft > 0 && undoRun) { // innerhalb von 10 s: zurücknehmen
       const run = undoRun; clearInterval(undoTimer); undoLeft = 0; undoRun = null; renderTray();

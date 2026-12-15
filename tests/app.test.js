@@ -474,6 +474,23 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   swipe();
   check(!A.zoomed() && A.state.shopFilter === "onBring", "ohne Zoom: Wischen wechselt den Reiter wie bisher");
 }
+{ // App-Prüfung 6 + 8: Aufklappen mit Knopf statt <details>; Suche ohne Treffer mit «Filter aus»
+  const fw = boot({}).window, fd = fw.document;
+  check(!fd.querySelector("details"), "keine <details> mehr in der Seite (ging auf dem iPhone nicht auf)");
+  const kb = fd.getElementById("pushKbBtn");
+  kb.click();
+  check(kb.getAttribute("aria-expanded") === "true" && !kb.nextElementSibling.hidden, "«Beim Ankommen erinnern» klappt mit dem Knopf auf");
+  kb.click();
+  check(kb.nextElementSibling.hidden, "… und wieder zu");
+  fd.querySelector('.bnav [data-tab="season"]').click();
+  fd.querySelector('#recipeFilters [data-filter]').click();
+  const q = fd.getElementById("allSearch");
+  q.value = "xyzgibtsnicht"; q.dispatchEvent(new fw.Event("input", { bubbles: true }));
+  const reset = fd.querySelector("#allList .empty [data-reset]");
+  check(/Keine Rezepte gefunden/.test(fd.getElementById("allList").textContent) && !!reset, "keine Treffer mit Filter: «Filter aus» direkt darunter");
+  reset.click();
+  check(!fd.querySelector('#recipeFilters [aria-pressed="true"]') && !fd.querySelector("#allList .empty [data-reset]"), "«Filter aus» schaltet die Filter aus");
+}
 check(errors.length === 0, `keine JS-Fehler insgesamt ${errors.join(" | ")}`);
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
 process.exit(fails ? 1 : 0);

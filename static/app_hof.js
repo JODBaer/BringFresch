@@ -47,16 +47,16 @@
     const mapUrl = load(STORE.KEYS.MAPS_URL_KEY, "");
     const layers = CORE.kmlLayers(DATA(), SPECIAL(), now);
     $("hofAll").innerHTML = (mapUrl ? `<a class="btn" href="${esc(mapUrl)}" target="_blank" rel="noopener">Alle in Google Maps</a>` : "")
-      + `<details><summary>${mapUrl ? "Karte in Google «Meine Karten» erneuern" : "Alle Märkte in Google Maps?"}</summary>
+      + `<button type="button" class="fold hof-how" data-fold="hofhow" aria-expanded="${app.foldOpen("hofhow")}">${mapUrl ? "Karte in Google «Meine Karten» erneuern" : "Alle Märkte in Google Maps?"}</button><div${app.foldOpen("hofhow") ? "" : " hidden"}>
         <ol class="hint"><li>Unten je Art «Exportieren» (oder «Alle») und die Dateien speichern.</li><li>In «Meine Karten» (google.com/maps/d): Ebene hinzufügen → Importieren, je Datei eine Ebene (jede hat ein Häkchen).</li><li>Den Link der Karte in den Einstellungen bei «Karte Märkte» eintragen.</li></ol>
         ${layers.map(l => `<div class="hofrow"><span>${esc(l.name)} <small>${l.count} Orte</small></span><button type="button" class="hofroute" data-kml="${l.key}">Exportieren</button></div>`).join("")}
-        <div class="hofrow"><span>Alle zusammen</span><button type="button" class="hofroute" id="hofKml">Alle exportieren</button></div></details>`;
+        <div class="hofrow"><span>Alle zusammen</span><button type="button" class="hofroute" id="hofKml">Alle exportieren</button></div></div>`;
     const favIt = CORE.favFarm(items, fav, r, now);
     $("hofCards").innerHTML = card("Am nächsten", CORE.nearestFarm(items, r, now, favIt && favIt.key), "Keine Orte mit Öffnungszeiten.", fav, now)
       + card("Lieblings", favIt, "Tippe bei einem Ort auf ☆, dann steht er hier.", fav, now);
     // Saisongemüse des Monats (gleiche Daten wie «Rezepte & Saison»); was ein einzelner Hofladen verkauft, wissen wir nicht
     const veg = CORE.seasonVeg((app.DATA && app.DATA.season_items) || [], now.getMonth() + 1, it => app.vegLook(it)[0]);
-    $("hofSeason").innerHTML = veg.length ? `<div class="hofvegs"><b>Jetzt Saison:</b> ${esc(veg.slice(0, 6).join(" · "))}${veg.length > 6 ? ` <details><summary>mehr</summary>${esc(veg.slice(6).join(" · "))}</details>` : ""}</div>
+    $("hofSeason").innerHTML = veg.length ? `<div class="hofvegs"><b>Jetzt Saison:</b> ${esc(veg.slice(0, 6).join(" · "))}${veg.length > 6 ? ` <button type="button" class="fold hof-vmore" data-fold="hofveg" aria-expanded="${app.foldOpen("hofveg")}">mehr</button><span${app.foldOpen("hofveg") ? "" : " hidden"}> · ${esc(veg.slice(6).join(" · "))}</span>` : ""}</div>
       <small>Was es auf dem Markt gibt, kann abweichen · <a href="https://www.gemuese.ch/" target="_blank" rel="noopener">Saisonkalender: gemuese.ch</a></small>` : "";
     const sp = CORE.specialUpcoming(SPECIAL(), { ref: r, now });
     $("hofSpecial").innerHTML = sp.length ? `<h3>Bald: besondere Märkte</h3>` + sp.map(e => `<div class="hofsp">

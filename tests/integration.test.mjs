@@ -214,7 +214,7 @@ A2.document.getElementById("staplesDialog").close();
 A2.document.querySelector('#tab-shop .seg [data-filter="staples"]').click();
 await wait(100);
 const vrowOf = name => [...A2.document.querySelectorAll("#shopList [data-vleer]")].find(r => r.querySelector(".l").textContent.trim() === name);
-A2.document.getElementById("vAll").open = true;
+{ const f = A2.document.querySelector("#vAll .fold"); if (f.getAttribute("aria-expanded") !== "true") f.click(); } // «Alles da» aufklappen
 const nBring = bringList.length;
 vrowOf("Olivenöl").click(); // Zeile antippen = Blatt zum Artikel, dort «Leer»
 check(A2.document.getElementById("stapleItemDialog").open, "Vorrat: Zeile antippen öffnet das Blatt zum Artikel");
