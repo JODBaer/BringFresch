@@ -8,7 +8,7 @@
   const app = window.BF_APP;
   if (!app) return;
   const { CORE, DATA, STORE, DAYS, MONTHS, state, savePlan, load, save, $, esc, currentMonth, toast, allRecipes, makeDay, DIET_LABEL, refresh,
-    recipeHref, recipeLinkLabel, inSeason, canPlanNext, isoWeek, plusWeek } = app;
+    recipeHref, recipeLinkLabel, inSeason, canPlanNext, canViewNext, isoWeek, plusWeek } = app;
 
   const SHOW = 6; // Karten pro Abschnitt, Rest mit «Alle zeigen» (Joshua 25.11.)
   let open = null; // umgedrehte Karte (Rezept-ID)
@@ -104,7 +104,7 @@
   function render() {
     $("allSubtitle").textContent = weekText();
     const weeks = $("allWeeks");
-    weeks.hidden = !canPlanNext();
+    weeks.hidden = !canViewNext();
     if (!weeks.hidden) {
       weeks.innerHTML = [false, true].map(next =>
         `<button type="button" data-next="${next}" aria-pressed="${state.viewNext === next}">KW ${isoWeek(next ? plusWeek() : new Date())}</button>`).join("");
