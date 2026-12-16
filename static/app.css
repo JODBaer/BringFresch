@@ -230,10 +230,12 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 .vsec-h { cursor: default; margin: 0; }
 #voteMore .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* wie der Reiter Rezepte */
 #voteMore .vpick { padding: 7px 4px; font-size: 12px; margin-top: auto; }
-.vote-all { margin-top: 8px; }
-.vote-all .asec-h[aria-expanded="true"] i { transform: rotate(90deg); }
-#voteMoreBox { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
-#voteMoreBox[hidden] { display: none; }
+.vote-all { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
+/* Kopf «Rezepte» bleibt oben stehen, solange man in den Rezepten ist; «↑ Wochenwahl» springt zurück */
+.vote-rz-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -16px; padding: 8px 16px; background: var(--bg); }
+.vote-rz-head h2 { margin: 0; font-size: 26px; font-weight: 850; }
+.vote-back { border: 0; border-radius: 999px; padding: 8px 14px; font: 700 14px var(--font); background: var(--accent); color: var(--on-accent); cursor: pointer; white-space: nowrap; }
+.vote-back small { font-weight: 600; opacity: .85; }
 @media (min-width: 560px) { .vote-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } }
 @media (max-width: 559.98px) { /* 2 Spalten: Karten 3:4, Schrift wie im Reiter Rezepte etwas grösser */
   .vote-grid .vcard { min-height: 0; aspect-ratio: 3 / 4; }

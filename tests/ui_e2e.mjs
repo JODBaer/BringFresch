@@ -1540,10 +1540,7 @@ await step(B, "«Neu mischeln»: Gerichte ohne Stimme werden ersetzt, gewählte 
   cand = now;
 });
 
-await step(B, "Weitere Rezepte ganz unten aufklappen (wie Reiter Rezepte, 3 pro Zeile): Karte umdrehen, «Wählen» → 15 Gerichte", async () => {
-  expect(await B.page.$eval("#voteMoreBox", b => b.hidden), "Weitere Rezepte nicht zugeklappt");
-  await B.page.$eval("#voteMoreBtn", b => b.scrollIntoView({ block: "center" }));
-  await tap(B, "#voteMoreBtn");
+await step(B, "Darunter «Rezepte» wie der Reiter (3 pro Zeile): Karte umdrehen, «Wählen» → 15 Gerichte, «↑ Wochenwahl» zurück", async () => {
   await until(B, () => document.querySelectorAll("#voteMore .asec").length > 1, "keine Abschnitte unter der Wahl");
   expect(await B.page.$eval("#voteMore .agrid", g => getComputedStyle(g).gridTemplateColumns.split(" ").length === 3), "nicht 3 pro Zeile");
   const k = await B.page.evaluate(c => [...document.querySelectorAll("#voteMore .acard")].findIndex(r => !c.includes(r.querySelector(".vbt").textContent)), cand);
@@ -1558,6 +1555,8 @@ await step(B, "Weitere Rezepte ganz unten aufklappen (wie Reiter Rezepte, 3 pro 
   await toastIs(B, /ist in der Wochenwahl/);
   expect((await text(B, "#voteGrid .vcard:last-child .vt")) === title, "neues Gericht fehlt");
   expect(await B.page.$eval("#voteGrid .vcard:last-child", c => c.classList.contains("on")), "neues Gericht nicht gleich gewählt");
+  await tap(B, "#voteBackBtn");
+  await until(B, () => document.querySelector("#voteDialog .sheet-body").scrollTop < 5, "«↑ Wochenwahl» springt nicht nach oben");
 });
 
 await step(B, "WG-Ranking: Tag pro Gericht (Vorschlag Mi ★), antippen = Mo–So, belegter Tag tauscht, zurück auf Mi", async () => {

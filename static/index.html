@@ -414,18 +414,16 @@
         <div class="card" id="voteRank"></div>
         <button class="btn primary" type="button" id="voteApplyBtn">7 Gerichte in den Plan übernehmen</button>
         <button class="btn" type="button" id="voteRandomBtn">🎲 Einfach zufällig planen</button>
-        <!-- Alle anderen Rezepte (Joshua 16.12.): ganz unten zugeklappt wie ein Reiter; aufgeklappt wie der Reiter Rezepte
-             (Suche, Ordnen, Filter, Abschnitte, 3 Karten pro Zeile). Karte antippen, «Wählen» = kommt in die Wochenwahl -->
-        <section class="asec vote-all">
-          <button type="button" class="asec-h" id="voteMoreBtn" aria-expanded="false" aria-controls="voteMoreBox">Weitere Rezepte <small>alle, «Wählen» = kommt dazu</small><i aria-hidden="true">›</i></button>
-          <div id="voteMoreBox" hidden>
-            <div class="all-bar"><input type="search" id="voteSearch" placeholder="Suchen: Titel oder Zutat" autocomplete="off" aria-label="Rezepte durchsuchen"></div>
-            <div class="rz-tools">
-              <label class="rz-sort rz-dd" title="Ordnen"><span aria-hidden="true">⇅ <span id="voteSortLabel">Herkunft</span> ▾</span><select id="voteSort" aria-label="Ordnen nach"></select></label>
-              <div class="rz-filters" id="voteFilters" role="group" aria-label="Filter"></div>
-            </div>
-            <div class="vote-more" id="voteMore"></div>
+        <!-- Darunter der Reiter Rezepte (Joshua 16.12.): weiterscrollen = Rezepte wie im Reiter (Suche, Ordnen, Filter, 3 pro Zeile),
+             hochscrollen bzw. «↑ Wochenwahl» = zurück zur Wahl. Karte umdrehen, «Wählen» = kommt oben in die Wochenwahl -->
+        <section class="vote-all" id="voteMoreBox">
+          <div class="vote-rz-head" id="voteRzHead"><h2>Rezepte</h2><button type="button" class="vote-back" id="voteBackBtn">↑ Wochenwahl <small id="voteBackN"></small></button></div>
+          <div class="all-bar"><input type="search" id="voteSearch" placeholder="Suchen: Titel oder Zutat" autocomplete="off" aria-label="Rezepte durchsuchen"></div>
+          <div class="rz-tools">
+            <label class="rz-sort rz-dd" title="Ordnen"><span aria-hidden="true">⇅ <span id="voteSortLabel">Herkunft</span> ▾</span><select id="voteSort" aria-label="Ordnen nach"></select></label>
+            <div class="rz-filters" id="voteFilters" role="group" aria-label="Filter"></div>
           </div>
+          <div class="vote-more" id="voteMore"></div>
         </section>
       </div>
     </div>

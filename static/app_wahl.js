@@ -325,7 +325,8 @@
   }
   function renderMore() {
     const rc = app.recipeCards;
-    if (!rc || $("voteMoreBox").hidden) return; // zugeklappt: nichts zeichnen
+    if (!rc) return;
+    $("voteBackN").textContent = `· ${myVote().likes.length} gewählt`;
     const mode = rc.sortMode();
     $("voteSort").innerHTML = rc.sortOptions(mode);
     $("voteSortLabel").textContent = rc.sortLabel(mode);
@@ -342,14 +343,8 @@
       : `<div class="empty">Keine Rezepte gefunden.</div>`;
     watchImages($("voteMore"), $("voteDialog").querySelector(".sheet-body"));
   }
-  // Ganz unten zugeklappt (Joshua 16.12.): antippen = aufklappen wie ein Reiter, oben an den Rand scrollen
-  function setMoreOpen(on) {
-    $("voteMoreBox").hidden = !on;
-    $("voteMoreBtn").setAttribute("aria-expanded", String(on));
-    if (on) { renderMore(); const h = $("voteMoreBtn"); if (h.scrollIntoView) h.scrollIntoView({ block: "start", behavior: "smooth" }); }
-    else $("voteMore").innerHTML = "";
-  }
-  $("voteMoreBtn").onclick = () => setMoreOpen($("voteMoreBox").hidden);
+  // «↑ Wochenwahl»: zurück nach oben zur Wahl (Joshua 16.12.: hochscrollen = Wochenwahl)
+  $("voteBackBtn").onclick = () => { const b = $("voteDialog").querySelector(".sheet-body"); if (b.scrollTo) b.scrollTo({ top: 0, behavior: "smooth" }); };
   $("voteSearch").oninput = () => { moreQuery = $("voteSearch").value; moreOpen = null; renderMore(); };
   $("voteSort").onchange = () => { save(STORE.KEYS.RECIPE_SORT_KEY, $("voteSort").value); moreOpen = null; moreClosed.clear(); moreMore.clear(); renderMore(); };
   $("voteFilters").addEventListener("click", e => {
@@ -429,7 +424,7 @@
   }
   function openVote() {
     voteOpen = null;
-    setMoreOpen(false);
+    moreOpen = null;
     picked = {};
     dayOpen = null;
     state.vote = loadVote();
