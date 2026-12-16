@@ -284,6 +284,8 @@ check(!d.getElementById("voteAddBtn"), "kein «+ Gericht» mehr: weitere Rezepte
 { // Weitere Rezepte wie im Reiter Rezepte: Abschnitte, ohne die Gerichte der Wahl, «Wählen» = in die Wahl + meine Stimme
   const inVote = new Set(w.BF_APP.state.vote.candidates.map(String));
   const more = () => [...d.querySelectorAll("#voteMore .acard")];
+  check(d.getElementById("voteMoreBox").hidden && more().length === 0, "Weitere Rezepte zuerst zugeklappt");
+  d.getElementById("voteMoreBtn").click();
   check(d.querySelectorAll("#voteMore .asec").length > 1 && more().length > 0, `Weitere Rezepte in Abschnitten (${d.querySelectorAll("#voteMore .asec").length})`);
   check(!more().some(c => inVote.has(c.dataset.id)), "Weitere Rezepte: was schon in der Wahl steht, fehlt");
   const n0 = inVote.size, pick = more()[0], pid = pick.dataset.id;

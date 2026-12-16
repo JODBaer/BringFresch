@@ -1540,9 +1540,12 @@ await step(B, "«Neu mischeln»: Gerichte ohne Stimme werden ersetzt, gewählte 
   cand = now;
 });
 
-await step(B, "Weitere Rezepte unter der Wahl (wie Reiter Rezepte, 2 Spalten): Karte umdrehen, «Wählen» → 15 Gerichte", async () => {
-  expect(await B.page.$$eval("#voteMore .asec", l => l.length > 1), "keine Abschnitte unter der Wahl");
-  expect(await B.page.$eval("#voteMore .agrid", g => getComputedStyle(g).gridTemplateColumns.split(" ").length === 2), "nicht 2 Spalten");
+await step(B, "Weitere Rezepte ganz unten aufklappen (wie Reiter Rezepte, 3 pro Zeile): Karte umdrehen, «Wählen» → 15 Gerichte", async () => {
+  expect(await B.page.$eval("#voteMoreBox", b => b.hidden), "Weitere Rezepte nicht zugeklappt");
+  await B.page.$eval("#voteMoreBtn", b => b.scrollIntoView({ block: "center" }));
+  await tap(B, "#voteMoreBtn");
+  await until(B, () => document.querySelectorAll("#voteMore .asec").length > 1, "keine Abschnitte unter der Wahl");
+  expect(await B.page.$eval("#voteMore .agrid", g => getComputedStyle(g).gridTemplateColumns.split(" ").length === 3), "nicht 3 pro Zeile");
   const k = await B.page.evaluate(c => [...document.querySelectorAll("#voteMore .acard")].findIndex(r => !c.includes(r.querySelector(".vbt").textContent)), cand);
   expect(k >= 0, "keine weiteren Rezepte");
   const title = await B.page.evaluate(k => { const c = document.querySelectorAll("#voteMore .acard")[k]; c.setAttribute("data-e2e", "pick"); c.scrollIntoView({ block: "center" }); return c.querySelector(".vbt").textContent; }, k);

@@ -228,13 +228,12 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* 2 Spalten (Joshua 16.12.) */
 .vsec { border-top: 0; }
 .vsec-h { cursor: default; margin: 0; }
-#voteMore .agrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-#voteMore .acard { aspect-ratio: 4 / 3; }
-#voteMore .acard .vbt { font-size: 13px; }
-#voteMore .acard .vbm { font-size: 11px; }
-#voteMore .acard .vback { justify-content: center; gap: 8px; padding: 10px; }
-#voteMore .acard .ab-t { font-size: 13px; -webkit-line-clamp: 2; }
-#voteMore .vpick { padding: 9px 6px; font-size: 13.5px; }
+#voteMore .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* wie der Reiter Rezepte */
+#voteMore .vpick { padding: 7px 4px; font-size: 12px; margin-top: auto; }
+.vote-all { margin-top: 8px; }
+.vote-all .asec-h[aria-expanded="true"] i { transform: rotate(90deg); }
+#voteMoreBox { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
+#voteMoreBox[hidden] { display: none; }
 @media (min-width: 560px) { .vote-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } }
 @media (max-width: 559.98px) { /* 2 Spalten: Karten 3:4, Schrift wie im Reiter Rezepte etwas grösser */
   .vote-grid .vcard { min-height: 0; aspect-ratio: 3 / 4; }
