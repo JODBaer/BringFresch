@@ -312,12 +312,22 @@ check(!d.getElementById("voteDialog").open, "Wochenwahl schliesst nach Übernahm
   check(s.getElementById("voteDialog").open, "Karte «Wählen» öffnet die Wochenwahl");
   s.querySelector("#voteGrid .vcard [data-like]").click();
   s.getElementById("voteDialog").close();
-  sd.window.BF_APP.refresh();
-  check(T() === "Du hast gewählt · Übernehmen", `nach meiner Wahl: ${T()}`);
+  s.getElementById("voteDialog").dispatchEvent(new sd.window.Event("close")); // wie der Browser (der Ersatz oben schickt keins)
+  check(T() === "Du hast gewählt · Übernehmen", `nach meiner Wahl, ohne Neuladen (Issue #53): ${T()}`);
   check(s.getElementById("openVoteBtn").hidden, "Wochenwahl-Knopf unten links weg, wenn ich gewählt habe (und oben)");
   s.getElementById("nextGo").click();
   check(sd.window.localStorage.getItem("bringfrisch_wahl_2026-W46") === "true", "«Übernehmen» legt die Top 7 auf die Tage");
   check(/^Bring! füllen · Füllen$/.test(T()) && /Sachen? für diese Woche/.test(s.getElementById("nextS").textContent), `danach: ${T()} (${s.getElementById("nextS").textContent})`);
+}
+{ // Issue #53: ohne «Ich bin» wählt die Wochenwahl als erste Person – die Karte geht trotzdem weiter
+  const sd = boot({});
+  const s = sd.window.document;
+  const T = () => `${s.getElementById("nextT").textContent} · ${s.getElementById("nextGo").textContent}`;
+  s.getElementById("nextGo").click();
+  s.querySelector("#voteGrid .vcard [data-like]").click();
+  s.getElementById("voteDialog").close();
+  s.getElementById("voteDialog").dispatchEvent(new sd.window.Event("close"));
+  check(T() === "Du hast gewählt · Übernehmen", `ohne «Ich bin»: nach der Wahl ${T()}`);
 }
 
 // 8. Plan-Link round trip
@@ -473,6 +483,23 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   zw.visualViewport = { scale: 1, addEventListener() {} };
   swipe();
   check(!A.zoomed() && A.state.shopFilter === "onBring", "ohne Zoom: Wischen wechselt den Reiter wie bisher");
+}
+{ // App-Prüfung 6 + 8: Aufklappen mit Knopf statt <details>; Suche ohne Treffer mit «Filter aus»
+  const fw = boot({}).window, fd = fw.document;
+  check(!fd.querySelector("details"), "keine <details> mehr in der Seite (ging auf dem iPhone nicht auf)");
+  const kb = fd.getElementById("pushKbBtn");
+  kb.click();
+  check(kb.getAttribute("aria-expanded") === "true" && !kb.nextElementSibling.hidden, "«Beim Ankommen erinnern» klappt mit dem Knopf auf");
+  kb.click();
+  check(kb.nextElementSibling.hidden, "… und wieder zu");
+  fd.querySelector('.bnav [data-tab="season"]').click();
+  fd.querySelector('#recipeFilters [data-filter]').click();
+  const q = fd.getElementById("allSearch");
+  q.value = "xyzgibtsnicht"; q.dispatchEvent(new fw.Event("input", { bubbles: true }));
+  const reset = fd.querySelector("#allList .empty [data-reset]");
+  check(/Keine Rezepte gefunden/.test(fd.getElementById("allList").textContent) && !!reset, "keine Treffer mit Filter: «Filter aus» direkt darunter");
+  reset.click();
+  check(!fd.querySelector('#recipeFilters [aria-pressed="true"]') && !fd.querySelector("#allList .empty [data-reset]"), "«Filter aus» schaltet die Filter aus");
 }
 check(errors.length === 0, `keine JS-Fehler insgesamt ${errors.join(" | ")}`);
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");

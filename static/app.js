@@ -403,7 +403,20 @@
     return `${n.goals.includes("kcal") ? `<b>${k}</b>` : k} · ${n.goals.includes("protein") ? `<b>${p}</b>` : p}${tags}`;
   }
 
-  Object.assign(app, { zoomed, meMember, nutritionOf, nutritionHTML, emptyDay, DATA, CORE, isoWeek, weekKey, plusWeek, portionsFor, formatAmount, formatCookAmount, cleanIngredient, hasWord,
+  // Aufklappen ohne <details> (ging auf dem iPhone nicht auf: Issue #36, App-Prüfung 6): Knopf class="fold", der Inhalt steht
+  // gleich dahinter (hidden). data-fold="<name>" merkt sich offen/zu, damit es nach dem Neuzeichnen offen bleibt (foldOpen).
+  const folds = new Set();
+  const foldOpen = key => folds.has(key);
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("button.fold");
+    if (!b) return;
+    const on = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", String(on));
+    if (b.nextElementSibling) b.nextElementSibling.hidden = !on;
+    if (b.dataset.fold) { if (on) folds.add(b.dataset.fold); else folds.delete(b.dataset.fold); }
+  });
+
+  Object.assign(app, { zoomed, foldOpen, meMember, nutritionOf, nutritionHTML, emptyDay, DATA, CORE, isoWeek, weekKey, plusWeek, portionsFor, formatAmount, formatCookAmount, cleanIngredient, hasWord,
     bringItemId, bringPayload, importer, DAYS, MONTHS, DEFAULT_SERVINGS, DEFAULT_MEMBERS, APP_VERSION, DONATE_URL,
     REPO_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, STORE, load, save, remove, baseKey, SYNC_KEY, PLAN_UPDATED_KEY,
     VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY, PLAN_WEEK_KEY, DINNER_KEY, NEXT_KEY, SITES_KEY, VOTE_KEY, ME_KEY,

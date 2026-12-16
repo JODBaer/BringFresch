@@ -101,6 +101,14 @@
       </div>`;
   }
 
+  // Keine Treffer: nicht in der Sackgasse lassen (App-Prüfung 8). «Im Web suchen» steht schon unter dem Suchfeld (.websearch);
+  // sind Filter an, gleich hier «Filter aus».
+  function emptyHTML(q) {
+    const filtered = Object.values(filter).some(Boolean);
+    return `<div class="empty">Keine Rezepte gefunden.${q ? " Oben bei «Im Web suchen» weitersuchen." : ""}`
+      + (filtered ? `<div class="empty-ways"><button type="button" class="btn" data-reset="1">✕ Filter aus</button></div>` : "") + `</div>`;
+  }
+
   function render() {
     $("allSubtitle").textContent = weekText();
     const weeks = $("allWeeks");
@@ -121,7 +129,7 @@
     const groups = CORE.recipeGroups(list, mode, month, vegName);
     $("allCount").textContent = `${list.length} Rezepte`;
     $("allList").innerHTML = groups.length === 0
-      ? `<div class="empty">Keine Rezepte gefunden.</div>`
+      ? emptyHTML(q)
       : sections(groups, { month, q, closed, more, card: r => card(r, month) })
       // Andere WGs (Issue #28): ohne geteilte Rezepte sagen, warum der Abschnitt fehlt
       + (mode === "herkunft" && !q && !Object.values(filter).some(Boolean) && app.connected && app.connected() && !groups.some(g => g.key === "geteilt")
@@ -160,6 +168,7 @@
   });
   $("allList").addEventListener("click", e => {
     if (e.target.closest("a")) return; // Link zum Rezept: öffnen, nicht umdrehen
+    if (e.target.closest("[data-reset]")) { Object.keys(filter).forEach(k => delete filter[k]); open = null; return render(); }
     const sec = e.target.closest("[data-sec]");
     if (sec) { const k = sec.dataset.sec; closed.has(k) ? closed.delete(k) : closed.add(k); return render(); }
     const mo = e.target.closest("[data-more]");

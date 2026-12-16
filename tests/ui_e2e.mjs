@@ -703,8 +703,8 @@ await step(A, "Einkauf: Chip «Markt» (nicht im Vorrat) → Hofläden & Märkte
   expect(await A.page.$$eval("#hofGroups .hofit small:nth-of-type(2)", s => s.every(x => { const m = x.textContent.match(/([\d,]+) (k?m)$/); return m && (m[2] === "m" || parseFloat(m[1].replace(",", ".")) <= 15); })), "Orte ausserhalb 15 km sichtbar");
   await tap(A, '#hofKm [data-km="60"]');
   // Google «Meine Karten»: ohne Link Anleitung + Export; mit Link in den WG-Einstellungen «Alle in Google Maps»
-  expect(await A.page.$eval("#hofAll", e => !!e.querySelector("details") && !!e.querySelector("#hofKml") && !e.querySelector("a.btn")), "ohne Link: Anleitung und Export-Knopf, kein «Alle in Google Maps»");
-  await tap(A, "#hofAll summary");
+  expect(await A.page.$eval("#hofAll", e => !!e.querySelector(".hof-how") && !!e.querySelector("#hofKml") && !e.querySelector("a.btn")), "ohne Link: Anleitung und Export-Knopf, kein «Alle in Google Maps»");
+  await tap(A, "#hofAll .hof-how"); // Knopf statt <details> (App-Prüfung 6)
   expect(await A.page.$$eval("#hofAll [data-kml]", b => b.length >= 4 && b.length < 10), "Export: je Art eine Zeile (4–9 Ebenen)");
   await A.page.evaluate(() => { window.__kml = []; navigator.canShare = () => false; const o = URL.createObjectURL; URL.createObjectURL = f => { f.text().then(t => { window.__kml.push([f.name, t]); }); return o.call(URL, f); }; });
   await tap(A, '#hofAll [data-kml="markt"]');
@@ -794,8 +794,8 @@ await step(A, "Einkauf «Vorrat»: Zeile antippen = Blatt, dort «Leer» (nichts
   await tap(A, '#tab-shop .seg [data-filter="staples"]');
   await until(A, () => document.getElementById("cookSw"), "Vorrat-Liste fehlt");
   fab0 = +(await text(A, "#shopFabN"));
-  await tap(A, "#vAll summary");
-  await until(A, () => document.getElementById("vAll").open, "«Alles da» geht nicht auf");
+  await tap(A, "#vAll .fold"); // Knopf statt <details> (App-Prüfung 6: ging auf dem iPhone nicht auf)
+  await until(A, () => document.querySelector("#vAll .fold").getAttribute("aria-expanded") === "true" && !document.querySelector("#vAll .fold + div").hidden, "«Alles da» geht nicht auf");
   leerIdx = await A.page.$eval("#vAll [data-vleer]", b => b.dataset.vleer);
   leerName = await A.page.$eval(`#vAll [data-vleer="${leerIdx}"] .l`, e => e.textContent.trim());
   await setLevel(A, `#vAll [data-vleer="${leerIdx}"]`, "leer");
@@ -815,7 +815,7 @@ await step(A, "Einkauf «Vorrat»: Zeile antippen = Blatt, dort «Leer» (nichts
 await step(A, "Vorrat: Name antippen = für Bring! vormerken (Knopf zählt mit), Name lange drücken = Blatt, Zeile = Blatt", async () => {
   await tap(A, '#tab-shop .seg [data-filter="staples"]');
   await until(A, () => document.getElementById("vAll"), "Vorrat-Liste fehlt");
-  if (!(await A.page.$eval("#vAll", d => d.open))) await tap(A, "#vAll summary");
+  if (!(await A.page.$eval("#vAll .fold", b => b.getAttribute("aria-expanded") === "true"))) await tap(A, "#vAll .fold");
   const i = await A.page.evaluate(() => { const r = [...document.querySelectorAll("#vAll [data-vleer]")].find(b => !b.querySelector(".vcart")); r.scrollIntoView({ block: "center" }); return r.dataset.vleer; });
   const n0 = +(await text(A, "#shopFabN"));
   await clearToasts(A);
@@ -1619,7 +1619,7 @@ await step(B, "Benachrichtigungen: Einschalten (pro Handy), Markt/Hof suchen (Or
   await B.page.type("#pushOwnName", "Hof Meier");
   await choose(B, "#pushDay", "2");
   await until(B, () => /Dienstag 19:00: «Morgen Hof Meier»/.test(document.getElementById("pushPreview").textContent), "eigener Ort (Mittwoch, Vorabend = Dienstag 19:00)");
-  await B.page.$eval("#pushKb", d => { d.open = true; });
+  await tap(B, "#pushKbBtn"); // Knopf statt <details> (App-Prüfung 6)
   await tap(B, "#pushRemindBtn");
   await until(B, () => /\/erinnerung\/[\w-]{16,}$/.test(document.getElementById("pushRemindUrl").textContent), "Kurzbefehl-Adresse fehlt");
   await shot(B, "04-benachrichtigungen");
@@ -1769,7 +1769,7 @@ await step(B, "Einkauf verbunden: Zeile «Auf Bring!» antippen = weg, in «Kauf
 await step(B, "Grundvorrat verbunden: «leer» merkt nur, «Prüfen» → Gegenüberstellung → auf Bring! mit Vermerk «Vorrat», Rückgängig; in Bring! gekauft = eine Packung dazu (Herunterziehen)", async () => {
   await tap(B, '#tab-shop .seg [data-filter="staples"]');
   await until(B, () => document.getElementById("vAll"), "Vorrat-Liste fehlt");
-  if (!(await B.page.$eval("#vAll", d => d.open))) await tap(B, "#vAll summary");
+  if (!(await B.page.$eval("#vAll .fold", b => b.getAttribute("aria-expanded") === "true"))) await tap(B, "#vAll .fold");
   // ein Artikel, der noch nicht auf Bring! steht und im Bild ist
   const idx = await B.page.evaluate(() => {
     const free = [...document.querySelectorAll("#vAll [data-vleer]")].filter(b => !b.querySelector(".vcart"));

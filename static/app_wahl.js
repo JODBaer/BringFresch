@@ -345,7 +345,8 @@
     // Stimmen der anderen live nachladen – alle 30 s und nur, wenn die App sichtbar ist (schont das Gratis-Kontingent des WG-Servers)
     if (app.connected()) votePoll = setInterval(() => { if (document.visibilityState !== "hidden") pullVote(); }, 30000);
   }
-  $("voteDialog").addEventListener("close", () => clearInterval(votePoll));
+  // Wochenwahl zu: Karte «Nächster Schritt» und Knopf unten links sofort nachführen (Issue #53: blieb auf «Starten» stehen)
+  $("voteDialog").addEventListener("close", () => { clearInterval(votePoll); markWahl(); });
 
   // Wochenwahl (Knopf unten links, Karte «Nächster Schritt»): ab Donnerstag geht es zur nächsten Woche, solange dort noch nichts gewählt ist
   function openVoteFor() {
