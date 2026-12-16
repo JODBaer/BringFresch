@@ -402,10 +402,13 @@ html.dark.glass {
 body { font-family: var(--font); background: var(--bg); color: var(--fg); }
 html.glass body { background: var(--mesh) fixed, var(--bg); }
 main {
-  position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-x pan-y pinch-zoom; /* gezoomt auch seitlich schieben (App-Prüfung 10.12.) */
+  position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y pinch-zoom;
   padding: calc(var(--top-pad) + var(--sat)) max(10px, env(safe-area-inset-right, 0px)) calc(var(--bottom-pad) + var(--sab) + 8px) max(10px, env(safe-area-inset-left, 0px));
   scrollbar-width: none;
 }
+/* Gezoomt (html.zoomed, gesetzt in app.js) auch seitlich schieben; sonst nur senkrecht, damit seitliches Wischen
+   (Woche, Reiter) beim Browser keine Zurück-Geste auslöst (App-Prüfung 10.12.) */
+html.zoomed main { touch-action: pan-x pan-y pinch-zoom; }
 main::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .tab { gap: 10px; }
 .icon { width: 24px; height: 24px; fill: currentColor; flex: 0 0 auto; }

@@ -369,6 +369,7 @@
   // Mit zwei Fingern hineingezoomt? Dann ist Schieben = Ansicht verschieben, keine Geste (Reiter, Woche, Herunterziehen, Blatt zu).
   // App-Prüfung 10.12.: sonst wechselte gezoomtes Schieben den Reiter oder die Woche («ins Nirgendwo»).
   const zoomed = () => { const vv = window.visualViewport; return !!vv && vv.scale > 1.05; };
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", () => document.documentElement.classList.toggle("zoomed", zoomed()));
   const isOpenWeek = plan => !Array.isArray(plan) || plan.every(d => d && d.empty);
   function nextPlan() {
     if (state.nextDoc && state.nextDoc.week === nextWeekKey() && Array.isArray(state.nextDoc.plan) && state.nextDoc.plan.length === 7) return normalizeWeek(state.nextDoc.plan);
