@@ -14,6 +14,12 @@ Alle Chats sind abgeschlossen. Ein neuer Chat startet von hier aus, ohne einen a
 - Schritt 0 «Einfach & saisonal» abgeschlossen (plan.md): Karten zeigen die Zahl der Zutaten.
 - Gäste: eigener Kreis «G»/«G2» im Plan, an allen 7 Tagen eintragbar, zählen immer mit (Portionen + Einkauf), jede Woche beginnt ohne Gäste (Issue #42).
 
+## In Arbeit (16.12.)
+
+- **PR 62** (Zweig `claude/project-thread-34ss3b`, Entwurf, CI grün, noch nicht mergen – Joshua schaut das Design an): Plan oben ohne Karte «Nächster Schritt» und ohne Bring!-Chip; Wochenwahl-Knopf = kleiner Kalender «KW» unten links (nur Plan, roter Punkt = fällig); Wochenwahl mit den 14 Saison-Gerichten in 2 Spalten, darunter Ranking + Übernehmen, dann direkt «Rezepte» wie der Reiter (3 pro Zeile, Kopf «↑ Wochenwahl» bleibt oben, «Wählen» = kommt in die Wahl). Vorschau zum Durchklicken: `docs/design/wochenwahl-rezepte-vorschau.html` (echte App in einer Datei).
+- Offen: Platz des WG-Rankings (nach den 14 / ganz unten / schwebender Knopf) – Joshua entscheidet.
+- Ganzer UI-Test hat 4 Fehler (Donnerstag/Montag-Ablauf C, C2, D), dieselben auch auf `main` – eigenes Thema.
+
 ## Als Nächstes
 
 - **plan.md, Abschnitt «UX: einfach von Anfang an», Schritt 2** – «Nächster Schritt»-Karte oben im Plan. Zuerst HTML-Entwurf, Joshua entscheidet.

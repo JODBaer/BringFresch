@@ -224,6 +224,8 @@
     $("voteSubtitle").textContent = `KW ${+state.vote.week.split("W")[1]}${state.viewNext ? " (nächste Woche)" : ""} · ${GRID_SIZE} Saison-Gerichte, die Top ${PLAN_SIZE} kommen in den Plan`;
     $("voteMe").innerHTML = state.members.map(m => `<option value="${esc(m.id)}"${m.id === myId() ? " selected" : ""}>${esc(m.name)}</option>`).join("");
     $("voteMine").textContent = `${mine.likes.length} gewählt`;
+    $("voteGridTitle").textContent = `Diese Woche · KW ${+state.vote.week.split("W")[1]}`;
+    $("voteGridCount").textContent = state.vote.candidates.length;
 
     $("voteGrid").innerHTML = state.vote.candidates.map(id => {
       const r = recipeById(id);
@@ -264,6 +266,7 @@
     }).join("");
 
     loadVoteImages();
+    renderMore();
     const voted = state.members.filter(m => ((state.vote.votes[m.id] || {}).likes || []).length > 0);
     $("voteWho").textContent = `${voted.length} von ${state.members.length} haben gewählt`;
     if (app.renderNudge) app.renderNudge(); // «👋 … anstupsen» (app_push.js)
@@ -293,6 +296,95 @@
       </div>`;
     }).join("");
   }
+
+  // ---------------------------------------------------------------------------
+  // Weitere Rezepte unter der Wahl (Joshua 16.12.: «gleich wie die Rezepte aufgebaut, nur zwei Spalten»): Suche, Ordnen,
+  // Filter und Abschnitte wie im Reiter Rezepte (Bausteine app.recipeCards aus app_alle.js), ohne die Gerichte der Wahl.
+  // Karte antippen = umdrehen, «Wählen» = kommt in die Wochenwahl und ist gleich meine Stimme.
+  // ---------------------------------------------------------------------------
+  let moreQuery = "", moreOpen = null;
+  const moreFilter = {}, moreClosed = new Set(), moreMore = new Set();
+  function moreCard(r, month) {
+    const id = String(r.id);
+    const href = recipeHref(r);
+    const meta = `${r.is_leftovers ? "♻️" : r.quick ? "⚡" : DIET_LABEL[r.diet] || "Vegi"} · ${CORE.timeText(r)}`;
+    return `
+      <div class="vcard acard${moreOpen === id ? " open" : ""}${app.inSeason(r, month) ? "" : " off"}" data-id="${esc(id)}">
+        <div class="vflip">
+          <div class="vfront" role="button" tabindex="0" aria-label="${esc(r.title)} ansehen">
+            ${imgSpan(r)}<span class="vshade" aria-hidden="true"></span>
+            <span class="vband"><span class="vbt">${esc(r.title)}</span><span class="vbm">${esc(meta)}</span></span>
+          </div>
+          <div class="vback" role="group" aria-label="${esc(r.title)}">
+            <span class="ab-t">${esc(r.title)}</span>
+            <button type="button" class="vpick" data-addvote="${esc(id)}">Wählen</button>
+            ${href ? `<a class="ab-go" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(recipeLinkLabel(r))}">🌐 Rezept</a>` : ""}
+          </div>
+        </div>
+      </div>`;
+  }
+  function renderMore() {
+    const rc = app.recipeCards;
+    if (!rc) return;
+    $("voteBackN").textContent = `· ${myVote().likes.length} gewählt`;
+    const mode = rc.sortMode();
+    $("voteSort").innerHTML = rc.sortOptions(mode);
+    $("voteSortLabel").textContent = rc.sortLabel(mode);
+    const q = moreQuery.trim();
+    const inVote = new Set(state.vote.candidates.map(String));
+    const found = allRecipes().filter(r => !inVote.has(String(r.id)) && CORE.recipeMatches(r, q));
+    const diet = (app.meMember() || {}).diet;
+    const list = found.filter(r => CORE.recipeFilter(r, moreFilter, diet, rc.vegName));
+    $("voteFilters").innerHTML = rc.filterChips(found, moreFilter, diet, "voteVeg");
+    const month = currentMonth();
+    const groups = CORE.recipeGroups(list, mode, month, rc.vegName);
+    $("voteMore").innerHTML = groups.length
+      ? rc.sections(groups, { month, q, closed: moreClosed, more: moreMore, card: r => moreCard(r, month) })
+      : `<div class="empty">Keine Rezepte gefunden.</div>`;
+    watchImages($("voteMore"), $("voteDialog").querySelector(".sheet-body"));
+  }
+  // «↑ Wochenwahl»: zurück nach oben zur Wahl (Joshua 16.12.: hochscrollen = Wochenwahl)
+  $("voteBackBtn").onclick = () => { const b = $("voteDialog").querySelector(".sheet-body"); if (b.scrollTo) b.scrollTo({ top: 0, behavior: "smooth" }); };
+  $("voteSearch").oninput = () => { moreQuery = $("voteSearch").value; moreOpen = null; renderMore(); };
+  $("voteSort").onchange = () => { save(STORE.KEYS.RECIPE_SORT_KEY, $("voteSort").value); moreOpen = null; moreClosed.clear(); moreMore.clear(); renderMore(); };
+  $("voteFilters").addEventListener("click", e => {
+    if (e.target.closest("[data-reset]")) { Object.keys(moreFilter).forEach(k => delete moreFilter[k]); return renderMore(); }
+    const b = e.target.closest("[data-filter]");
+    if (!b) return;
+    moreFilter[b.dataset.filter] = !moreFilter[b.dataset.filter];
+    moreOpen = null; renderMore();
+  });
+  $("voteFilters").addEventListener("change", e => { if (e.target.id === "voteVeg") { moreFilter.veg = e.target.value; moreOpen = null; renderMore(); } });
+  $("voteMore").addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("vfront")) { e.preventDefault(); e.target.click(); }
+  });
+  $("voteMore").addEventListener("click", e => {
+    if (e.target.closest("a")) return;
+    const sec = e.target.closest("[data-sec]");
+    if (sec) { const k = sec.dataset.sec; moreClosed.has(k) ? moreClosed.delete(k) : moreClosed.add(k); return renderMore(); }
+    const mo = e.target.closest("[data-more]");
+    if (mo) { moreMore.add(mo.dataset.more); return renderMore(); }
+    const add = e.target.closest("[data-addvote]");
+    if (add) {
+      const id = add.dataset.addvote;
+      const r = recipeById(id);
+      if (!r) return;
+      if (!state.vote.candidates.includes(id)) state.vote.candidates.push(id);
+      const mine = myVote();
+      if (!mine.likes.includes(id)) mine.likes.push(id);
+      saveVote();
+      pushCandidates();
+      pushMyVote();
+      moreOpen = null;
+      renderVote();
+      toast(`${r.title} ist in der Wochenwahl – gewählt`);
+      return;
+    }
+    const c = e.target.closest(".acard");
+    if (!c) return;
+    moreOpen = moreOpen === c.dataset.id ? null : c.dataset.id;
+    $("voteMore").querySelectorAll(".acard").forEach(x => x.classList.toggle("open", x.dataset.id === moreOpen));
+  });
 
   // Tage im WG-Ranking (Entwurf A, docs/design/wahl-tage-entwurf.html): Vorschlag wie beim Übernehmen, von Hand umstellbar.
   // Gilt nur auf diesem Handy, bis übernommen wird; wer übernimmt, legt die Tage fest.
@@ -332,6 +424,7 @@
   }
   function openVote() {
     voteOpen = null;
+    moreOpen = null;
     picked = {};
     dayOpen = null;
     state.vote = loadVote();
@@ -446,12 +539,6 @@
     pushCandidates();
     renderVote();
     toast(swapped ? `${swapped} Gerichte neu gemischelt` : "Alle Gerichte haben schon Stimmen");
-  };
-
-  // «+ Gericht»: dieselben Karten wie im Menü-Blatt und im Reiter Rezepte (Issue #53), Karte antippen = in die Wahl
-  $("voteAddBtn").onclick = () => {
-    $("voteDialog").close();
-    app.openMenuSheet(0, null, "vote");
   };
 
   // Neues Rezept direkt in die Wochenwahl (Joshua 18.11.): Formular, nach dem Speichern steht es unter den Gerichten

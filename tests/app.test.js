@@ -48,7 +48,7 @@ check(members.map(m => m.name).join(",") === "Joshua,Lukas,Leonie,Jo", "Platzhal
 const count = () => parseInt(d.getElementById("ctaCount").textContent.replace(/\D/g, ""), 10);
 const before = count();
 check(before > 0, `Einkaufskorb hat Artikel (${before})`);
-check(/\d+ Artikel/.test(d.getElementById("syncBtn").textContent), "Bring!-Chip oben zeigt die Anzahl");
+check(d.getElementById("syncBtn").hidden, "kein Bring!-Chip mehr oben (Joshua 16.12.)");
 check(!d.getElementById("basketLine"), "keine eigene Einkaufskorb-Karte mehr");
 
 // 1b. Redesign: Tag = Menü auf/zu, nur eine Zeile offen, Zahl = Personen + Reste, antippen = +1
@@ -280,19 +280,28 @@ check(titleOf(cards()[0]) === t0 && titleOf(cards()[1]) === t1, "Mischeln behäl
 for (let k = 0; k < 8; k++) d.getElementById("voteShuffleBtn").click(); // oft mischeln: nie zweimal dasselbe Gericht
 const shuffled = cards().map(titleOf);
 check(new Set(shuffled).size === shuffled.length, `Mischeln: kein Gericht doppelt (${shuffled.length - new Set(shuffled).size} doppelt)`);
-d.getElementById("voteAddBtn").click();
-check(d.getElementById("msheet").classList.contains("show") && !d.getElementById("voteDialog").open && /Wochenwahl/.test(d.getElementById("msheetTitle").textContent)
-  && d.querySelectorAll("#mlist .acard").length > 0 && d.getElementById("mswap").hidden, "+ Gericht öffnet dieselben Karten wie das Menü-Blatt (Issue #53)");
-{
+check(!d.getElementById("voteAddBtn"), "kein «+ Gericht» mehr: weitere Rezepte stehen unter der Wahl (Joshua 16.12.)");
+{ // Weitere Rezepte wie im Reiter Rezepte: Abschnitte, ohne die Gerichte der Wahl, «Wählen» = in die Wahl + meine Stimme
   const inVote = new Set(w.BF_APP.state.vote.candidates.map(String));
-  check(![...d.querySelectorAll("#mlist .acard")].some(c => inVote.has(c.dataset.id)), "+ Gericht: was schon in der Wahl steht, fehlt");
-  const n0 = inVote.size, pick = d.querySelector("#mlist .acard"), pid = pick.dataset.id;
+  const more = () => [...d.querySelectorAll("#voteMore .acard")];
+  check(/Rezepte/.test(d.querySelector("#voteRzHead h2").textContent) && !!d.getElementById("voteBackBtn"), "darunter «Rezepte» mit «↑ Wochenwahl»");
+  check(d.querySelectorAll("#voteMore .asec").length > 1 && more().length > 0, `Weitere Rezepte in Abschnitten (${d.querySelectorAll("#voteMore .asec").length})`);
+  check(!more().some(c => inVote.has(c.dataset.id)), "Weitere Rezepte: was schon in der Wahl steht, fehlt");
+  const n0 = inVote.size, pick = more()[0], pid = pick.dataset.id;
   pick.click();
-  check(d.getElementById("voteDialog").open && !d.getElementById("msheet").classList.contains("show") && w.BF_APP.state.vote.candidates.length === n0 + 1
-    && w.BF_APP.state.vote.candidates.map(String).includes(pid), "Karte antippen = in der Wochenwahl, zurück in der Wahl");
-  d.getElementById("voteAddBtn").click();
-  d.getElementById("msheetClose").click();
-  check(d.getElementById("voteDialog").open && !d.getElementById("msheet").classList.contains("show"), "+ Gericht ohne Auswahl schliessen = zurück in der Wahl");
+  check(pick.classList.contains("open"), "Karte antippen = umdrehen");
+  pick.querySelector("[data-addvote]").click();
+  const v = w.BF_APP.state.vote;
+  check(v.candidates.length === n0 + 1 && v.candidates.map(String).includes(pid) && (v.votes.jo.likes || []).includes(pid), "«Wählen» = in der Wochenwahl und gleich meine Stimme");
+  check(!more().some(c => c.dataset.id === pid) && cards().some(c => c.dataset.id === pid), "neues Gericht steht oben bei der Wahl");
+  d.getElementById("voteSearch").value = "zzzz-nichts";
+  d.getElementById("voteSearch").dispatchEvent(new w.Event("input"));
+  check(more().length === 0 && /Keine Rezepte/.test(d.getElementById("voteMore").textContent), "Suche ohne Treffer");
+  d.getElementById("voteSearch").value = "";
+  d.getElementById("voteSearch").dispatchEvent(new w.Event("input"));
+  // Stimme wieder weg, damit das Ranking unten gleich bleibt
+  v.candidates = v.candidates.filter(x => String(x) !== pid); v.votes.jo.likes = v.votes.jo.likes.filter(x => x !== pid);
+  w.BF_APP.saveVote(); w.BF_APP.renderVote();
 }
 d.getElementById("voteApplyBtn").click();
 const pl = plan0();
@@ -302,32 +311,18 @@ check(isDish(pl[4], t1), `Wunschtag Fr wird respektiert (${pl[4].title})`);
 check(pl.some(x => isDish(x, t0)), "Top-Gericht ist im Plan");
 check(!d.getElementById("voteDialog").open, "Wochenwahl schliesst nach Übernahme");
 
-// «Nächster Schritt»-Karte (Schritt 2): ohne WG-Server Wählen → Übernehmen → Bring! füllen
+// Plan oben ohne Karte «Nächster Schritt» (Joshua 16.12.), Wochenwahl = kleiner Kalender unten links, immer da
 {
   const sd = boot({ bringfrisch_me: "joshua" });
   const s = sd.window.document;
-  const T = () => `${s.getElementById("nextT").textContent} · ${s.getElementById("nextGo").textContent}`;
-  check(!s.getElementById("nextCard").hidden && T() === "Wochenwahl für KW 46 · Starten" && !s.getElementById("nextFirst").hidden, `Karte am Dienstag, erste Woche mit Satz darunter: ${T()}`);
-  s.getElementById("nextGo").click();
-  check(s.getElementById("voteDialog").open, "Karte «Wählen» öffnet die Wochenwahl");
+  const fab = s.getElementById("openVoteBtn");
+  check(!s.getElementById("nextCard") && !fab.hidden && s.getElementById("openVoteKw").textContent === "46" && fab.classList.contains("due"),
+    `Kalender-Knopf zeigt KW ${s.getElementById("openVoteKw").textContent}, Punkt = Wahl fällig`);
+  fab.click();
   s.querySelector("#voteGrid .vcard [data-like]").click();
   s.getElementById("voteDialog").close();
-  s.getElementById("voteDialog").dispatchEvent(new sd.window.Event("close")); // wie der Browser (der Ersatz oben schickt keins)
-  check(T() === "Du hast gewählt · Übernehmen", `nach meiner Wahl, ohne Neuladen (Issue #53): ${T()}`);
-  check(s.getElementById("openVoteBtn").hidden, "Wochenwahl-Knopf unten links weg, wenn ich gewählt habe (und oben)");
-  s.getElementById("nextGo").click();
-  check(sd.window.localStorage.getItem("bringfrisch_wahl_2026-W46") === "true", "«Übernehmen» legt die Top 7 auf die Tage");
-  check(/^Bring! füllen · Füllen$/.test(T()) && /Sachen? für diese Woche/.test(s.getElementById("nextS").textContent), `danach: ${T()} (${s.getElementById("nextS").textContent})`);
-}
-{ // Issue #53: ohne «Ich bin» wählt die Wochenwahl als erste Person – die Karte geht trotzdem weiter
-  const sd = boot({});
-  const s = sd.window.document;
-  const T = () => `${s.getElementById("nextT").textContent} · ${s.getElementById("nextGo").textContent}`;
-  s.getElementById("nextGo").click();
-  s.querySelector("#voteGrid .vcard [data-like]").click();
-  s.getElementById("voteDialog").close();
-  s.getElementById("voteDialog").dispatchEvent(new sd.window.Event("close"));
-  check(T() === "Du hast gewählt · Übernehmen", `ohne «Ich bin»: nach der Wahl ${T()}`);
+  s.getElementById("voteDialog").dispatchEvent(new sd.window.Event("close")); // wie der Browser
+  check(!fab.hidden && !fab.classList.contains("due"), "nach meiner Wahl: Knopf bleibt, Punkt weg");
 }
 
 // 8. Plan-Link round trip
@@ -365,8 +360,8 @@ const wed = boot({}, "2026-11-11T12:00:00");
   check(!wc.hidden && /KW 47/.test(wc.textContent), `Mittwoch: Chip «KW 47 →» schon da (${wc.textContent})`);
   wc.click();
   check(wed.window.BF_APP.state.viewNext && /nächste Woche/.test(wd.getElementById("weekLabel").textContent), "Mittwoch: Chip zeigt die nächste Woche");
-  check(/KW 46/.test(wd.getElementById("nextT").textContent), `Mittwoch: Karte bleibt bei der Wochenwahl dieser Woche (${wd.getElementById("nextT").textContent})`);
-  wd.getElementById("nextGo").click();
+  check(wd.getElementById("openVoteKw").textContent === "46", `Mittwoch: Kalender bleibt bei der Wochenwahl dieser Woche (KW ${wd.getElementById("openVoteKw").textContent})`);
+  wd.getElementById("openVoteBtn").click();
   check(!wed.window.BF_APP.state.viewNext && wd.getElementById("voteDialog").open, "Mittwoch auf der nächsten Woche: Wochenwahl geht für diese Woche auf");
 }
 const thuDom = boot({ "bringfrisch_wahl_2026-W46": true }, "2026-11-12T12:00:00");
@@ -374,10 +369,9 @@ const td = thuDom.window.document;
 const chip = td.getElementById("weekChip");
 check(!chip.hidden && /KW 47/.test(chip.textContent), `Donnerstag: Chip «KW 47 →» (${chip.textContent})`);
 check(td.getElementById("openVoteBtn").classList.contains("due"), "roter Punkt: nächste Woche noch offen");
-// «Nächster Schritt»-Karte (Schritt 2): ab Donnerstag für die nächste Woche, Wochenwahl-Knopf schwebt unten links
-check(!td.getElementById("nextCard").hidden && td.getElementById("nextT").textContent === "Wochenwahl für KW 47" && td.getElementById("nextGo").textContent === "Wählen",
-  `Karte: Wochenwahl für KW 47 (${td.getElementById("nextT").textContent} · ${td.getElementById("nextGo").textContent})`);
-check(!td.getElementById("openVoteBtn").hidden, "Wochenwahl-Knopf unten links sichtbar, solange die Wahl fällig ist");
+// ab Donnerstag zeigt der Kalender unten links die nächste Woche
+check(td.getElementById("openVoteKw").textContent === "47", `Kalender: KW ${td.getElementById("openVoteKw").textContent}`);
+check(!td.getElementById("openVoteBtn").hidden, "Wochenwahl-Knopf unten links sichtbar");
 check(!td.querySelector(".appbar #openVoteBtn"), "kein Wochenwahl-Knopf mehr oben rechts");
 const curTitles = [...td.querySelectorAll("#days .prow .t")].map(e => e.textContent).join("|");
 const heightBefore = td.querySelectorAll("#days .prow").length;

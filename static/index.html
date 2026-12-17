@@ -35,7 +35,7 @@
   <header class="appbar g" id="appbar">
     <h1><span class="brand">Bring<em>Frisch</em></span><span class="sub" id="weekLabel"></span></h1>
     <div class="acts">
-      <button class="bringchip" id="syncBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42a.25.25 0 0 1-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span id="ctaCount"></span></button>
+      <button class="bringchip" id="syncBtn" type="button" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42a.25.25 0 0 1-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span id="ctaCount"></span></button>
     </div>
   </header>
   <div class="ptr g" id="ptr" aria-hidden="true"><i></i></div>
@@ -44,9 +44,6 @@
   <main id="scroller">
     <!-- 1. Plan -->
     <section class="tab" id="tab-plan">
-      <!-- «Nächster Schritt» (Schritt 2): eine Karte, wechselt mit dem Stand der Woche (app_schritt.js) -->
-      <div class="nextcard g" id="nextCard" role="status" hidden><span class="ic" id="nextIc" aria-hidden="true"></span><span class="tx"><b id="nextT"></b><small id="nextS"></small></span><button type="button" class="go" id="nextGo"></button><span class="bar" id="nextBar" hidden><i></i></span></div>
-      <p class="nextfirst" id="nextFirst" hidden>Danach: die Top 7 kommen auf die Tage, ein Knopf füllt Bring!.</p>
       <div class="sechead"><span id="secTitle">Wochenplan</span><small>Tag = Menü · Gericht = wechseln</small><button type="button" class="wkchip" id="weekChip" hidden></button></div>
       <div class="pad" id="days"></div>
       <p class="saison g" id="seasonHint"></p>
@@ -320,8 +317,8 @@
     </section>
   </main>
 
-  <!-- Wochenwahl: schwebend unten links, nur auf dem Plan und nur wenn nötig oder heruntergescrollt (Joshua 10.12.) -->
-  <button type="button" class="wahlfab" id="openVoteBtn" aria-label="Wochenwahl" hidden><span aria-hidden="true">🃏</span> Wochenwahl</button>
+  <!-- Wochenwahl: kleiner Kalender, schwebt unten links, nur auf dem Plan (Joshua 16.12.); Punkt = Wahl fällig -->
+  <button type="button" class="wahlfab" id="openVoteBtn" aria-label="Wochenwahl"><span class="cal-h" aria-hidden="true">KW</span><b class="cal-n" id="openVoteKw" aria-hidden="true"></b></button>
 
   <nav class="bnav g" aria-label="Hauptnavigation">
     <button type="button" data-tab="plan" aria-current="page"><svg class="icon ic-plan" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 15H5V9h14v10z"/><rect class="pg" x="5" y="9" width="14" height="10" rx="1" opacity="0"/><rect class="entry" x="7" y="11" width="5" height="5" rx="1.2"/></svg><span>Plan</span></button>
@@ -402,18 +399,32 @@
           <select id="voteMe"></select>
           <span class="muted" style="font-size:12.5px" id="voteMine"></span>
         </div>
-        <p class="hint" style="padding:0">Tippe an, was du diese Woche essen willst. Optional: Wunschtag wählen.</p>
-        <div class="vote-grid" id="voteGrid"></div>
-        <div class="row">
-          <button class="btn" type="button" id="voteShuffleBtn">🔀 Neu mischeln</button>
-          <button class="btn" type="button" id="voteAddBtn">+ Gericht</button>
-          <button class="btn" type="button" id="voteNewBtn">＋ Neues Rezept</button>
-        </div>
+        <!-- Wochenwahl wie der Reiter Rezepte (Joshua 16.12.): Abschnitte, Karten in 2 Spalten; zuerst die 14 Saison-Gerichte der Woche -->
+        <section class="asec vsec" data-open="true">
+          <p class="asec-h vsec-h"><span id="voteGridTitle">Diese Woche</span> <small id="voteGridCount">14</small></p>
+          <p class="hint" style="padding:0 0 8px">Tippe an, was du essen willst. Optional: Wunschtag wählen.</p>
+          <div class="vote-grid" id="voteGrid"></div>
+          <div class="row">
+            <button class="btn" type="button" id="voteShuffleBtn">🔀 Neu mischeln</button>
+            <button class="btn" type="button" id="voteNewBtn">＋ Neues Rezept</button>
+          </div>
+        </section>
         <p class="label" style="padding-top:6px" id="voteRankLabel">WG-Ranking <small id="voteWho"></small></p>
         <div class="vote-nudge" id="voteNudge" hidden></div>
         <div class="card" id="voteRank"></div>
         <button class="btn primary" type="button" id="voteApplyBtn">7 Gerichte in den Plan übernehmen</button>
         <button class="btn" type="button" id="voteRandomBtn">🎲 Einfach zufällig planen</button>
+        <!-- Darunter der Reiter Rezepte (Joshua 16.12.): weiterscrollen = Rezepte wie im Reiter (Suche, Ordnen, Filter, 3 pro Zeile),
+             hochscrollen bzw. «↑ Wochenwahl» = zurück zur Wahl. Karte umdrehen, «Wählen» = kommt oben in die Wochenwahl -->
+        <section class="vote-all" id="voteMoreBox">
+          <div class="vote-rz-head" id="voteRzHead"><h2>Rezepte</h2><button type="button" class="vote-back" id="voteBackBtn">↑ Wochenwahl <small id="voteBackN"></small></button></div>
+          <div class="all-bar"><input type="search" id="voteSearch" placeholder="Suchen: Titel oder Zutat" autocomplete="off" aria-label="Rezepte durchsuchen"></div>
+          <div class="rz-tools">
+            <label class="rz-sort rz-dd" title="Ordnen"><span aria-hidden="true">⇅ <span id="voteSortLabel">Herkunft</span> ▾</span><select id="voteSort" aria-label="Ordnen nach"></select></label>
+            <div class="rz-filters" id="voteFilters" role="group" aria-label="Filter"></div>
+          </div>
+          <div class="vote-more" id="voteMore"></div>
+        </section>
       </div>
     </div>
   </dialog>
