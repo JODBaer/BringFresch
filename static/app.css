@@ -228,21 +228,26 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* 2 Spalten (Joshua 16.12.) */
 .vsec { border-top: 0; }
 .vsec-h { cursor: default; margin: 0; }
-#voteMore .agrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* 2 Spalten wie die Wahl darüber */
-#voteMore .acard { aspect-ratio: 4 / 3; }
-#voteMore .acard .vbt { font-size: 13.5px; }
-#voteMore .acard .vbm { font-size: 11px; }
+#voteMore .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* 3 Spalten wie im Reiter Rezepte (Issue #63) */
 #voteMore .vpick { padding: 7px 4px; font-size: 12px; margin-top: auto; }
 .vote-all { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
 /* Kopf «Rezepte» bleibt oben stehen, solange man in den Rezepten ist; «↑ Wochenwahl» springt zurück */
-.vote-rz-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -16px; padding: 8px 16px; background: var(--bg); }
+.vote-rz-head { position: sticky; top: var(--vote-head, 0px); transition: top .22s ease; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -16px; padding: 8px 16px; background: var(--bg); }
 .vote-rz-head h2 { margin: 0; font-size: 26px; font-weight: 850; }
 .vote-back { border: 0; border-radius: 999px; padding: 8px 14px; font: 700 14px var(--font); background: var(--accent); color: var(--on-accent); cursor: pointer; white-space: nowrap; }
 .vote-back small { font-weight: 600; opacity: .85; }
-/* Handy (iPhone/Android): überall in der Wochenwahl 2 Spalten; mehr Spalten nur auf dem Desktop (Joshua 17.12.) */
+/* Titelbalken der Wochenwahl (Issue #65): liegt über der Liste, fährt beim Hinunterscrollen weg und beim Hochscrollen wieder her.
+   Die Liste behält ihre Höhe, darum springt nichts. --vote-head = sichtbare Höhe (app_wahl.js) */
+#voteDialog .sheet { position: relative; }
+#voteDialog .sheet-head { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: var(--bg); transition: transform .22s ease; }
+#voteDialog .sheet-body { padding-top: var(--vote-head-h, 72px); }
+#voteDialog.head-off .sheet-head { transform: translateY(-100%); }
+#voteRankLabel { scroll-margin-top: var(--vote-head-h, 72px); }
+@media (prefers-reduced-motion: reduce) { #voteDialog .sheet-head, .vote-rz-head { transition: none; } }
+/* Wahl: 2 Spalten auf dem Handy, Rezepte darunter 3; mehr Spalten nur auf dem Desktop (Joshua 17.12., Issue #63) */
 @media (min-width: 900px) { .vote-grid, #voteMore .agrid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; } }
-@media (max-width: 559.98px) { /* 2 Spalten: Karten 3:4, Schrift wie im Reiter Rezepte etwas grösser */
-  .vote-grid .vcard { min-height: 0; aspect-ratio: 3 / 4; }
+@media (max-width: 559.98px) { /* 2 Spalten: Karten etwas kürzer (Issue #63: 9:10 statt 3:4), Schrift wie im Reiter Rezepte etwas grösser */
+  .vote-grid .vcard { width: 100%; min-height: 192px; aspect-ratio: 9 / 10; } /* 192: Rückseite (Wunschtag, Knopf, Titel) hat auch bei 320 px Platz */
   .vote-grid .vcard .vband { padding: 0 30px 9px 10px; }
   .vote-grid .vcard .vbt { font-size: 14px; line-height: 1.2; }
   .vote-grid .vcard .vbm { font-size: 11.5px; }

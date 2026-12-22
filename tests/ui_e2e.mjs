@@ -247,7 +247,7 @@ async function handle(P, req) {
       return req.abort("failed");
     }
   }
-  if (url.startsWith(BASE) || url.startsWith("data:")) return req.continue();
+  if (url.startsWith(BASE) || /^(data|blob):/.test(url)) return req.continue(); // blob: = Rezeptbilder aus dem Speicher des Handys, kein Netz
   // Kartenbilder (Hofläden & Märkte): kleines graues Bild statt OpenStreetMap
   if (url.startsWith("https://tile.openstreetmap.org/")) { P.tiles = (P.tiles || 0) + 1; return req.respond({ status: 200, contentType: "image/png", body: TILE_PNG }); }
   P.blocked.push(url); // nichts darf ins Internet
@@ -1540,9 +1540,9 @@ await step(B, "«Neu mischeln»: Gerichte ohne Stimme werden ersetzt, gewählte 
   cand = now;
 });
 
-await step(B, "Darunter «Rezepte» wie der Reiter (2 Spalten): Karte umdrehen, «Wählen» → 15 Gerichte, «↑ Wochenwahl» zurück", async () => {
+await step(B, "Darunter «Rezepte» wie der Reiter (3 Spalten): Karte umdrehen, «Wählen» → 15 Gerichte, «↑ Wochenwahl» zurück", async () => {
   await until(B, () => document.querySelectorAll("#voteMore .asec").length > 1, "keine Abschnitte unter der Wahl");
-  expect(await B.page.$eval("#voteMore .agrid", g => getComputedStyle(g).gridTemplateColumns.split(" ").length === 2), "nicht 2 Spalten");
+  expect(await B.page.$eval("#voteMore .agrid", g => getComputedStyle(g).gridTemplateColumns.split(" ").length === 3), "nicht 3 Spalten");
   const k = await B.page.evaluate(c => [...document.querySelectorAll("#voteMore .acard")].findIndex(r => !c.includes(r.querySelector(".vbt").textContent)), cand);
   expect(k >= 0, "keine weiteren Rezepte");
   const title = await B.page.evaluate(k => { const c = document.querySelectorAll("#voteMore .acard")[k]; c.setAttribute("data-e2e", "pick"); c.scrollIntoView({ block: "center" }); return c.querySelector(".vbt").textContent; }, k);
@@ -1557,6 +1557,18 @@ await step(B, "Darunter «Rezepte» wie der Reiter (2 Spalten): Karte umdrehen, 
   expect(await B.page.$eval("#voteGrid .vcard:last-child", c => c.classList.contains("on")), "neues Gericht nicht gleich gewählt");
   await tap(B, "#voteBackBtn");
   await until(B, () => document.querySelector("#voteDialog .sheet-body").scrollTop < 5, "«↑ Wochenwahl» springt nicht nach oben");
+});
+
+await step(B, "Titelbalken der Wochenwahl: hinunterscrollen = weg, etwas hinauf = wieder da, ✕ tippbar (Issue #65)", async () => {
+  const scrollBy = dy => B.page.evaluate(dy => document.querySelector("#voteDialog .sheet-body").scrollBy({ top: dy, behavior: "instant" }), dy);
+  const bottom = () => B.page.$eval("#voteDialog .sheet-head", h => h.getBoundingClientRect().bottom);
+  await scrollBy(900);
+  await until(B, () => document.querySelector("#voteDialog .sheet-head").getBoundingClientRect().bottom <= 1, "Titelbalken bleibt beim Hinunterscrollen stehen");
+  await scrollBy(-60);
+  await until(B, () => document.querySelector("#voteDialog .sheet-head").getBoundingClientRect().top >= -1, "Titelbalken kommt beim Hochscrollen nicht wieder");
+  expect((await bottom()) > 40, "Titelbalken ohne Höhe");
+  expect(await B.page.evaluate(() => { const r = document.querySelector("#voteDialog [data-close]").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && !!e.closest("[data-close]"); }), "✕ ist verdeckt");
+  await scrollBy(-5000);
 });
 
 await step(B, "WG-Ranking: Tag pro Gericht (Vorschlag Mi ★), antippen = Mo–So, belegter Tag tauscht, zurück auf Mi", async () => {
