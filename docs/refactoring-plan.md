@@ -1,5 +1,7 @@
 # Refactoring-Plan (Arbeitsfassung für Claude)
 
+> **Stand 24.12.2026:** unverändert, alles ausser den echten Browser-Modulen ist erledigt.
+
 Stand 13.11.2026 (v1.9.x). Überblick mit Diagramm: `docs/architektur-review.html`.
 **Abgeschlossen: Schritte 0–7.** Schritt 8 (D1) bewusst nicht: geteilte Rezepte laufen über KV (`shared:<wg>`).
 **Einzig offen: echte Browser-Module («Variante 4»)** statt klassischer Skripte mit `BF_APP`. Gewinn für die WG klein (saubere Abhängigkeiten), Kosten: alle jsdom-Test-Lader umbauen (jsdom führt keine Module aus, siehe Schritt 5). Ein geplanter Auftrag («BringFresch: Modul-Umbau nach Grundvorrat-Release», täglich 21:13) startet ihn, sobald «Grundvorrat neu gestalten» in `plan.md` abgehakt und veröffentlicht ist; er darf ihn begründet als «bewusst nicht gemacht» abschliessen.

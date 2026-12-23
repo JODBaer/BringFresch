@@ -1,5 +1,7 @@
 # Übergabe: Umbau (Review-Chat) → nächster Chat
 
+> **Abgeschlossen, nur noch Verlauf** (24.12.2026). Aktuell gilt [Übergabe – Stand](uebergabe-stand.md).
+
 Stand 12.11.2026. `main` enthält alles unten Genannte. Für den Einstieg: Abschnitt 0 (Startprompt) am Ende von Abschnitt 4. **Live für die WG ist `v1.7.3`** (`a9192ab`, mit der Abgleich-Korrektur).
 **Weiter im lokalen Chat** (Cloud-Chat kann keine Tags pushen). Mehrere Chats haben am 12.11. gleichzeitig am Grundvorrat-Entwurf gearbeitet → ab jetzt nur noch einer.
 Arbeitsregeln stehen in `CLAUDE.md`; Einzelheiten zum Umbau in `docs/refactoring-plan.md`, Überblick mit Diagramm in `docs/architektur-review.html`.

@@ -1,5 +1,7 @@
 # Übergabe: Salat-Rezepte + «Extra / Side Dish» pro Tag
 
+> **Stand 24.12.2026: nicht gebaut.** Weder die Rezepte von Hand noch «+ Extra» sind in der App; der Salat (50 g pro Portion) kommt weiter automatisch dazu. Der gezielte Import ist erlaubt (`import_recipes.py add`, Regeln in CLAUDE.md).
+
 ## 1. Rezepte (kein Massen-Scraping)
 CLAUDE.md verbietet weiteres Scraping (`tools/import_recipes.py` war einmalig), und die Seiten verbieten es in ihren Nutzungsbedingungen.
 
@@ -35,5 +37,5 @@ Ersetzt den automatischen Zusatz von 50 g Salat pro Portion.
 ## Verwandt
 
 - [Obsonare – Übersicht](uebersicht.md)
-- [Übergabe – Stand 4.12.2026](uebergabe-stand.md)
+- [Übergabe – aktueller Stand](uebergabe-stand.md)
 - [Obsonare – Plan](../plan.md)
