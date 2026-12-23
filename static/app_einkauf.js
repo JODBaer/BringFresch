@@ -12,6 +12,15 @@
   const marked = new Set();
   const bringName = it => bringPayload([it])[0].name;
 
+  // «Auf Bring!» zeigt die ganze Liste: was jemand direkt in Bring! eingetragen hat, steht unten nur zum Anschauen –
+  // abgehakt und eingekauft wird in der Bring!-App (Joshua 24.12.)
+  function otherHtml(onBring) {
+    const other = CORE.otherOnBring(state.bringItems, onBring, state.staples.map(app.stapleTarget));
+    if (!other.length) return "";
+    return `<section class="vsec other"><h3><span>Sonst noch auf Bring!</span><small>${other.length}</small></h3>${other.map(n =>
+      `<div class="vrow ro" data-other="${esc(n)}"><span class="l">${esc((window.BRING_CATALOG || {})[n] || n)}</span><span class="r">${esc((state.bringSpecs || {})[n.toLowerCase()] || "")}</span></div>`).join("")}</section>`;
+  }
+
   // ---------------------------------------------------------------------------
   // Rendering: Einkauf
   // ---------------------------------------------------------------------------
@@ -21,9 +30,9 @@
     const onBring = state.shopping.filter(it => it.isOnBring && !it.isStaple);
     const knapp = app.knappShopHtml();
     const vorrat = app.vorratShopHtml();
-    const vorratOnBring = app.onBringVorratHtml(); // Vorrat, der schon auf Bring! steht, zählt hier mit (Issue #37)
+    const vorratOnBring = app.onBringVorratHtml(); // Vorrat, der schon auf Bring! steht (Issue #37)
     $("cntToBuy").textContent = toBuy.length + knapp.count;
-    $("cntOnBring").textContent = onBring.length + vorratOnBring.count;
+    $("cntOnBring").textContent = state.bringItems.length; // Einträge auf Bring!, nicht Zeilen (Lauch für 2 Gerichte = 1)
     $("cntStaples").textContent = vorrat.count;
     $("shopSummary").textContent = state.viewNext ? `Nächste Woche (KW ${isoWeek(plusWeek())})` : "";
     document.querySelectorAll("#shopSort [data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === sortMode())));
@@ -37,14 +46,14 @@
       return;
     }
     const items = state.shopFilter === "toBuy" ? toBuy : onBring;
-    const extra = state.shopFilter === "toBuy" ? knapp.html : vorratOnBring.html;
+    const extra = state.shopFilter === "toBuy" ? knapp.html : vorratOnBring.html + otherHtml(onBring);
     if (items.length === 0) {
       // Woche noch leer: nicht «Nichts mehr zu kaufen», sondern zum Plan (App-Prüfung 10.12.)
       if (state.shopFilter === "toBuy" && isOpenWeek(state.plan)) {
         $("shopList").innerHTML = `<div class="empty" id="shopNoPlan">Noch nichts geplant – der Einkauf kommt aus dem Plan.<br><button type="button" class="btn" data-goplan="1" style="margin-top:10px">Zum Plan</button></div>` + extra;
         return;
       }
-      const msg = state.shopFilter === "toBuy" ? "Nichts mehr zu kaufen. 🎉" : "Noch nichts davon steht auf Bring!.";
+      const msg = state.shopFilter === "toBuy" ? "Nichts mehr zu kaufen. 🎉" : "Auf Bring! steht noch nichts.";
       $("shopList").innerHTML = (extra ? "" : `<div class="empty">${msg}</div>`) + extra;
       return;
     }
@@ -66,6 +75,7 @@
     if (!b) return;
     state.shopFilter = b.dataset.filter;
     renderShop();
+    app.reloadBring();
   });
   $("shopSort").addEventListener("click", e => {
     const b = e.target.closest("[data-sort]");
@@ -89,6 +99,7 @@
       if (k < 0 || k > 2) return;
       state.shopFilter = order[k];
       renderShop();
+      app.reloadBring();
     }, { passive: true });
   })();
 
