@@ -22,7 +22,7 @@
   const chip = (attr, id, val, label, on, name) =>
     `<button type="button" class="mchip" ${attr}="${esc(id)}" data-val="${val}" aria-pressed="${on}" aria-label="${esc(name)}: ${label}" title="${label}">${ICON[val] || label}</button>`;
   let editingMember = null, removeArmed = null;
-  // Lieblings-KI (pro Handy, Review Joshua 25.11.): für «Foto mit KI», Instagram und Reste-Rezepte
+  // Lieblings-KI (pro Handy, Review Joshua 25.11.): für «Foto mit KI» (app_einlesen.js)
   const AI_KEY = window.BF_STORE.KEYS.AI_KEY;
   const AIS = [["chatgpt", "ChatGPT"], ["claude", "Claude"], ["gemini", "Gemini"], ["andere", "andere"]];
   function renderAi() {
@@ -37,6 +37,7 @@
     toast(`Lieblings-KI: ${b.textContent} ✓`);
   });
   renderAi();
+  app.renderAi = renderAi;
 
   function renderMembers() {
     if ($("meSelect")) {

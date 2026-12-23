@@ -11,6 +11,11 @@
   const dialog = $("cookDialog");
   let cooking = null; // { key, done } des offenen Gerichts
 
+  // Link ins Web: eigene Rezepte mit Zubereitung führen sonst zum Lese-Blatt (#rezept=…), hier zählt nur das Original
+  function webLink(day) {
+    const own = app.hasSteps(day);
+    return { own, href: own ? day.source_url || "" : recipeHref(day) };
+  }
   const canCook = day => !day.empty && !day.is_leftovers && !!((day.ingredients || []).length || day.instructions);
 
   // ---------------------------------------------------------------------------
@@ -54,7 +59,7 @@
 
     const extras = CORE.dayExtras(day, state.members);
     const steps = CORE.cookSteps(day.instructions);
-    const href = recipeHref(day);
+    const { href, own } = webLink(day);
     $("cookTitle").textContent = day.title;
     $("cookSub").textContent = `${DAYS[idx]} · für ${portions || servings} Portionen · ${CORE.timeText(day)}`;
     const other = portions && portions !== servings;
@@ -64,7 +69,7 @@
       <div class="cook-list" role="group" aria-label="Dazu">${extras.map((x, i) => row(`d${i}`, CORE.formatCookAmount(x.amount, x.unit, x.name, 1), CORE.cleanIngredient(x.name).name, x.who ? `für ${x.who}` : "")).join("")}</div>` : ""}
       ${steps.length ? `<p class="label">Anleitung</p><ol class="cook-steps">${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
       ${other && (steps.length || day.source_url) ? `<p class="hint cook-note">Mengen ${steps.length ? "in der Anleitung" : "auf der Rezeptseite"} gelten für ${servings} Portionen, die Liste oben für ${portions}.</p>` : ""}
-      ${href ? `<a class="btn${steps.length ? "" : " primary"} cook-link" href="${esc(href)}" target="_blank" rel="noopener">${esc(recipeLinkLabel(day))}</a>` : ""}`;
+      ${href ? `<a class="btn${steps.length ? "" : " primary"} cook-link" href="${esc(href)}" target="_blank" rel="noopener">${own ? "Original ↗" : esc(recipeLinkLabel(day))}</a>` : ""}`;
     dialog.showModal();
     $("cookBody").scrollTop = 0;
     stayAwake();
@@ -79,5 +84,5 @@
     save(COOK_KEY, cooking);
   });
 
-  Object.assign(app, { canCook, openCook });
+  Object.assign(app, { canCook, webLink, openCook });
 })();

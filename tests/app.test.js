@@ -152,6 +152,30 @@ check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
   d.getElementById("recipeIngredients").value = "1 Stk Lauch";
   d.getElementById("recipeForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
   check(plan0()[5].title === "Blatt-Suppe", "neues Rezept steht gleich am Tag (Sa)");
+  // Foto mit KI (plan.md Schritt 5): Antwort der KI einfügen → Formular ausgefüllt → am Tag, Zubereitung lesbar
+  d.querySelector("#days [data-pick='5']").click();
+  d.getElementById("mAddBtn").click();
+  d.getElementById("addPhotoBtn").click();
+  check(!d.getElementById("photoSteps").hidden && d.getElementById("addLink").hidden && d.getElementById("aiOpenBtn").href.startsWith("https://chatgpt.com/?q="), "Foto mit KI: Schritte sichtbar, öffnet die Lieblings-KI mit Anweisung");
+  d.querySelector('#aiPick2 [data-ai="andere"]').click();
+  check(!d.getElementById("aiOpenBtn").hasAttribute("href") && d.querySelector('#aiPick [data-ai="andere"]').getAttribute("aria-pressed") === "true", "andere KI: nur kopieren, gleiche Wahl in den Einstellungen");
+  d.querySelector('#aiPick2 [data-ai="chatgpt"]').click();
+  d.getElementById("pasteText").value = "Schick mir das Foto.";
+  d.getElementById("pasteBtn").click();
+  check(d.getElementById("addDialog").open, "kein Rezept im Text: Blatt bleibt offen");
+  d.getElementById("pasteText").value = "OBSONARE-REZEPT\nTitel: Foto-Gulasch\nPortionen: 2\nZeit aktiv: 20 Min.\nZeit total: 90 Min.\nErnährung: Vegi\nZutaten:\n400 g Rindfleisch\n1 Zwiebel\nSchritte:\n1. <b>Anbraten</b>.\n2. Schmoren.";
+  d.getElementById("pasteBtn").click();
+  check(d.getElementById("recipeDialog").open && d.getElementById("recipeTitle").value === "Foto-Gulasch" && d.getElementById("recipeServings").value === "2", "Antwort eingefügt: Formular ausgefüllt");
+  check(d.getElementById("recipeDiet").value === "fleisch", "Rindfleisch in den Zutaten: nie als «Vegi»");
+  d.getElementById("recipeForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
+  const g = plan0()[5];
+  check(g.title === "Foto-Gulasch" && g.active_min === 20 && g.prep_time_min === 90, "Foto-Rezept am Tag, mit aktiver und totaler Zeit");
+  d.querySelector('.prow[data-i="5"] .cook').click();
+  check(d.getElementById("cookDialog").open && d.querySelectorAll("#cookBody .cook-steps li").length === 2 && !d.querySelector("#cookBody .cook-steps b") && !d.querySelector('.prow[data-i="5"] .links a, #cookBody a'), "eigenes Rezept im Plan: Zubereitung auf der Kochseite (Text, kein HTML), kein zweiter Weg");
+  d.getElementById("cookDialog").close();
+  { const l = d.createElement("a"); l.href = "#rezept=" + g.id; d.body.append(l); l.click(); l.remove(); } // ausserhalb des Plans (Rezepte, Wochenwahl)
+  check(d.getElementById("readDialog").open && d.querySelectorAll("#readSteps p").length === 2 && !d.querySelector("#readSteps b") && /Rindfleisch/.test(d.getElementById("readIng").textContent), "«Zum Rezept»: Zutaten und Zubereitung in Obsonare (Text, kein HTML)");
+  d.getElementById("readDialog").close();
 }
 // Menü verschieben: im Blatt «Tauschen mit» – Gericht wandert, Esser bleiben am Tag
 {
@@ -185,11 +209,12 @@ d.querySelector("#mCatalogBtn").click();
 d.getElementById("newRecipeBtn").click();
 d.getElementById("recipeTitle").value = "Testgratin";
 d.getElementById("recipeServings").value = "2";
-d.getElementById("recipeIngredients").value = "500 g Lauch\n2 Stk Zwiebeln\n500 Gemüsebouillon";
+d.getElementById("recipeIngredients").value = "500 g Lauch\n2 Stk Zwiebeln\n500 Gemüsebouillon\nSalz";
 d.getElementById("recipeForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
 const p = plan0()[3];
 check(p.title === "Testgratin" && p.servings === 2, "eigenes Rezept gespeichert und eingeplant");
 check(p.ingredients[2].name === "Gemüsebouillon" && p.ingredients[2].unit === "Stk", "Parser: '500 Gemüsebouillon' wird nicht als 'g emüsebouillon' gelesen");
+check(p.ingredients[3].name === "Salz" && p.ingredients[3].unit === "" && w.recipeImporter.ingredientsToText(p.ingredients.slice(3)) === "Salz", "Salz ohne Menge: nach Bedarf, nicht «1 Stk»");
 {
   const mine = JSON.parse(w.localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Testgratin");
   check(mine && mine.shared === undefined, "eigenes Rezept: standardmässig für alle WGs geteilt (kein shared:false)");

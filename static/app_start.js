@@ -48,6 +48,7 @@
     });
     document.querySelector("main").scrollTop = 0;
     if (name === "plan") app.fitDensity();
+    if (name === "shop") app.reloadBring(); // Einkauf: Bring! kann sich inzwischen geändert haben
     if (name === "season" && app.renderRecipes) app.renderRecipes(); // Rezepte: Karten erst beim Öffnen zeichnen
   }
 
@@ -83,6 +84,8 @@
     showTab(b.dataset.tab);
     trackTab(b.dataset.tab);
   });
+  // Zurück aus der Bring!-App: Abgehaktes und Neues gleich zeigen
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("tab-shop").hidden) app.reloadBring(); });
   $("setVoteBtn").onclick = () => app.openVoteFor();
   $("repoLink").href = REPO_URL;
   $("appVersionTop").textContent = APP_VERSION;
@@ -129,6 +132,7 @@
   if (join) app.joinFromLink(join);
   else if (welcome) app.openWelcome();
   else if (app.openFromUrl()) { /* aus einer Benachrichtigung geöffnet (app_push.js) */ }
+  else if (!fromLink) app.resumePhoto(); // «Foto mit KI» unterwegs und inzwischen neu geladen (app_einlesen.js)
   // kein Wochenwahl-Pop-up mehr: die Karte «Nächster Schritt» oben im Plan zeigt es (Schritt 2, Joshua 10.12.)
   if (fromLink) toast("Wochenplan aus Link übernommen");
   else app.pullShared();

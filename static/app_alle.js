@@ -1,7 +1,7 @@
 // Obsonare – Reiter Rezepte = «Alle Rezepte» (Joshua 14.11. / 25.11., Entwurf docs/design/review-2511-entwurf.html):
 // kleine Memory-Karten (3 pro Zeile), Abschnitte ausklappbar (6 Karten, «Alle zeigen»), Ordnen (pro Handy gemerkt),
 // Karte antippen = umdrehen, Tag Mo–So = einplanen. Grundrezepte haben das Add-on «Saison» (Gemüse vom Monat, antippen = wechseln).
-// «+ Einfügen» öffnet das Blatt mit Link, Rezeptseiten, Text, Von Hand (Logik in app_rezepte.js).
+// «+ Einfügen» öffnet das Blatt mit Foto, Text, Von Hand (app_einlesen.js), Link und Rezeptseiten (app_rezepte.js).
 // Teil der App (Aufbau und Namensraum BF_APP: siehe Kopf von app.js).
 (() => {
   "use strict";
@@ -219,9 +219,7 @@
   // «+ Einfügen»: Blatt mit Link, Rezeptseiten, Text, Von Hand
   // state.addMode = "day": aus dem Menü-Blatt im Plan geöffnet – das neue Rezept kommt gleich auf den Tag (state.catalogDay)
   $("addRecipeBtn").onclick = () => { state.addMode = null; app.renderSites(); $("addDialog").showModal(); };
-  const form = focusId => { state.catalogMode = state.addMode || "save"; $("addDialog").close(); app.openRecipeForm(); if (focusId) $(focusId).focus(); };
-  $("addTextBtn").onclick = () => form("recipeUrl"); // Link-Feld nimmt auch geteilten Text
-  $("addHandBtn").onclick = () => form("recipeTitle");
+  // Foto mit KI, Text, Von Hand: app_einlesen.js
 
   // Reiter offen: nach jeder Änderung neu zeichnen (Plan-Tage auf den Karten, Woche, neue Rezepte)
   app.subscribe(() => { if (!$("tab-season").hidden) render(); });

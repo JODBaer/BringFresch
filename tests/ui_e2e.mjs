@@ -1097,7 +1097,6 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   await until(A, () => document.getElementById("addDialog").open, "«+ Einfügen» geht nicht auf");
   expect(await A.page.$eval("#addDialog #quickLink", e => !!e.offsetParent), "Link-Feld fehlt im Einfügen-Blatt");
   expect((await A.page.$$eval("#addDialog #recipeSites a.btile", a => a.length)) >= 4, "Rezeptseiten fehlen im Einfügen-Blatt");
-  expect(await A.page.$eval("#addPhotoBtn", b => b.offsetParent === null), "«Foto mit KI» (kommt bald) sollte ausgeblendet sein – keine Knöpfe, die nichts tun");
   await dialogNoHScroll(A, "addDialog");
   await shot(A, "10d-einfuegen");
   // Zurück von der Rezeptseite: kopierter Link steht schon im Feld, nur noch «Holen» (Joshua 27.11.)
@@ -1115,6 +1114,51 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   await until(A, () => !document.getElementById("quickPasteBtn").hidden, "Knopf «Kopierten Link einfügen» fehlt, wenn das Handy nicht lesen darf");
   await tap(A, "#addHandBtn");
   await until(A, () => document.getElementById("recipeDialog").open && !document.getElementById("addDialog").open, "Von Hand öffnet das Formular nicht");
+  await closeDialog(A, "recipeDialog");
+});
+
+await step(A, "Foto mit KI: Anweisung kopiert, Antwort eingefügt, geprüft, gespeichert, Zubereitung lesbar; Text einfügen; Instagram-Link", async () => {
+  await goTab(A, "season");
+  await tap(A, "#addRecipeBtn");
+  await tap(A, "#addPhotoBtn");
+  await until(A, () => !!document.getElementById("aiOpenBtn").offsetParent && !document.getElementById("quickLink").offsetParent, "Foto-Schritte fehlen");
+  await A.page.evaluate(() => { window.__clip = ""; document.getElementById("aiOpenBtn").addEventListener("click", e => e.preventDefault(), { once: true }); }); // nicht wirklich zur KI
+  await tap(A, "#aiOpenBtn");
+  await until(A, () => /OBSONARE-REZEPT/.test(window.__clip), "Anweisung nicht kopiert");
+  await shot(A, "10g-foto-ki");
+  await dialogNoHScroll(A, "addDialog");
+  // iPhone lädt Obsonare inzwischen neu: das Blatt geht von selbst wieder auf
+  await A.page.reload({ waitUntil: "load" });
+  await until(A, () => document.getElementById("addDialog").open && !!document.getElementById("aiOpenBtn").offsetParent, "Blatt nach dem Neuladen nicht wieder offen");
+  await A.page.evaluate(() => { navigator.clipboard.readText = async () => "OBSONARE-REZEPT\nTitel: Grosis Rösti\nPortionen: 4\nZeit aktiv: 25 Min.\nZeit total: 40 Min.\nErnährung: Vegi\nZutaten:\n1 kg Kartoffeln\n2 EL Butter\nSalz\nSchritte:\n1. Kartoffeln reiben.\n2. Beidseitig braten."; });
+  await tap(A, "#pasteBtn");
+  await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeTitle").value === "Grosis Rösti" && document.getElementById("recipeActive").value === "25", "Formular nicht ausgefüllt");
+  await shot(A, "10h-foto-pruefen");
+  await dialogNoHScroll(A, "recipeDialog");
+  await clearToasts(A);
+  await tap(A, "#recipeSubmitBtn");
+  await toastIs(A, /Grosis Rösti gespeichert/);
+  await A.page.evaluate(() => { const a = document.createElement("a"); a.href = "#rezept=" + JSON.parse(localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Grosis Rösti").id; document.body.append(a); a.click(); a.remove(); });
+  await until(A, () => document.getElementById("readDialog").open && /reiben/.test(document.getElementById("readSteps").textContent), "Zubereitung nicht lesbar");
+  await shot(A, "10i-rezept-lesen");
+  await dialogNoHScroll(A, "readDialog");
+  await closeDialog(A, "readDialog");
+  // Text aus WhatsApp (nach dem Neuladen steht die App auf dem Plan)
+  await goTab(A, "season");
+  await tap(A, "#addRecipeBtn");
+  await tap(A, "#addTextBtn");
+  await A.page.$eval("#pasteText", e => { e.value = "Rüeblisuppe\nfür 2 Personen\n500g Rüebli\n1 Zwiebel"; });
+  await tap(A, "#pasteBtn");
+  await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeTitle").value === "Rüeblisuppe" && document.getElementById("recipeServings").value === "2", "Text nicht gelesen");
+  await closeDialog(A, "recipeDialog");
+  // Instagram-Link: statt Fehlermeldung der Weg über Screenshots, Link bleibt
+  await tap(A, "#addRecipeBtn");
+  await typeInto(A, "#quickLink", "https://www.instagram.com/reel/abc/");
+  await tap(A, "#quickLinkBtn");
+  await until(A, () => !!document.getElementById("photoNote").offsetParent && /Screenshots/.test(document.getElementById("photoNote").textContent), "Instagram: Weg über Screenshots fehlt");
+  await A.page.$eval("#pasteText", e => { e.value = "Pasta\n500 g Spaghetti"; });
+  await tap(A, "#pasteBtn");
+  await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeUrl").value === "https://www.instagram.com/reel/abc/", "Instagram-Link nicht am Rezept");
   await closeDialog(A, "recipeDialog");
 });
 
@@ -1835,7 +1879,7 @@ await step(B, "Grundvorrat verbunden: «leer» merkt nur, «Prüfen» → Gegen�
   const cntBefore = +(await text(B, "#cntOnBring"));
   await tap(B, '#tab-shop .seg [data-filter="onBring"]');
   await until(B, i => document.querySelector(`#shopList .vsec.onbring [data-vleer="${i}"]`), "Vorrat auf Bring! fehlt im Reiter «Auf Bring!»", idx);
-  expect(cntBefore >= (await B.page.$$eval("#shopList [data-shop]", l => l.length)) + 1, `Zahl «Auf Bring!» ohne Vorrat: ${cntBefore}`);
+  expect(cntBefore === wg().length, `Zahl «Auf Bring!» ${cntBefore}, auf der Liste stehen ${wg().length}`);
   await tap(B, '#tab-shop .seg [data-filter="staples"]');
   await until(B, () => document.getElementById("vAll"), "Vorrat-Liste fehlt");
   await shot(B, "07-grundvorrat");
@@ -1850,6 +1894,27 @@ await step(B, "Grundvorrat verbunden: «leer» merkt nur, «Prüfen» → Gegen�
   expect(st.in_stock === true && st.qty > 0 && !st.sent && st.since === "2026-11", `gekaufter Vorrat nicht wieder da: ${JSON.stringify(st)}`);
   await waitPushed(B);
   expect(kvJson("vorrat").staples[+idx].qty === st.qty, "WG-Server kennt die neue Menge nicht");
+});
+
+await step(B, "Direkt in Bring! eingetragen: Reiter «Auf Bring!» lädt beim Öffnen neu und zeigt es unter «Sonst noch auf Bring!» (nur anschauen), in Bring! abgehakt = weg", async () => {
+  const openLater = async () => { // der letzte Stand ist älter als 15 s
+    await goTab(B, "plan");
+    await B.page.evaluate(() => { const real = Date.now; Date.now = () => real() + 20000; });
+    await goTab(B, "shop");
+    await tap(B, '#tab-shop .seg [data-filter="onBring"]');
+  };
+  wg().push({ name: "WC-Papier", specification: "3-lagig" });
+  await openLater();
+  await until(B, () => /3-lagig/.test((document.querySelector('#shopList .vsec.other [data-other="WC-Papier"]') || {}).textContent || ""), "WC-Papier fehlt unter «Sonst noch auf Bring!»");
+  expect(+(await text(B, "#cntOnBring")) === wg().length, "Zahl «Auf Bring!» ist nicht die Zahl der Einträge");
+  const len = wg().length;
+  await tap(B, '#shopList [data-other="WC-Papier"]');
+  await sleep(200);
+  expect(wg().length === len && !(await B.page.$("dialog[open]")), "Antippen darf nichts ändern");
+  await shot(B, "06b-auf-bring-ganz");
+  wg().splice(wg().findIndex(x => x.name === "WC-Papier"), 1);
+  await openLater();
+  await until(B, () => !document.querySelector('#shopList [data-other="WC-Papier"]'), "in Bring! Abgehaktes steht noch da");
 });
 
 await step(B, "Herunterziehen holt den neueren Plan eines anderen Handys", async () => {

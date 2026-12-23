@@ -188,6 +188,7 @@
     const cols = Math.ceil(state.members.length / 2);
     const ings = dayIngredients(day);
     const b = day.leftover_buffer || 0;
+    const { href, own } = app.webLink(day); // Zubereitung steht auf der Kochseite, hier nur Links ins Web
     return `<div class="prow${day.cooked ? " cooked" : ""}${idx === today ? " today" : ""}${idx === openIdx ? " open" : ""}${day.empty ? " unplanned" : ""}" data-i="${idx}">
       <div class="phead">
         <button type="button" class="pday" aria-expanded="${idx === openIdx}" aria-label="${DAYS[idx]}: ganzes Menü zeigen">${DAYS[idx].slice(0, 2)}</button>
@@ -207,7 +208,7 @@
       <div class="more"><div><div class="inner">
         <ul class="ing">${vegChips(day, idx)}${ings.length ? ings.map(x => `<li>${x.amt ? `<b>${esc(x.amt)}</b> ` : ""}${esc(x.name)}</li>`).join("") : `<li class="none">${day.empty ? "Noch kein Menü – Gericht antippen oder Wochenwahl starten" : day.is_leftovers ? "Was im Kühlschrank ist – nichts einkaufen" : "Keine Zutaten hinterlegt"}</li>`}</ul>
         ${nutriLine(day)}
-        <div class="links">${app.canCook(day) ? `<button type="button" class="cook" data-cook="${idx}">Kochen</button>` : ""}${recipeHref(day) ? `<a href="${esc(recipeHref(day))}" target="_blank" rel="noopener" aria-label="${esc(recipeLinkLabel(day))}">${day.source_url ? "Rezept ↗" : "Google ↗"}</a>` : ""}<button type="button" class="sw" data-pick="${idx}">Wechseln</button>${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
+        <div class="links">${app.canCook(day) ? `<button type="button" class="cook" data-cook="${idx}">Kochen</button>` : ""}${href ? `<a href="${esc(href)}" target="_blank" rel="noopener" aria-label="${own ? "Original ↗" : esc(recipeLinkLabel(day))}">${own ? "Original ↗" : day.source_url ? "Rezept ↗" : "Google ↗"}</a>` : ""}<button type="button" class="sw" data-pick="${idx}">Wechseln</button>${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
       </div></div></div>
     </div>`;
   }
@@ -824,6 +825,6 @@
   })();
 
   app.subscribe(renderHeader);
-  Object.assign(app, { openMenuSheet, renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
-    importPlanFromHash, renderDays, scroller, fitDensity, countDish, setChip, dayIngredients });
+  Object.assign(app, { dayIngredients, openMenuSheet, renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
+    importPlanFromHash, renderDays, scroller, fitDensity, countDish, setChip });
 })();

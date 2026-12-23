@@ -1048,6 +1048,7 @@ html[data-tab="shop"] .toast { bottom: calc(var(--bottom-pad) + var(--sab) + 78p
 
 /* Vorrat: Name antippen = für Bring! vormerken (grössere Tippfläche), Zeile = Blatt */
 #shopList .vrow { cursor: pointer; }
+#shopList .vrow.ro, #shopList .vrow.ro .l { cursor: default; } /* «Sonst noch auf Bring!»: nur zum Anschauen */
 #shopList .vrow .l { padding: 8px 12px 8px 0; margin: -8px 0; cursor: pointer; }
 #shopList .vrow .vmk { font-size: 11px; font-weight: 700; color: var(--fg); text-decoration: none; display: inline-block;
   background: color-mix(in srgb, var(--accent) 25%, var(--surface)); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
@@ -1142,12 +1143,28 @@ button.push-kb-sum { width: 100%; display: flex; justify-content: space-between;
 .acard.off .vfront { filter: saturate(.55); }
 .amore { grid-column: 1 / -1; border: 1px dashed var(--line); background: none; color: var(--fg); border-radius: 12px; padding: 8px; font: inherit; font-weight: 700; cursor: pointer; }
 .acard .ab-addon { border: 0; border-radius: 999px; padding: 2px 6px; font: inherit; font-size: 10px; font-weight: 700; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--fg); align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.add-link { display: flex; flex-direction: column; gap: 8px; }
-.add-ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+.add-link { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.add-link[hidden] { display: none; }
+.add-ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .add-ways button { border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; font-weight: 700; font-size: 14px; min-width: 0; cursor: pointer; }
 .add-ways button span { font-size: 22px; }
 .add-ways button small { font-weight: 400; font-size: 11px; color: var(--muted); text-align: center; }
-.add-ways button:disabled { opacity: .55; cursor: default; }
+.add-ways button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+/* Foto mit KI / Text einfügen (app_einlesen.js) */
+.add-paste-box, #photoSteps { display: flex; flex-direction: column; gap: 8px; }
+.add-paste-box[hidden], #photoSteps[hidden] { display: none; }
+.add-paste-box { margin-top: 14px; }
+.add-paste-box .label, .add-paste-box .hint { padding: 0; }
+.add-paste-box textarea { min-height: 84px; font-family: var(--font); }
+.add-go { width: 100%; text-align: center; text-decoration: none; }
+.add-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 12px; }
+.add-note { color: var(--fg); font-weight: 600; }
+#recipeForm.nolink .link-part { display: none; }
+.add-paste-box .label { justify-content: flex-start; align-items: center; gap: 8px; }
+.read-ing { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 16px; }
+.read-ing li { break-inside: avoid; padding: 3px 0; }
+.read-steps { white-space: pre-line; line-height: 1.5; }
+.read-steps p { margin: 0 0 10px; }
 
 
 /* Plan verschieben (Review 25.11.): lange drücken = Gericht hebt sich und wackelt, Ziel-Tag umrandet */
