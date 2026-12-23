@@ -9,7 +9,8 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 - **Offene Pull Requests, noch nicht in `main`** (Stand 24.12., kurz nach Mitternacht; auf GitHub nachsehen):
   - PR 78: Gerichte per «Foto mit KI» und Text einfügen (plan.md Schritt 5)
   - PR 79: Reiter «Auf Bring!» zeigt die ganze Bring!-Liste
-- **In Arbeit, noch ohne PR:** Seite «Kochen» mit Durchstreichen im Plan = gekocht (Schritt 6) · Zurück-Geste auf Android (Issue #76).
+  - PR 81: Zurück-Geste auf Android (Issue #76), noch am echten Handy prüfen
+- **In Arbeit, noch ohne PR:** Seite «Kochen» mit Durchstreichen im Plan = gekocht (Schritt 6).
 - **Weitere offene Issues** aus dem App-Test vom 24.12.: #71 zwei Namen (gehört zu Obsonare 2.0.0), #72 «Ohne WG ausprobieren» zeigt unsere Namen, #73 unklare Zeichen, #74 Tippfehler «Mmuskatnuss», #75 Namen in der unteren Leiste auf Android.
 
 ## Entschieden, nicht mehr fragen
