@@ -223,6 +223,14 @@ check(C.qtyLevels({ pack: 10 }).map(l => l[1]).join() === "0,1,5,10", "Leer / Fa
   check(list.map(r => r.id).join() === "c,a,b,x", `Sortierung: meiste Stimmen zuerst, dann Titel (${list.map(r => r.id)})`);
 }
 
+// «Sonst noch auf Bring!»: nur was weder im Plan noch im Grundvorrat vorkommt
+{
+  const items = [{ name: "Rüebli", bring: "Karotten" }, { name: "Grillkäse", bring: "Käse" }, { name: "Dinkelschrot", bring: null }];
+  const o = C.otherOnBring(["WC-Papier", "Karotten", "Käse", "dinkelschrot", "Bier", "Olivenöl"], items, ["Olivenöl"]);
+  check(o.join() === "Bier,WC-Papier", `Rest der Bring!-Liste alphabetisch, ohne Plan und Vorrat (${o})`);
+  check(C.otherOnBring([], items, []).length === 0 && C.otherOnBring(["Käse"], [], []).join() === "Käse", "leere Liste = nichts; ohne Plan = alles");
+}
+
 // Einkauf nach Kategorie wie in Bring!
 { // Zwei Käse = ein Bring!-Artikel: nur einer geschickt → der andere bleibt unter «Kaufen» (App-Test 24.12.)
   const day = { title: "Test", servings: 4, eaters: ["a", "b"], leftover_buffer: 2, no_addons: true, no_salad: true,

@@ -445,14 +445,14 @@
    "fromNode": "s_app_einkauf",
    "toNode": "s_app_vorrat",
    "toEnd": "arrow",
-   "label": "6"
+   "label": "7"
   },
   {
    "id": "e10",
    "fromNode": "s_app_einkauf",
    "toNode": "s_app_sync",
    "toEnd": "arrow",
-   "label": "2"
+   "label": "3"
   },
   {
    "id": "e11",
@@ -744,37 +744,37 @@
   {
    "id": "e52",
    "fromNode": "s_app_start",
+   "toNode": "s_app_sync",
+   "toEnd": "arrow",
+   "label": "3"
+  },
+  {
+   "id": "e53",
+   "fromNode": "s_app_start",
    "toNode": "s_app_alle",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e53",
+   "id": "e54",
    "fromNode": "s_app_start",
    "toNode": "s_app_wahl",
    "toEnd": "arrow",
    "label": "2"
   },
   {
-   "id": "e54",
+   "id": "e55",
    "fromNode": "s_app_start",
    "toNode": "s_app_rezepte",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e55",
+   "id": "e56",
    "fromNode": "s_app_start",
    "toNode": "s_app_einstellungen",
    "toEnd": "arrow",
    "label": "3"
-  },
-  {
-   "id": "e56",
-   "fromNode": "s_app_start",
-   "toNode": "s_app_sync",
-   "toEnd": "arrow",
-   "label": "2"
   },
   {
    "id": "e57",

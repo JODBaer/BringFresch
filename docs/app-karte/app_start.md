@@ -2,15 +2,15 @@
 
 *Start: Dialoge schliessen, Navigation (Tabs), Plan laden (Link, Wochenwechsel), erstes Zeichnen, Service Worker.*
 
-`static/app_start.js` · 141 Zeilen · Platz 24 von 24 in der Ladereihenfolge
+`static/app_start.js` · 144 Zeilen · Platz 24 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
 - [app.js](app.md) (20): `APP_VERSION`, `CORE`, `KEYS`, `NEXT_KEY`, `PLAN_WEEK_KEY`, `REPO_URL`, `STORE`, `VOTE_KEY`, `WELCOME_KEY`, `isOpenWeek`, `load`, `normalizePlan`, `refresh`, `remove`, `save`, `saveMembers`, `savePlan`, `state`, `toast`, `weekKey`
 - [app_plan.js](app_plan.md) (4): `fitDensity`, `importPlanFromHash`, `renderHeader`, `renderSeasonHint`
+- [app_sync.js](app_sync.md) (3): `connected`, `pullShared`, `reloadBring`
 - [app_einstellungen.js](app_einstellungen.md) (3): `openWelcome`, `renderMembers`, `renderSyncSettings`
 - [app_wahl.js](app_wahl.md) (2): `markWahl`, `openVoteFor`
-- [app_sync.js](app_sync.md) (2): `connected`, `pullShared`
 - [app_alle.js](app_alle.md) (1): `renderRecipes`
 - [app_rezepte.js](app_rezepte.md) (1): `setupSeason`
 - [app_einladen.js](app_einladen.md) (1): `joinFromLink`

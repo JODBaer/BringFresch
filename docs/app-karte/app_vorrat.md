@@ -15,7 +15,7 @@
 
 ## Wird benutzt von
 
-- [app_einkauf.js](app_einkauf.md) (6): `cookSwHtml`, `knappShopHtml`, `onBringVorratHtml`, `renderTray`, `toggleOnBring`, `vorratShopHtml`
+- [app_einkauf.js](app_einkauf.md) (7): `cookSwHtml`, `knappShopHtml`, `onBringVorratHtml`, `renderTray`, `stapleTarget`, `toggleOnBring`, `vorratShopHtml`
 - [app_sync.js](app_sync.md) (3): `nowYm`, `onBringNow`, `stapleTarget`
 
 ## Bietet an (BF_APP)

@@ -2,7 +2,7 @@
 
 *Abgleich mit dem WG-Server (Cloudflare Worker): Verbindung, Plan / nächste Woche / Vorrat / Einstellungen*
 
-`static/app_sync.js` · 551 Zeilen · Platz 18 von 24 in der Ladereihenfolge
+`static/app_sync.js` · 570 Zeilen · Platz 18 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -23,19 +23,19 @@
 - [app_einstellungen.js](app_einstellungen.md) (16): `api`, `applySettings`, `connected`, `forgetWgStand`, `pullShared`, `pushNextNow`, `pushPlanNow`, `pushSettingsNow`, `runPullSync`, `schedulePlanPush`, `setBase`, `setBringList`, `setSyncStatus`, `settingsChanged`, `syncNow`, `wgSettings`
 - [app.js](app.md) (5): `connected`, `pushVorratNow`, `scheduleNextPush`, `schedulePlanPush`, `setSyncStatus`
 - [app_vorrat.js](app_vorrat.md) (4): `api`, `connected`, `setBringList`, `undoBring`
+- [app_einkauf.js](app_einkauf.md) (3): `connected`, `reloadBring`, `syncToBring`
 - [app_rezepte.js](app_rezepte.md) (3): `api`, `connected`, `settingsChanged`
 - [app_wahl.js](app_wahl.md) (3): `api`, `connected`, `setSyncStatus`
+- [app_start.js](app_start.md) (3): `connected`, `pullShared`, `reloadBring`
 - [app_plan.js](app_plan.md) (2): `bringDiff`, `settingsChanged`
-- [app_einkauf.js](app_einkauf.md) (2): `connected`, `syncToBring`
 - [app_einladen.js](app_einladen.md) (2): `api`, `connected`
 - [app_push.js](app_push.md) (2): `api`, `connected`
-- [app_start.js](app_start.md) (2): `connected`, `pullShared`
 - [app_hof.js](app_hof.md) (1): `settingsChanged`
 - [app_alle.js](app_alle.md) (1): `connected`
 
 ## Bietet an (BF_APP)
 
-`connected`, `api`, `setSyncStatus`, `setBase`, `pushPlanNow`, `pushNextNow`, `pushVorratNow`, `scheduleNextPush`, `schedulePlanPush`, `syncNow`, `runPullSync`, `wgSettings`, `settingsChanged`, `pushSettingsNow`, `applySettings`, `pullShared`, `setBringList`, `bringDiff`, `syncToBring`, `undoBring`, `forgetWgStand`
+`connected`, `api`, `setSyncStatus`, `setBase`, `pushPlanNow`, `pushNextNow`, `pushVorratNow`, `scheduleNextPush`, `schedulePlanPush`, `syncNow`, `runPullSync`, `wgSettings`, `settingsChanged`, `pushSettingsNow`, `applySettings`, `pullShared`, `setBringList`, `reloadBring`, `bringDiff`, `syncToBring`, `undoBring`, `forgetWgStand`
 
 ---
 Zurück: [App-Karte](../app-karte.md)
