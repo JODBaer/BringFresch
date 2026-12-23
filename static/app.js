@@ -403,6 +403,15 @@
     return `${n.goals.includes("kcal") ? `<b>${k}</b>` : k} · ${n.goals.includes("protein") ? `<b>${p}</b>` : p}${tags}`;
   }
 
+  // «Zurück» auf Android schliesst ein eigenes Blatt (kein <dialog>, die schliesst Chrome selbst) statt die App (Issue #76).
+  // Beim Öffnen aufrufen, die zurückgegebene Funktion beim Schliessen. Ohne CloseWatcher (iPhone, Firefox) passiert nichts.
+  function onBack(close) {
+    if (!window.CloseWatcher) return () => {};
+    const w = new window.CloseWatcher();
+    w.onclose = () => close();
+    return () => w.destroy();
+  }
+
   // Aufklappen ohne <details> (ging auf dem iPhone nicht auf: Issue #36, App-Prüfung 6): Knopf class="fold", der Inhalt steht
   // gleich dahinter (hidden). data-fold="<name>" merkt sich offen/zu, damit es nach dem Neuzeichnen offen bleibt (foldOpen).
   const folds = new Set();
@@ -416,7 +425,7 @@
     if (b.dataset.fold) { if (on) folds.add(b.dataset.fold); else folds.delete(b.dataset.fold); }
   });
 
-  Object.assign(app, { zoomed, foldOpen, meMember, nutritionOf, nutritionHTML, emptyDay, DATA, CORE, isoWeek, weekKey, plusWeek, portionsFor, formatAmount, formatCookAmount, cleanIngredient, hasWord,
+  Object.assign(app, { onBack, zoomed, foldOpen, meMember, nutritionOf, nutritionHTML, emptyDay, DATA, CORE, isoWeek, weekKey, plusWeek, portionsFor, formatAmount, formatCookAmount, cleanIngredient, hasWord,
     bringItemId, bringPayload, importer, DAYS, MONTHS, DEFAULT_SERVINGS, DEFAULT_MEMBERS, APP_VERSION, DONATE_URL,
     REPO_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, STORE, load, save, remove, baseKey, SYNC_KEY, PLAN_UPDATED_KEY,
     VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY, PLAN_WEEK_KEY, DINNER_KEY, NEXT_KEY, SITES_KEY, VOTE_KEY, ME_KEY,
