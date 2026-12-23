@@ -61,5 +61,6 @@ const freigabe = {
 writeFileSync(path.join(out, "freigabe.json"), JSON.stringify(freigabe, null, 1));
 cpSync(path.join(root, "tools", "stage", "freigabe.js"), path.join(out, "freigabe.js"));
 edit("manifest.json", s => s.replace(/"name": "Obsonare"/, '"name": "Obsonare Test"').replace(/"short_name": "Obsonare"/, '"short_name": "Obsonare Test"'));
-edit("sw.js", s => s.replace(/bringfrisch-cache-/, "bringfrisch-stage-cache-"));
+// Cache heisst wie die Version (ohne Tags: wie der Commit): jeder Bau räumt den alten Cache weg, im Quellcode zählt niemand hoch
+edit("sw.js", s => s.replace(/bringfrisch-cache-v\d+/, `bringfrisch-stage-cache-${version || freigabe.sha}`));
 console.log(`dist-stage/ gebaut (Server: ${STAGE_WORKER}${version ? `, Version ${version}` : ""}, ${freigabe.changes.length} Änderung(en) seit ${lastTag || "–"})`);

@@ -49,6 +49,7 @@ try {
   const stageApp = r4.status === 0 ? readFileSync(path.join(stageOut, "app.js"), "utf8") : "";
   const stageUpd = r4.status === 0 ? readFileSync(path.join(stageOut, UPDATE_FILE), "utf8") : "";
   check(/^[ \t]*const APP_VERSION = "1\.6\.8-test\.3";/m.test(stageApp), "Test-Version: Versionszeile 1.6.8-test.3");
+  check(r4.status === 0 && readFileSync(path.join(stageOut, "sw.js"), "utf8").includes("'bringfrisch-stage-cache-1.6.8-test.3'"), "Test-Version: Cache des Service Workers heisst wie die Version");
   check(!!pattern && stageUpd.includes(pattern.trim()), "Test-Version: Suchmuster in «Aktualisieren» unverändert");
   const r5 = spawnSync(process.execPath, ["--check", path.join(stageOut, "app.js")], { encoding: "utf8" });
   check(r5.status === 0, "Test-Version: app.js gültiges JavaScript");
