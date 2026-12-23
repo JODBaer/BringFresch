@@ -18,7 +18,7 @@ Alle Chats sind abgeschlossen. Ein neuer Chat startet von hier aus, ohne einen a
 
 - **v1.20.0 ist bei der WG** (Wochenwahl aus PR 62; Joshua hat am 22.12. aus Versehen freigegeben).
 - Issue #63/#65: Wochenwahl-Kacheln etwas kürzer (9:10), Rezepte darunter 3 pro Zeile, Titelbalken fährt beim Hinunterscrollen weg.
-- Offen: Platz des WG-Rankings (nach den 14 / ganz unten / schwebender Knopf) – Joshua entscheidet. Zurück-Geste auf Android – wartet auf Joshuas «go».
+- Offen: Platz des WG-Rankings (nach den 14 / ganz unten / schwebender Knopf) – Joshua entscheidet. Zurück-Geste auf Android – gebaut (Issue #76), wartet auf Prüfung am echten Handy.
 - Die 4 UI-Fehler vom 16.12. (Donnerstag/Montag-Ablauf C, C2, D) treten nicht mehr auf.
 
 ## Als Nächstes

@@ -1460,6 +1460,17 @@ await step(B, "Start verbunden: WG-Plan geladen, Android-Stil, dunkel", async ()
   await until(B, () => document.getElementById("openVoteKw").textContent === "46" && document.getElementById("openVoteBtn").classList.contains("due"), "Kalender «KW 46» mit Punkt fehlt");
   await shot(B, "01-start-karte");
 });
+await step(B, "Android «Zurück»: Reiter → Plan, Menü-Blatt zu, App bleibt offen (Issue #76)", async () => {
+  await tap(B, '[data-tab="shop"]');
+  await tap(B, '[data-tab="season"]');
+  await B.page.goBack();
+  await until(B, () => !document.getElementById("tab-plan").hidden && document.getElementById("tab-season").hidden, "Zurück führt nicht zum Plan");
+  await B.page.evaluate(() => window.BF_APP.openMenuSheet(0));
+  await until(B, () => document.getElementById("msheet").classList.contains("show"), "Menü-Blatt geht nicht auf");
+  await B.page.evaluate(() => document.activeElement.blur()); // Escape = dasselbe Schliess-Signal wie die Zurück-Geste (CloseWatcher)
+  await B.page.keyboard.press("Escape");
+  await until(B, () => !document.getElementById("msheet").classList.contains("show") && !document.getElementById("tab-plan").hidden, "Zurück schliesst das Menü-Blatt nicht");
+});
 
 let cand = [];
 await step(B, "Kalender unten links öffnet die Wochenwahl mit 14 Gerichten in 2 Spalten", async () => {

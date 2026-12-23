@@ -507,7 +507,10 @@
       `<button type="button" class="mswap-d mseason-d" data-season="${esc(o.key)}" aria-pressed="${String(day.season_key || "").split("+").includes(o.key)}">${esc(o.label)}</button>`).join("");
     showSheet();
   }
+  let sheetBack = () => {};
   function showSheet() {
+    sheetBack();
+    sheetBack = app.onBack(() => closeMenuSheet());
     $("msearch").value = "";
     setMore(false);
     sheetOptions();
@@ -540,6 +543,8 @@
   })();
   // back = false: es geht anderswo weiter (Formular, Einfügen, Gericht gewählt); sonst aus der Wochenwahl zurück in die Wahl
   function closeMenuSheet(back = true) {
+    sheetBack();
+    sheetBack = () => {};
     $("msearch").blur();
     $("msheet").classList.remove("show");
     $("mscrim").classList.remove("show");
