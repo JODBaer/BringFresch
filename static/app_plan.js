@@ -206,7 +206,7 @@
       <div class="more"><div><div class="inner">
         <ul class="ing">${vegChips(day, idx)}${ings.length ? ings.map(x => `<li>${x.amt ? `<b>${esc(x.amt)}</b> ` : ""}${esc(x.name)}</li>`).join("") : `<li class="none">${day.empty ? "Noch kein Menü – Gericht antippen oder Wochenwahl starten" : day.is_leftovers ? "Was im Kühlschrank ist – nichts einkaufen" : "Keine Zutaten hinterlegt"}</li>`}</ul>
         ${nutriLine(day)}
-        <div class="links">${recipeHref(day) ? `<a href="${esc(recipeHref(day))}" target="_blank" rel="noopener">${day.source_url ? "Zum Rezept ↗" : esc(recipeLinkLabel(day))}</a>` : ""}<button type="button" class="sw" data-pick="${idx}">Wechseln</button>${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
+        <div class="links">${recipeHref(day) ? `<a href="${esc(recipeHref(day))}" target="_blank" rel="noopener">${day.source_url && !app.hasSteps(day) ? "Zum Rezept ↗" : esc(recipeLinkLabel(day))}</a>` : ""}<button type="button" class="sw" data-pick="${idx}">Wechseln</button>${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
       </div></div></div>
     </div>`;
   }
@@ -793,6 +793,6 @@
   })();
 
   app.subscribe(renderHeader);
-  Object.assign(app, { openMenuSheet, renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
+  Object.assign(app, { dayIngredients, openMenuSheet, renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
     importPlanFromHash, renderDays, scroller, fitDensity, countDish, setChip });
 })();

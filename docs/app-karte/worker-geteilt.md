@@ -2,7 +2,7 @@
 
 *Geteilte Rezepte: alle WGs greifen auf denselben Bestand zu. Eigene Rezepte einer WG sind standardmässig für alle*
 
-`worker/src/geteilt.js` · 75 Zeilen
+`worker/src/geteilt.js` · 77 Zeilen
 
 ## Importiert
 

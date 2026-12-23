@@ -2,7 +2,7 @@
 
 *Obsonare: Eigene Rezepte (von Hand oder mit Link einer Rezeptseite), bearbeiten, löschen*
 
-`static/recipe_importer.js` · 149 Zeilen · Platz 6 von 23 in der Ladereihenfolge
+`static/recipe_importer.js` · 161 Zeilen · Platz 6 von 24 in der Ladereihenfolge
 
 Daten / Hilfsdatei, global geladen (siehe Kopf der Datei).
 

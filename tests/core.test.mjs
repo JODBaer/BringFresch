@@ -456,6 +456,20 @@ check(C.formatAmount(0.5, "Stk") === "1 Stk" && C.formatAmount(1.5, "Stk") === "
   const pr = C.leftoverPrompt({ n: 4, vegi: 1, staples: ["Salz", "Öl"] });
   check(/4 Personen, davon 1 vegetarisch/.test(pr) && /höchstens 8 Zutaten/.test(pr) && /Salz, Öl/.test(pr), "Reste-Prompt: Esser, vegi, einfach, Vorrat");
   check(C.aiUrl("chatgpt", "a b").endsWith("?q=a%20b") && C.aiUrl("gemini", "x") === "https://gemini.google.com/app" && C.aiUrl("andere", "x") === null, "Lieblings-KI: Adresse mit Prompt, wo möglich");
+  // Foto mit KI / Text einfügen (plan.md Schritt 5): Antworten, wie ChatGPT, Claude und Gemini sie schreiben, und freier Text
+  const P = C.parseRecipeText;
+  const ai = P("```\nOBSONARE-REZEPT\nTitel: Älplermagronen\nPortionen: 4\nZeit aktiv: 25 Min.\nZeit total: 1 Std. 10 Min.\nErnährung: Vegi\nZutaten:\n400 g Kartoffeln\n½ TL Salz\n2-3 Zwiebeln\nSchritte:\n1. Kochen.\n2. 10 Min. backen.\n```\nMöchtest du noch etwas?");
+  check(ai.title === "Älplermagronen" && ai.servings === 4 && ai.active === 25 && ai.total === 70 && ai.diet === "vegi" && ai.ingredients.join("|") === "400 g Kartoffeln|0.5 TL Salz|3 Zwiebeln" && ai.steps === "1. Kochen.\n2. 10 Min. backen.", "KI-Antwort im Codeblock: alles gelesen, Nachsatz weg");
+  const md = P("Klar, hier ist dein Rezept:\n\n**OBSONARE-REZEPT**\n**Titel:** Lachs-Curry\n**Hinweis:** geschätzt\n**Portionen:** 2\n**Ernährung:** Fleisch\n**Zutaten:**\n* 300 g Lachs\n* 2 Dosen Kokosmilch\n* 1 1/2 EL Currypaste\n**Schritte:**\n1. Anbraten.");
+  check(md.title === "Lachs-Curry" && md.estimated && md.diet === "fleisch" && md.ingredients.join("|") === "300 g Lachs|2 Dose Kokosmilch|1.5 EL Currypaste", "KI-Antwort mit Markdown und Einleitung, «geschätzt» erkannt");
+  const wa = P("🥕 Rüeblisuppe 🥕\nfür 2 Personen\n500g Rüebli\n1 Zwiebel\nRüebli schneiden und kochen.\n#suppe #vegi");
+  check(wa.title === "Rüeblisuppe" && wa.servings === 2 && wa.ingredients.join("|") === "500 g Rüebli|1 Zwiebel" && wa.steps === "Rüebli schneiden und kochen.", "WhatsApp-Text ohne Überschriften");
+  const ig = P("Pasta al Limone\n\nZutaten (4 Personen):\n- 500 Gramm Spaghetti\n- Salz\nFür die Sauce:\n- Butter 50 g\n\nZubereitung\nWasser kochen.\nhttps://www.instagram.com/p/abc/");
+  check(ig.servings === 4 && ig.ingredients.join("|") === "500 g Spaghetti|Salz|50 g Butter" && ig.steps === "Wasser kochen." && ig.url === "https://www.instagram.com/p/abc/", "Instagram-Beschreibung: Zutaten, Zwischentitel weg, Link bleibt");
+  const pp = C.photoPrompt();
+  check(P(pp) === null && P("Schick mir das Foto.") === null && P("") === null, "Anweisung selbst, Rückfrage oder nichts: kein Rezept");
+  check(P(`${pp}\n\nOBSONARE-REZEPT\nTitel: Reis\nZutaten:\n200 g Reis`).title === "Reis", "ganzes Gespräch kopiert: nur die Antwort zählt");
+  check(C.isSocialLink("https://www.instagram.com/reel/x/") && C.isSocialLink("https://vm.tiktok.com/x") && !C.isSocialLink("https://fooby.ch/instagram.com/"), "Instagram/TikTok erkannt");
   check(C.dayKey(new Date(2026, 11, 3)) === "2026-12-03", "dayKey: lokaler Tag");
 }
 
