@@ -52,7 +52,8 @@
   const setBase = (n, updated, data, extra) => save(baseKey(n), { updated, data, ...(extra || {}) });
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // Was ein Mensch an einem Tag ändert (Rezeptdaten selbst kommen aus der Datenbank und zählen nicht als Änderung)
-  const dayView = d => d && [d.id, d.title, [...(d.eaters || [])].sort(), d.leftover_buffer, d.extra_guests || 0, d.time || "", !!d.empty, d.servings || 0];
+  const dayView = d => d && [d.id, d.title, [...(d.eaters || [])].sort(), d.leftover_buffer, d.extra_guests || 0, d.time || "", !!d.empty, d.servings || 0,
+    ...(d.cooked ? ["gekocht"] : [])]; // nur wenn gesetzt: so passt der gemerkte Stand älterer Versionen weiter
   const planViews = plan => (plan || []).map(dayView);
   const byIndex = (x, i) => i;
   function merge3(base, mine, theirs, keyOf, view = x => x) {

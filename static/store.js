@@ -41,6 +41,7 @@
     SEARCH_SITE_KEY: "bringfrisch_search_site",    // «Rezept suchen auf»: swissmilk | fooby | google
     FILLED_KEY: "bringfrisch_bring_filled",        // Tag (JJJJ-MM-TT), an dem dieses Handy Bring! gefüllt hat – Karte «Alles auf Bring! · Bring! öffnen» (Schritt 2)
     AI_KEY: "bringfrisch_fav_ai",                  // Lieblings-KI für «Foto mit KI» / Reste-Rezept: chatgpt | claude | gemini | andere (Joshua 25.11.)
+    COOK_KEY: "bringfrisch_cook",                  // Kochseite: { key, done } – was beim aktuellen Gericht abgehakt ist
     PUSH_KEY: "bringfrisch_push"                   // Benachrichtigungen: { on, id, prefs: { voted, nudge, market }, remind } – Abo dieses Handys
   };
   // Schlüssel mit Zusatz

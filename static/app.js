@@ -318,8 +318,8 @@
       if (old) fresh = BASE_RECIPES.find(r => r.id === old.id);
       if (fresh && fresh.addons) fresh = CORE.withSeason(fresh, old ? old.key : day.season_key, currentMonth());
       if (fresh) {
-        const { eaters, leftover_buffer, extra_guests, time, time_by } = day;
-        plan[idx] = { ...fresh, day: DAYS[idx], eaters, leftover_buffer, extra_guests, ...(time ? { time, time_by } : {}) };
+        const { eaters, leftover_buffer, extra_guests, time, time_by, cooked } = day;
+        plan[idx] = { ...fresh, day: DAYS[idx], eaters, leftover_buffer, extra_guests, ...(time ? { time, time_by } : {}), ...(cooked ? { cooked } : {}) };
       }
     });
     return plan;

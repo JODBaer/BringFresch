@@ -436,5 +436,17 @@ check(C.formatAmount(0.5, "Stk") === "1 Stk" && C.formatAmount(1.5, "Stk") === "
   check(C.dayKey(new Date(2026, 11, 3)) === "2026-12-03", "dayKey: lokaler Tag");
 }
 
+{ // Kochseite: Anleitung in Schritte, «Dazu» pro Esser, «gekocht» beginnt jede Woche neu
+  const st = C.cookSteps("Reis kochen. Zwiebel anbraten, ca. 10 Min. Kompott köcheln (15 Min.). Käse drüber.");
+  check(st.length === 3 && st[1] === "Zwiebel anbraten, ca. 10 Min. Kompott köcheln (15 Min.).", `cookSteps: ein Schritt pro Satz, «Min.» trennt nicht (${st.join(" | ")})`);
+  check(C.cookSteps("1. Lauch rüsten\n2) Braten\n\n- Servieren").join("|") === "Lauch rüsten|Braten|Servieren" && C.cookSteps("").length === 0 && C.cookSteps(undefined).length === 0, "cookSteps: eigene Zeilen und Nummern");
+  const mem = [{ id: "a", diet: "fleisch" }, { id: "b", diet: "fleisch" }, { id: "c", diet: "vegi" }];
+  const ex = C.dayExtras({ diet: "vegi", eaters: ["a", "b", "c"], leftover_buffer: 1 }, mem);
+  check(ex.map(x => `${x.amount}${x.unit} ${x.who}`).join("|") === "300g 2 mit Fleisch|100g 1 vegi|200g ", `dayExtras: Fleisch, Grillkäse, Salat (${ex.map(x => x.amount).join()})`);
+  check(C.dayExtras({ eaters: [], leftover_buffer: 2 }, mem).length === 0, "dayExtras: niemand zuhause = nichts");
+  const p = [{ cooked: true }, {}];
+  check(C.resetGuests(p) && !("cooked" in p[0]), "neue Woche: «gekocht» ist weg");
+}
+
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
 process.exit(fails ? 1 : 0);

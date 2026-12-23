@@ -184,11 +184,11 @@
     const cols = Math.ceil(state.members.length / 2);
     const ings = dayIngredients(day);
     const b = day.leftover_buffer || 0;
-    return `<div class="prow${idx === today ? " today" : ""}${idx === openIdx ? " open" : ""}${day.empty ? " unplanned" : ""}" data-i="${idx}">
+    return `<div class="prow${day.cooked ? " cooked" : ""}${idx === today ? " today" : ""}${idx === openIdx ? " open" : ""}${day.empty ? " unplanned" : ""}" data-i="${idx}">
       <div class="phead">
         <button type="button" class="pday" aria-expanded="${idx === openIdx}" aria-label="${DAYS[idx]}: ganzes Menü zeigen">${DAYS[idx].slice(0, 2)}</button>
         <div class="dish">
-          <button type="button" class="t"${day.empty ? ` data-pick="${idx}"` : ""} aria-expanded="${idx === openIdx}" aria-label="${DAYS[idx]}: ${esc(day.title)} – ${day.empty ? "Gericht wählen" : "ganzes Menü zeigen"}">${esc(day.title)}</button>
+          <button type="button" class="t"${day.empty ? ` data-pick="${idx}"` : ""} aria-expanded="${idx === openIdx}" aria-label="${DAYS[idx]}: ${esc(day.title)} – ${day.empty ? "Gericht wählen" : `${day.cooked ? "gekocht, " : ""}ganzes Menü zeigen`}">${esc(day.title)}</button>
           <span class="meta">${esc(dayMeta(day))}${mnut(day)}${day.time ? ` · <span class="by">🕖 ${esc(day.time)}${day.time_by ? ` (${esc(day.time_by)})` : ""}</span>` : ""}</span>
         </div>
         <div class="who${many ? " many" : ""}"${many ? ` style="--cols:${cols}"` : ""}>${state.members.map((m, k) => {
@@ -203,7 +203,7 @@
       <div class="more"><div><div class="inner">
         <ul class="ing">${vegChips(day, idx)}${ings.length ? ings.map(x => `<li>${x.amt ? `<b>${esc(x.amt)}</b> ` : ""}${esc(x.name)}</li>`).join("") : `<li class="none">${day.empty ? "Noch kein Menü – Gericht antippen oder Wochenwahl starten" : day.is_leftovers ? "Was im Kühlschrank ist – nichts einkaufen" : "Keine Zutaten hinterlegt"}</li>`}</ul>
         ${nutriLine(day)}
-        <div class="links">${recipeHref(day) ? `<a href="${esc(recipeHref(day))}" target="_blank" rel="noopener">${day.source_url ? "Zum Rezept ↗" : esc(recipeLinkLabel(day))}</a>` : ""}<button type="button" class="sw" data-pick="${idx}">Wechseln</button>${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
+        <div class="links">${app.canCook(day) ? `<button type="button" class="cook" data-cook="${idx}">Kochen</button>` : ""}${recipeHref(day) ? `<a href="${esc(recipeHref(day))}" target="_blank" rel="noopener" aria-label="${esc(recipeLinkLabel(day))}">${day.source_url ? "Rezept ↗" : "Google ↗"}</a>` : ""}<button type="button" class="sw" data-pick="${idx}">Wechseln</button>${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
       </div></div></div>
     </div>`;
   }
@@ -285,6 +285,17 @@
     bumpNum(idx);
   }
 
+  // Gericht durchstreichen = gekocht (Joshua 24.12., kein Knopf): nach rechts wischen, nach links nimmt es zurück.
+  // Heute geht es immer, an anderen Tagen nur aufgeklappt. Steht im Plan, gilt also für die ganze WG. Der Grundvorrat bleibt bei «Woche gekocht».
+  function setCooked(idx, on) {
+    if (on) state.plan[idx].cooked = true;
+    else delete state.plan[idx].cooked;
+    savePlan();
+    refresh();
+    toast(`${DAYS[idx].slice(0, 2)}: ${on ? "gekocht ✓" : "doch nicht gekocht"}`, { label: "Rückgängig", run: () => setCooked(idx, !on) });
+  }
+  const canStrike = idx => idx >= 0 && !state.viewNext && !!state.plan[idx] && !state.plan[idx].empty && (idx === todayIndex() || idx === openIdx);
+
   $("days").addEventListener("click", e => {
     const row = e.target.closest(".prow");
     if (!row) return;
@@ -299,6 +310,7 @@
     if (e.target.closest("[data-inc]")) return setBuffer(idx, ((state.plan[idx].leftover_buffer || 0) + 1) % 7);
     const veg = e.target.closest("[data-veg]");
     if (veg) return setVeg(idx, veg.dataset.veg);
+    if (e.target.closest("[data-cook]")) return app.openCook(idx);
     if (e.target.closest("[data-pick]")) return openMenuSheet(idx, e.target.closest("button"));
   });
 
@@ -720,14 +732,29 @@
   $("weekChip").onclick = () => setWeekView(!state.viewNext);
   (function weekSwipe() {
     let sx = null, sy = 0;
-    let startRow = -1;
+    let startRow = -1, slide = null;
+    const toStrike = () => canStrike(startRow) && !state.plan[startRow].cooked;
+    const slideBack = () => { if (slide) { slide.classList.remove("striking", "willcook"); slide.style.removeProperty("--strike"); } slide = null; };
     $("days").addEventListener("touchstart", e => {
       const row = e.touches.length === 1 && e.target.closest && e.target.closest(".prow");
       startRow = row ? +row.dataset.i : -1;
-      sx = (canViewNext() || startRow === openIdx) && e.touches.length === 1 ? e.touches[0].clientX : null;
+      sx = (canViewNext() || startRow === openIdx || canStrike(startRow)) && e.touches.length === 1 ? e.touches[0].clientX : null;
       sy = sx === null ? 0 : e.touches[0].clientY;
     }, { passive: true });
+    // nach rechts wischen: der Strich durch den Namen wächst mit dem Finger, ab 70 px gilt er
+    $("days").addEventListener("touchmove", e => {
+      if (sx === null || !toStrike()) return;
+      if (e.touches.length !== 1 || app.zoomed() || app.dragging) return slideBack();
+      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (!slide && !(dx > 14 && dx > Math.abs(dy) * 1.5)) return;
+      slide = slide || $("days").children[startRow];
+      slide.classList.add("striking");
+      slide.classList.toggle("willcook", dx > 70 && Math.abs(dy) < 40);
+      slide.style.setProperty("--strike", `${Math.max(0, Math.min(100, dx / 0.7))}%`);
+    }, { passive: true });
+    $("days").addEventListener("touchcancel", () => { sx = null; slideBack(); }, { passive: true });
     $("days").addEventListener("touchend", e => {
+      slideBack();
       if (sx === null) return;
       if (app.zoomed()) { sx = null; return; } // gezoomt = Ansicht verschieben, nicht Woche wechseln
       if (app.dragging || app.justDragged) { sx = null; return; }
@@ -735,6 +762,9 @@
       const dx = t.clientX - sx, dy = t.clientY - sy;
       sx = null;
       if (!(Math.abs(dx) > 70 && Math.abs(dy) < 40)) return;
+      // heute oder offener Tag: nach rechts = gekocht, nach links nimmt es zurück
+      if (dx > 0 && toStrike()) return setCooked(startRow, true);
+      if (dx < 0 && canStrike(startRow) && state.plan[startRow].cooked) return setCooked(startRow, false);
       // aufgeklappter Tag nach links wischen = Menü wechseln (Issue #29), sonst Woche wechseln
       if (dx < 0 && startRow >= 0 && startRow === openIdx && !state.plan[startRow].empty) return openMenuSheet(startRow);
       if (canViewNext()) setWeekView(dx < 0);
@@ -785,5 +815,5 @@
   })();
 
   Object.assign(app, { openMenuSheet, renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
-    importPlanFromHash, renderDays, scroller, fitDensity, countDish, setChip });
+    importPlanFromHash, renderDays, scroller, fitDensity, countDish, setChip, dayIngredients });
 })();

@@ -55,10 +55,13 @@
   // Gast = zusätzliche Person (Joshua 3.12./4.12.): an jedem Tag eintragbar und sichtbar (Issue #42) und zählt immer mit –
   // «G2» = +2 in der Zahl rechts und im Einkauf (offene Tage kaufen trotzdem nichts). Jede neue Woche ohne Gäste (resetGuests).
   const guestsOf = day => (day && day.extra_guests) || 0;
-  // Plan aus der Vorwoche bleibt stehen, die Gäste nicht: auf 0, Rückgabe = ob sich etwas geändert hat
+  // Plan aus der Vorwoche bleibt stehen, Gäste und «gekocht» nicht: zurücksetzen, Rückgabe = ob sich etwas geändert hat
   function resetGuests(plan) {
     let changed = false;
-    (plan || []).forEach(d => { if (d && d.extra_guests) { d.extra_guests = 0; changed = true; } });
+    (plan || []).forEach(d => {
+      if (d && d.extra_guests) { d.extra_guests = 0; changed = true; }
+      if (d && d.cooked) { delete d.cooked; changed = true; }
+    });
     return changed;
   }
   function portionsFor(day) {
@@ -249,6 +252,44 @@
     });
   }
 
+  // Was pro Tag zur gemeinsamen Basis dazukommt («Alles für alle»): Proteine je anwesendem Esser und Salat.
+  // Einkaufsliste und Kochseite rechnen damit gleich. who = für wen («3 mit Fleisch»), leer = für alle.
+  function dayExtras(day, members) {
+    const portions = portionsFor(day);
+    if (portions === 0 || day.is_leftovers || day.empty) return [];
+    const out = [];
+    const add = (name, unit, amount, cat, who) => out.push({ name, unit, amount, cat, who });
+    const present = members.filter(m => day.eaters.includes(m.id));
+    const count = diet => present.filter(m => m.diet === diet).length;
+    const meat = count("fleisch"), vegi = count("vegi"), vegan = count("vegan");
+    const forMeat = `${meat} mit Fleisch`, forVegi = `${vegi} vegi`;
+    const meatSwap = day.meat_swap; // Grundrezepte: z.B. Pouletschenkel aufs Blech statt Speck/Steak
+    if (meat > 0 && day.diet !== "fleisch" && meatSwap) add(meatSwap.name, meatSwap.unit, meatSwap.amount * meat, meatSwap.bring_cat, forMeat);
+    else if (meat > 0 && day.diet !== "fleisch" && !day.no_addons) add("Schweizer Speckwürfeli / Rindssteak", "g", 150 * meat, "Fleisch & Fisch", forMeat);
+    const swap = day.vegi_swap; // z.B. Vegi-Nuggets statt Grillkäse
+    if (vegi > 0 && swap) add(swap.name, swap.unit, swap.amount * vegi, swap.bring_cat, forVegi);
+    else if (vegi > 0 && !day.no_addons) add("Schweizer Grillkäse / Halloumi", "g", 100 * vegi, "Milch & Käse", forVegi);
+    if (vegan > 0) add("Tofu / veganer Reibkäse", "Portion", vegan, "Milch & Käse", `${vegan} vegan`);
+    // Frische Beilage (nicht zu Müesli, Café complet, Fondue …: no_salad)
+    if (!day.no_salad) add("Nüsslisalat / Saisonsalat", "g", 50 * portions, "Obst & Gemüse", "");
+    return out;
+  }
+
+  // Anleitung in Schritte teilen (Kochseite): eigene Zeilen bleiben, sonst ein Schritt pro Satz.
+  // «10 Min. Kompott», «ca. 5», «z.B. Lauch» sind kein Satzende – lieber ein längerer Schritt als ein zerrissener.
+  function cookSteps(text) {
+    return String(text || "").split(/\r?\n/).flatMap(line => {
+      const parts = [];
+      line.split(/\s+/).filter(Boolean).forEach(word => {
+        const last = parts[parts.length - 1];
+        const ends = last && /[.!?]\)?$/.test(last) && !/(^|[\s(.])(\d+|min|std|sek|ca|evtl|bzw|usw|inkl|z\.b|b|tl|el|st|stk)\.$/i.test(last);
+        if (!last || (ends && /^[A-ZÄÖÜ]/.test(word))) parts.push(word);
+        else parts[parts.length - 1] = `${last} ${word}`;
+      });
+      return parts;
+    }).map(s => s.replace(/^(\d+[.)]|[-•*])\s+/, "").trim()).filter(s => s && !/^\d+[.)]?$/.test(s));
+  }
+
   // Einkaufsliste der Woche aus Plan, Mitbewohnern, Grundvorrat und dem Stand auf Bring!
   // state = { plan, members, staples, bringItems } -> [{ name, bring, unit, amount, cat, isStaple, isOnBring, from, spec }]
   function shoppingList(state) {
@@ -296,21 +337,8 @@
         add(ing.name.trim(), (ing.unit || "").trim(), parseFloat(ing.amount || "1") * scale, ing.bring_cat, day.title);
       });
 
-      // 2. Individuelle Proteine je anwesendem Esser
-      const present = state.members.filter(m => day.eaters.includes(m.id));
-      const meat = present.filter(m => m.diet === "fleisch").length;
-      const vegi = present.filter(m => m.diet === "vegi").length;
-      const vegan = present.filter(m => m.diet === "vegan").length;
-      const meatSwap = day.meat_swap; // Grundrezepte: z.B. Pouletschenkel aufs Blech statt Speck/Steak
-      if (meat > 0 && day.diet !== "fleisch" && meatSwap) add(meatSwap.name, meatSwap.unit, meatSwap.amount * meat, meatSwap.bring_cat, day.title);
-      else if (meat > 0 && day.diet !== "fleisch" && !day.no_addons) add("Schweizer Speckwürfeli / Rindssteak", "g", 150 * meat, "Fleisch & Fisch", day.title);
-      const swap = day.vegi_swap; // z.B. Vegi-Nuggets statt Grillkäse
-      if (vegi > 0 && swap) add(swap.name, swap.unit, swap.amount * vegi, swap.bring_cat, day.title);
-      else if (vegi > 0 && !day.no_addons) add("Schweizer Grillkäse / Halloumi", "g", 100 * vegi, "Milch & Käse", day.title);
-      if (vegan > 0) add("Tofu / veganer Reibkäse", "Portion", vegan, "Milch & Käse", day.title);
-
-      // 3. Frische Beilage (nicht zu Müesli, Café complet, Fondue …: no_salad)
-      if (!day.no_salad) add("Nüsslisalat / Saisonsalat", "g", 50 * portions, "Obst & Gemüse", day.title);
+      // 2. Proteine pro Esser und Salat
+      dayExtras(day, state.members).forEach(x => add(x.name, x.unit, x.amount, x.cat, day.title));
     });
 
     // Leerer oder knapper Grundvorrat kommt NICHT von selbst auf die Liste (Variante C): er steht beim Einkauf unter
@@ -1532,7 +1560,7 @@
     emptyWeeks, oftLeer, monthsSince, isOld, qtyText, packText, qtyLevels,
     effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
     DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, guestsOf, resetGuests,
-    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList,
+    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, dayExtras, cookSteps,
     nutrientOf, nutritionFor, cleanNutrition, nutritionTag, GOAL_WORD, goalsOf, toggleGoal
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);
