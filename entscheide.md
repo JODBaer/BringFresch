@@ -28,6 +28,10 @@
 | 24 | WG-Server kommt mit dem Release-Tag (nach grünen Tests), vor der App | Kein ungetesteter Server mehr von Hand; Server zuerst, damit die neue App ihn schon findet. Rückweg: `wrangler rollback` |
 | 25 | Tägliche Sicherung der WG-Daten im Worker selbst (KV `backup:<Tag>`, 30 Tage) | Schützt vor kaputtem Überschreiben durch einen App-Fehler; bleibt in Cloudflare, nichts landet im öffentlichen Repo |
 | 26 | Grundvorrat neu nach **Variante C** des Entwurfs (`docs/design/grundvorrat-varianten.html`): Mengen pro Artikel, Knappes und Abbuchen vorne beim Einkauf, ein Grundvorrat statt Vorrat + Verwalten, nichts geht ungefragt auf Bring! | Von Joshua am 11.11.2026 im Entwurf gewählt («wir nehmen C»). 12.11.: «man kann es mal umsetzen, dann teste ich» → erste Fassung gebaut (Test-Version), Annahmen in `docs/uebergabe-umbau.md` Abschnitt 4. Ersetzt #16 (Pillen) und die Regel «Antippen = direkt auf Bring!» |
+| 27 | WG-Ranking steht nach den 14 Gerichten der Wochenwahl (Joshua 17.12.2026) | Zuerst wählen, dann das Ergebnis sehen |
+| 28 | Karte «Nächster Schritt» und Bring!-Chip oben im Plan wieder weg, Wochenwahl als kleiner Knopf unten links (Joshua 16.12.2026) | Die Wochenübersicht soll oben aufgeräumt sein |
+| 29 | Geplant wird in Obsonare, eingekauft und abgehakt direkt in der Bring!-App (Joshua 24.12.2026) | Keine zweite Einkaufsliste zum Abhaken |
+| 30 | Keine Rangliste, wer plant oder kocht (Joshua 24.12.2026) | Zuerst Bestehendes testen und brauchbar machen |
 
 ---
 

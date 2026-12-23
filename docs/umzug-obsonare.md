@@ -1,5 +1,7 @@
 # Umzug BringFrisch → Obsonare
 
+> **Stand 24.12.2026: nichts davon ist in `main`.** Speicher und Cache heissen dort weiter `bringfrisch_*`; die Umbenennung liegt nur auf dem Zweig `ccr-315f8b43-5aq49r`. Der Text unten beschreibt den Zustand nach dem Umbau, zuerst [Übergabe: Obsonare 2.0.0](uebergabe-obsonare-2.md) lesen.
+
 Stand 14.11.2026. Der Name in der App ist umgestellt (v2.0.0), ebenso die Speicher auf dem Handy
 (`bringfrisch_…` → `obsonare_…`, alte Daten werden beim ersten Start übernommen, `static/store.js`)
 und der Cache des Service Workers. Was noch fehlt, sind die **Adressen**. Sie brauchen Zugangsdaten

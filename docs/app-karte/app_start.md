@@ -2,7 +2,7 @@
 
 *Start: Dialoge schliessen, Navigation (Tabs), Plan laden (Link, Wochenwechsel), erstes Zeichnen, Service Worker.*
 
-`static/app_start.js` · 120 Zeilen · Platz 24 von 24 in der Ladereihenfolge
+`static/app_start.js` · 141 Zeilen · Platz 24 von 24 in der Ladereihenfolge
 
 ## Benutzt
 

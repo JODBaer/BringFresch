@@ -51,6 +51,26 @@
     if (name === "season" && app.renderRecipes) app.renderRecipes(); // Rezepte: Karten erst beim Öffnen zeichnen
   }
 
+  // «Zurück» auf Android (Issue #76): aus Einkauf, Rezepte, Einstellungen zuerst zum Plan, erst dort aus der App.
+  // Höchstens ein eigener Eintrag im Verlauf, solange ein anderer Reiter offen ist. Nicht auf dem iPhone: dort nähme
+  // Safari das Wischen vom Rand als Zurück.
+  const android = /Android/i.test(navigator.userAgent);
+  let curTab = "plan", leaving = false;
+  function trackTab(name) {
+    curTab = name;
+    if (!android || leaving) return; // Rückweg läuft noch: popstate setzt den Eintrag danach
+    const own = !!(history.state && history.state.tab);
+    if (name === "plan") { if (own) { leaving = true; history.back(); } }
+    else if (!own) history.pushState({ tab: name }, "");
+  }
+  if (android) {
+    if (history.state && history.state.tab) history.replaceState(null, ""); // neu geladen: es beginnt wieder beim Plan
+    window.addEventListener("popstate", () => {
+      if (leaving) { leaving = false; if (curTab !== "plan") history.pushState({ tab: curTab }, ""); return; }
+      if (curTab !== "plan" && !(history.state && history.state.tab)) { curTab = "plan"; showTab("plan"); }
+    });
+  }
+
   // Navigation: Symbole animieren, Tab zeigen (auch «Einstellungen» direkt als Seite)
   document.querySelector(".bnav").addEventListener("click", e => {
     const b = e.target.closest("[data-tab]");
@@ -61,6 +81,7 @@
     clearTimeout(b._anim);
     b._anim = setTimeout(() => b.classList.remove("anim"), 2300);
     showTab(b.dataset.tab);
+    trackTab(b.dataset.tab);
   });
   $("setVoteBtn").onclick = () => app.openVoteFor();
   $("repoLink").href = REPO_URL;
