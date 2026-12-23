@@ -44,7 +44,7 @@
   <main id="scroller">
     <!-- 1. Plan -->
     <section class="tab" id="tab-plan">
-      <div class="sechead"><span id="secTitle">Wochenplan</span><small>Durchstreichen = gekocht</small><button type="button" class="wkchip" id="weekChip" hidden></button></div>
+      <div class="sechead"><span id="secTitle">Wochenplan</span><small id="secHint">Tag antippen = Zutaten, wechseln</small><button type="button" class="wkchip" id="weekChip" hidden></button></div>
       <div class="pad" id="days"></div>
       <p class="saison g" id="seasonHint"></p>
     </section>
@@ -318,7 +318,7 @@
   </main>
 
   <!-- Wochenwahl: kleiner Kalender, schwebt unten links, nur auf dem Plan (Joshua 16.12.); Punkt = Wahl fällig -->
-  <button type="button" class="wahlfab" id="openVoteBtn" aria-label="Wochenwahl"><span class="cal-h" aria-hidden="true">KW</span><b class="cal-n" id="openVoteKw" aria-hidden="true"></b></button>
+  <button type="button" class="wahlfab" id="openVoteBtn" aria-label="Wochenwahl"><span class="cal-h" id="openVoteWord" aria-hidden="true">Wahl</span><b class="cal-n" id="openVoteKw" aria-hidden="true"></b></button>
 
   <nav class="bnav g" aria-label="Hauptnavigation">
     <button type="button" data-tab="plan" aria-current="page"><svg class="icon ic-plan" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 15H5V9h14v10z"/><rect class="pg" x="5" y="9" width="14" height="10" rx="1" opacity="0"/><rect class="entry" x="7" y="11" width="5" height="5" rx="1.2"/></svg><span>Plan</span></button>

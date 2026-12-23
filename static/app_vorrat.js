@@ -226,7 +226,15 @@
     const mkSet = app.shopMarked || new Set(), mkB = app.markedBring ? app.markedBring() : new Set();
     const nameOf = it => bringPayload([it])[0].name;
     const src = mkSet.size ? own.filter(it => mkSet.has(it.name) || !mkB.has(nameOf(it))) : own;
-    const plan = bringPayload(src).map(d => ({ key: "p:" + d.name, name: d.name, spec: d.spec, on: onBringNow(d.name) }));
+    const plan = bringPayload(src).map(d => {
+      const group = own.filter(it => nameOf(it) === d.name), on = group.filter(it => it.isOnBring);
+      const add = src.filter(it => nameOf(it) === d.name && !it.isOnBring);
+      if (!add.length) return { key: "p:" + d.name, name: d.name, spec: d.spec, on: onBringNow(d.name) };
+      // Ein Teil steht schon auf Bring! (z.B. Appenzeller): der Rest kommt dazu, «Rückgängig» stellt die alte Menge zurück
+      const { spec } = CORE.partPayload(group.filter(it => on.includes(it) || add.includes(it)), group);
+      const old = on.length ? (state.bringSpecs || {})[d.name.toLowerCase()] || "" : null;
+      return { key: "p:" + d.name, name: d.name, spec, old, sub: on.length ? `${spec} · kommt dazu: ${add.map(it => it.name).join(", ")}` : "", on: false };
+    });
     const seen = new Set();
     const vor = state.staples.map((st, i) => ({ st, i })).filter(({ st, i }) => isKnapp(st) || oftLeer(st, thisWeek()) || markedV.has(i))
       .filter(({ st }) => { const k = stapleTarget(st).toLowerCase(); return !seen.has(k) && seen.add(k); })
@@ -298,7 +306,8 @@
       const undo = async () => {
         sent.forEach(st => { st.sent = false; });
         if (sent.length) saveStaples();
-        await app.undoBring({ remove: items.map(x => x.name), restore: [] });
+        const more = picked.filter(x => x.old != null); // stand schon drauf, nur die Menge wurde grösser
+        await app.undoBring({ remove: picked.filter(x => x.old == null).map(x => x.name), restore: more.map(x => ({ name: x.name, spec: x.old })) });
       };
       const undoOnce = async () => { clearInterval(undoTimer); undoLeft = 0; undoRun = null; renderTray(); await undo(); }; // nur einmal (Hinweis oder Knopf)
       toast(`${pushed || items.length} auf Bring! ✓`, { label: "Rückgängig", run: undoOnce });

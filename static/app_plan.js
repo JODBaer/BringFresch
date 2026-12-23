@@ -19,7 +19,11 @@
     const kwNext = isoWeek(plusWeek());
     $("weekLabel").textContent = state.viewNext ? `KW ${kwNext} · nächste Woche` : `KW ${kwNow} · ${MONTHS[now.getMonth()]}`;
     $("appbar").classList.toggle("nextwk", state.viewNext);
-    $("secTitle").textContent = state.viewNext ? `Nächste Woche` : "Wochenplan";
+    // Niemand hat gewählt, die App hat die Woche selbst gefüllt: das steht darüber (App-Test 24.12.)
+    const auto = !!(state.plan && state.plan.length) && state.plan.every(d => d && d.auto);
+    $("secTitle").textContent = auto ? "Vorschlag" : state.viewNext ? "Nächste Woche" : "Wochenplan";
+    $("secHint").textContent = auto ? "zufällig, noch nicht gewählt" : state.viewNext || (state.plan || []).some(d => d.cooked)
+      ? "Tag antippen = Zutaten, wechseln" : "Gericht durchstreichen = gekocht"; // bis es jemand diese Woche getan hat
     const chip = $("weekChip");
     chip.hidden = !canViewNext();
     chip.textContent = state.viewNext ? `← KW ${kwNow}` : `KW ${kwNext} →`;
@@ -131,7 +135,7 @@
   };
 
   // ---------------------------------------------------------------------------
-  // Plan-Ansicht (Redesign): Tag = Menü auf/zu · Gericht = wechseln · Kreise = mitessen · Zahl = +1
+  // Plan-Ansicht (Redesign): Tag oder Gericht = Menü auf/zu (dort wechseln) · Kreise = mitessen · Zahl = +1
   // ---------------------------------------------------------------------------
   const CHEV = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>`;
   let openIdx = -1;
@@ -814,6 +818,7 @@
     update(false);
   })();
 
+  app.subscribe(renderHeader);
   Object.assign(app, { openMenuSheet, renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
     importPlanFromHash, renderDays, scroller, fitDensity, countDish, setChip, dayIngredients });
 })();

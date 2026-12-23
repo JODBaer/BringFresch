@@ -1,5 +1,7 @@
 # Übergabe: Obsonare 2.0.0 – Umbau
 
+> **Stand 24.12.2026: noch nicht begonnen.** Punkt 2 (Hofläden & Märkte) ist seit v1.13.0 bei der WG und fällt hier weg. Punkt 3: Joshua hat am 19.11. «FerObsonia» als Schriftzug gewählt (`uebergabe-v2.md`), in der App steht noch «BringFrisch» (Issue #71).
+
 Stand 18.11.2026. Startsatz von Joshua: **«nun auf Obsonare 2.0.0 Umbau starten»**. Dann diese Datei lesen,
 danach `CLAUDE.md`, `docs/uebergabe-v2.md` (Abschnitt «Entscheide Joshua 16.11.») und `docs/umzug-obsonare.md`.
 Der Chat «BringFresh zu Obsonare Umbenennung», der das angefangen hat, ist archiviert. Alles Nötige steht hier.
