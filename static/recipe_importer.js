@@ -52,6 +52,8 @@ class RecipeImporter {
         const amount = m && m[1] ? m[1].replace(",", ".") : "1";
         const unit = m && m[2] ? m[2] : "Stk";
         const name = (m && m[3] ? m[3] : line).trim();
+        // «Salz», «etwas Petersilie» ohne Menge: nach Bedarf statt «1 Stk Salz»
+        if (!(m && (m[1] || m[2])) && /^(salz|pfeffer|muskat|etwas|wenig|einige|nach belieben)\b/i.test(name)) return { name, amount: "", unit: "", bring_cat: this.guessCategory(name) };
         return { name, amount, unit, bring_cat: this.guessCategory(name) };
       });
   }
@@ -87,7 +89,7 @@ class RecipeImporter {
 
   // shared: für alle WGs sichtbar (Standard). Nur «false» wird gespeichert (fehlt = geteilt).
   // nutrition: Nährwerte der Rezeptseite pro Portion (vom WG-Server beim Link-Import), sonst schätzt die App aus den Zutaten
-  createCustomRecipe({ title, url = "", diet = "vegi", servings = 4, ingredientsText = "", instructions = "", shared = true, nutrition }) {
+  createCustomRecipe({ title, url = "", diet = "vegi", servings = 4, ingredientsText = "", instructions = "", shared = true, nutrition, active, total }) {
     const cleanUrl = (url || "").trim();
     const recipe = {
       id: this.freeId("custom-" + Date.now()), // zwei Rezepte in derselben Millisekunde: eindeutig bleiben
@@ -95,12 +97,13 @@ class RecipeImporter {
       category: "eigenes",
       diet,
       servings: Math.max(1, parseInt(servings, 10) || 4),
-      prep_time_min: 30,
+      prep_time_min: 30, // ohne Angabe
       ingredients: this.parseIngredients(ingredientsText),
       instructions: instructions.trim(),
       season_months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
       is_custom: true
     };
+    this.setTimes(recipe, active, total);
     if (shared === false) recipe.shared = false;
     if (cleanUrl) recipe.source_url = cleanUrl;
     if (nutrition && cleanUrl) recipe.nutrition = nutrition;
@@ -108,13 +111,21 @@ class RecipeImporter {
     const C = window.BF_CORE;
     const same = C ? this.customRecipes.find(r => (cleanUrl && C.sameLink(r.source_url, cleanUrl)) || (!cleanUrl && !r.source_url && C.dishKey(r) && C.dishKey(r) === C.dishKey(recipe)))
       : cleanUrl && this.customRecipes.find(r => r.source_url === cleanUrl);
-    if (same) return this.updateCustomRecipe(same.id, { title, url: cleanUrl, diet, servings, ingredientsText, instructions, shared, nutrition });
+    if (same) return this.updateCustomRecipe(same.id, { title, url: cleanUrl, diet, servings, ingredientsText, instructions, shared, nutrition, active, total });
     this.customRecipes.push(recipe);
     this.saveCustomRecipes();
     return recipe;
   }
 
-  updateCustomRecipe(id, { title, url = "", diet = "vegi", servings = 4, ingredientsText = "", instructions = "", shared = true, nutrition }) {
+  // Minuten: aktiv (Rüsten, Kochen) und total; leer = nicht ändern. Nur total bekannt = aktiv unbekannt (dann gilt total)
+  setTimes(r, active, total) {
+    const a = parseInt(active, 10) || 0, t = parseInt(total, 10) || 0;
+    if (!a && !t) return;
+    r.prep_time_min = Math.max(a, t);
+    if (a) r.active_min = a; else delete r.active_min;
+  }
+
+  updateCustomRecipe(id, { title, url = "", diet = "vegi", servings = 4, ingredientsText = "", instructions = "", shared = true, nutrition, active, total }) {
     const r = this.customRecipes.find(x => x.id === id);
     if (!r) return null;
     const cleanUrl = (url || "").trim();
@@ -125,6 +136,7 @@ class RecipeImporter {
       ingredients: this.parseIngredients(ingredientsText),
       instructions: (instructions || "").trim(),
     });
+    this.setTimes(r, active, total);
     // Nährwerte der Rezeptseite: neu geholte übernehmen; anderer Link ohne neue Angaben = alte Angaben passen nicht mehr
     if (nutrition) r.nutrition = nutrition;
     else if (nutrition === null || (r.source_url || "") !== cleanUrl) delete r.nutrition;

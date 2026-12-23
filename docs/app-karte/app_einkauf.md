@@ -2,7 +2,7 @@
 
 *Einkauf: Liste (zu kaufen / auf Bring! / Grundvorrat), kopieren, Bring! füllen per Teilen/Kopieren.*
 
-`static/app_einkauf.js` · 158 Zeilen · Platz 9 von 23 in der Ladereihenfolge
+`static/app_einkauf.js` · 158 Zeilen · Platz 9 von 24 in der Ladereihenfolge
 
 ## Benutzt
 

@@ -108,6 +108,7 @@
   if (join) app.joinFromLink(join);
   else if (welcome) app.openWelcome();
   else if (app.openFromUrl()) { /* aus einer Benachrichtigung geöffnet (app_push.js) */ }
+  else if (!fromLink) app.resumePhoto(); // «Foto mit KI» unterwegs und inzwischen neu geladen (app_einlesen.js)
   // kein Wochenwahl-Pop-up mehr: die Karte «Nächster Schritt» oben im Plan zeigt es (Schritt 2, Joshua 10.12.)
   if (fromLink) toast("Wochenplan aus Link übernommen");
   else app.pullShared();

@@ -2,7 +2,7 @@
 
 *Automatisch erzeugt von tools/update_hoflaeden.mjs – nicht von Hand bearbeiten (Ergänzungen: EXTRA im Skript).*
 
-`static/hoflaeden.js` · 441 Zeilen · Platz 11 von 23 in der Ladereihenfolge
+`static/hoflaeden.js` · 441 Zeilen · Platz 11 von 24 in der Ladereihenfolge
 
 Daten / Hilfsdatei, global geladen (siehe Kopf der Datei).
 

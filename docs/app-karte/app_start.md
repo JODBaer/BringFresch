@@ -2,7 +2,7 @@
 
 *Start: Dialoge schliessen, Navigation (Tabs), Plan laden (Link, Wochenwechsel), erstes Zeichnen, Service Worker.*
 
-`static/app_start.js` · 119 Zeilen · Platz 23 von 23 in der Ladereihenfolge
+`static/app_start.js` · 120 Zeilen · Platz 24 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -15,6 +15,7 @@
 - [app_rezepte.js](app_rezepte.md) (1): `setupSeason`
 - [app_einladen.js](app_einladen.md) (1): `joinFromLink`
 - [app_push.js](app_push.md) (1): `openFromUrl`
+- [app_einlesen.js](app_einlesen.md) (1): `resumePhoto`
 - [core.js](core.md) (3): `parseJoin`, `resetGuests`, `weekKey`
 - [store.js](store.md): `NEXT_KEY`, `PLAN_WEEK_KEY`, `VOTE_KEY`, `WELCOME_KEY`
 

@@ -2,11 +2,11 @@
 
 *Grundvorrat (Variante C, docs/design/grundvorrat-varianten.html): Mengen pro Artikel, Knappes und*
 
-`static/app_vorrat.js` · 618 Zeilen · Platz 10 von 23 in der Ladereihenfolge
+`static/app_vorrat.js` · 616 Zeilen · Platz 10 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
-- [app.js](app.md) (18): `CORE`, `DAYS`, `MONTHS`, `STORE`, `bringItemId`, `bringPayload`, `cleanIngredient`, `copyText`, `esc`, `hasWord`, `load`, `refresh`, `saveStaples`, `shownWeek`, `state`, `subscribe`, `toast`, `weekKey`
+- [app.js](app.md) (19): `CORE`, `DAYS`, `MONTHS`, `STORE`, `bringItemId`, `bringPayload`, `cleanIngredient`, `copyText`, `esc`, `foldOpen`, `hasWord`, `load`, `refresh`, `saveStaples`, `shownWeek`, `state`, `subscribe`, `toast`, `weekKey`
 - [app_sync.js](app_sync.md) (4): `api`, `connected`, `setBringList`, `undoBring`
 - [app_einkauf.js](app_einkauf.md) (3): `markedBring`, `renderShop`, `shopMarked`
 - [core.js](core.md) (24): `bookWeek`, `bringItemId`, `bringPayload`, `bringSuggest`, `cleanIngredient`, `emptyWeeks`, `hasWord`, `isBooked`, `isKnapp`, `isOld`, `knappAb`, `monthsSince`, `normName`, `oftLeer`, `packText`, `qtyLevels`, `qtyText`, `setQty`, `stapleUse`, `unbookWeek`, `vPack`, `vQty`, `vUnit`, `weekKey`

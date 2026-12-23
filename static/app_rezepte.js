@@ -258,13 +258,15 @@
   // edit: eigenes Rezept bearbeiten · copyOf: Katalog-Rezept als eigene Kopie anpassen (z.B. Personen)
   let editingId = null;
   let copying = false; // «Anpassen» eines Katalog-Rezepts: bewusst eine eigene Kopie, auch bei gleichem Link
-  function openRecipeForm(link, { edit = null, copyOf = null } = {}) {
+  function openRecipeForm(link, { edit = null, copyOf = null, draft = null } = {}) { // draft: eingelesener Text (CORE.parseRecipeText) zum Prüfen
     $("recipeForm").reset();
     lastFetched = "";
     editingId = edit ? edit.id : null;
     copying = !!copyOf;
     const base = edit || copyOf;
-    $("recipeFormTitle").textContent = edit ? "Rezept bearbeiten" : copyOf ? "Rezept anpassen (eigene Kopie)" : "Eigenes Rezept";
+    $("recipeFormTitle").textContent = edit ? "Rezept bearbeiten" : copyOf ? "Rezept anpassen (eigene Kopie)" : draft ? "Kurz prüfen" : "Eigenes Rezept";
+    $("recipeForm").classList.toggle("nolink", !!draft && !draft.url); // eingelesen ohne Link: gleich zu Titel und Zutaten
+    $("recipeFormSub").textContent = draft ? (draft.estimated ? "Von der KI geschätzt, nicht abgelesen – Mengen anpassen" : "Stimmen Zutaten und Personen? Dann speichern") : "Link einer Rezeptseite einfügen oder von Hand eintragen";
     $("recipeSubmitBtn").textContent = state.catalogMode === "save" ? "Speichern" : state.catalogMode === "vote" ? "Speichern & zur Wochenwahl" : "Speichern & einplanen";
     $("recipeServingsHint").textContent = "Die Zutaten unten gelten für so viele Personen; Obsonare rechnet dann für eure Esser um.";
     $("recipeServings").value = base ? base.servings || DEFAULT_SERVINGS : DEFAULT_SERVINGS;
@@ -275,6 +277,20 @@
       $("recipeDiet").value = base.diet || "vegi";
       $("recipeIngredients").value = importer.ingredientsToText(base.ingredients);
       $("recipeInstructions").value = base.instructions || "";
+      $("recipeActive").value = base.active_min || "";
+      $("recipeTotal").value = base.prep_time_min || "";
+    }
+    if (draft) {
+      $("recipeTitle").value = draft.title;
+      $("recipeUrl").value = lastFetched = draft.url || "";
+      $("recipeServings").value = draft.servings || DEFAULT_SERVINGS;
+      if (!draft.servings) $("recipeServingsHint").textContent = "Im Text stand keine Personenzahl – bitte prüfen.";
+      $("recipeIngredients").value = draft.ingredients.join("\n");
+      $("recipeInstructions").value = draft.steps;
+      $("recipeActive").value = draft.active || "";
+      $("recipeTotal").value = draft.total || "";
+      // Fleisch in den Zutaten schlägt die Angabe der KI: ein Vegi soll nie Fleisch als «Vegi» sehen
+      $("recipeDiet").value = guessMeat(`${draft.title}\n${draft.ingredients.join("\n")}`) ? "fleisch" : draft.diet || "vegi";
     }
     $("recipeShared").checked = !(edit && edit.shared === false); // Standard: geteilt
     $("recipeDialog").showModal();
@@ -304,6 +320,7 @@
     if (link === lastFetched && !force) return;
     lastFetched = link;
     $("recipeUrl").value = link;
+    if (CORE.isSocialLink(link)) return toast("Instagram & Co. geben das Rezept nicht heraus – Beschreibung unten einfügen oder «+ Einfügen» → «Foto mit KI»");
     if (await importFromLink(link)) return;
     const title = $("recipeTitle");
     if (!title.value.trim()) title.value = importer.analyzeRecipeUrl(link).title;
@@ -321,6 +338,8 @@
       servings: $("recipeServings").value,
       ingredientsText: $("recipeIngredients").value,
       instructions: $("recipeInstructions").value,
+      active: $("recipeActive").value,
+      total: $("recipeTotal").value,
       shared: $("recipeShared").checked
     };
     if (linkNutrition && fields.url && CORE.sameLink(linkNutrition.url, fields.url) && linkNutrition.n) fields.nutrition = linkNutrition.n;
@@ -392,6 +411,7 @@
     const link = linkIn($("quickLink").value);
     if (!link) return toast("Kein Link gefunden – bitte https://… einfügen");
     $("quickLink").value = "";
+    if (CORE.isSocialLink(link)) return app.photoForLink(link); // Instagram, TikTok: Screenshots statt Link (Link bleibt als Original)
     state.catalogMode = state.addMode || "save"; // aus dem Menü-Blatt: «day» = gleich einplanen
     openRecipeForm(link);
   }
@@ -479,6 +499,7 @@
       if (!$("recipeTitle").value.trim()) $("recipeTitle").value = r.title || "";
       $("recipeServings").value = r.servings || DEFAULT_SERVINGS;
       $("recipeServingsHint").textContent = `Laut Webseite für ${r.servings || DEFAULT_SERVINGS} Personen – anpassen, falls es nicht stimmt.`;
+      if (r.minutes && !$("recipeTotal").value) $("recipeTotal").value = r.minutes;
       if (!$("recipeIngredients").value.trim()) $("recipeIngredients").value = (r.ingredients || []).join("\n");
       linkNutrition = { url: link, n: CORE.cleanNutrition(r.nutrition) }; // Nährwerte der Seite, beim Speichern dabei
       // Fleisch oder Fisch im Titel/den Zutaten -> «Fleisch» vorwählen (sonst steht z.B. «Wirzwickel mit Hackfleisch» als Vegi da)

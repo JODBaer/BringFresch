@@ -2,7 +2,7 @@
 
 *Einstellungen + Willkommen: Mitbewohner, Anwesenheit, «Du bist», Verbindung (WG + PIN),*
 
-`static/app_einstellungen.js` · 491 Zeilen · Platz 18 von 23 in der Ladereihenfolge
+`static/app_einstellungen.js` · 492 Zeilen · Platz 19 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -21,12 +21,13 @@
 - [app_einladen.js](app_einladen.md) (3): `closeWelcome`, `connectWelcome`, `openWelcome`
 - [app_start.js](app_start.md) (3): `openWelcome`, `renderMembers`, `renderSyncSettings`
 - [app.js](app.md) (1): `renderAttendance`
+- [app_einlesen.js](app_einlesen.md) (1): `renderAi`
 - [app_wahl.js](app_wahl.md) (1): `renderMembers`
 - [app_sync.js](app_sync.md) (1): `renderMembers`
 
 ## Bietet an (BF_APP)
 
-`renderMembers`, `renderAttendance`, `renderSyncSettings`, `openWelcome`, `closeWelcome`, `connectWelcome`
+`renderMembers`, `renderAttendance`, `renderSyncSettings`, `openWelcome`, `closeWelcome`, `connectWelcome`, `renderAi`
 
 ---
 Zurück: [App-Karte](../app-karte.md)

@@ -2,11 +2,11 @@
 
 *Abgleich mit dem WG-Server (Cloudflare Worker): Verbindung, Plan / nächste Woche / Vorrat / Einstellungen*
 
-`static/app_sync.js` · 551 Zeilen · Platz 17 von 23 in der Ladereihenfolge
+`static/app_sync.js` · 551 Zeilen · Platz 18 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
-- [app.js](app.md) (32): `CORE`, `DEFAULT_MEMBERS`, `DEFAULT_SYNC_URL`, `DINNER_KEY`, `KEYS`, `NEXT_KEY`, `PLAN_UPDATED_KEY`, `SETTINGS_UPDATED_KEY`, `SITES_KEY`, `STORE`, `SYNC_KEY`, `VORRAT_UPDATED_KEY`, `baseKey`, `bringPayload`, `canPlanNext`, `currentPlan`, `esc`, `importer`, `isOpenWeek`, `load`, `nextWeekKey`, `normalizeWeek`, `otherPlan`, `refresh`, `remove`, `save`, `saveStaples`, `setCurrentPlan`, `state`, `toast`, `weekKey`, `zoomed`
+- [app.js](app.md) (33): `CORE`, `DEFAULT_MEMBERS`, `DEFAULT_SYNC_URL`, `DINNER_KEY`, `KEYS`, `NEXT_KEY`, `PLAN_UPDATED_KEY`, `SETTINGS_UPDATED_KEY`, `SITES_KEY`, `STORE`, `SYNC_KEY`, `VORRAT_UPDATED_KEY`, `baseKey`, `bringPayload`, `canPlanNext`, `canViewNext`, `currentPlan`, `esc`, `importer`, `isOpenWeek`, `load`, `nextWeekKey`, `normalizeWeek`, `otherPlan`, `refresh`, `remove`, `save`, `saveStaples`, `setCurrentPlan`, `state`, `toast`, `weekKey`, `zoomed`
 - [app_plan.js](app_plan.md) (7): `dragging`, `justDragged`, `renderCta`, `renderHeader`, `scroller`, `setChip`, `tapStart`
 - [app_rezepte.js](app_rezepte.md) (3): `renderCatalog`, `renderMyRecipes`, `renderSites`
 - [app_vorrat.js](app_vorrat.md) (3): `nowYm`, `onBringNow`, `stapleTarget`
@@ -29,7 +29,6 @@
 - [app_einkauf.js](app_einkauf.md) (2): `connected`, `syncToBring`
 - [app_einladen.js](app_einladen.md) (2): `api`, `connected`
 - [app_push.js](app_push.md) (2): `api`, `connected`
-- [app_schritt.js](app_schritt.md) (2): `bringDiff`, `connected`
 - [app_start.js](app_start.md) (2): `connected`, `pullShared`
 - [app_hof.js](app_hof.md) (1): `settingsChanged`
 - [app_alle.js](app_alle.md) (1): `connected`
