@@ -306,7 +306,7 @@
   function normalizeWeek(plan) {
     const ids = new Set(state.members.map(m => m.id));
     if (!Array.isArray(plan) || plan.length !== 7 || plan.some(d => !d || !d.title)) {
-      plan = generateWeek();
+      plan = generateWeek().map(d => ({ ...d, auto: true })); // von selbst gefüllt: im Plan steht «Vorschlag»
     }
     plan.forEach((day, idx) => {
       day.day = DAYS[idx];
@@ -322,8 +322,8 @@
       if (old) fresh = BASE_RECIPES.find(r => r.id === old.id);
       if (fresh && fresh.addons) fresh = CORE.withSeason(fresh, old ? old.key : day.season_key, currentMonth());
       if (fresh) {
-        const { eaters, leftover_buffer, extra_guests, time, time_by } = day;
-        plan[idx] = { ...fresh, day: DAYS[idx], eaters, leftover_buffer, extra_guests, ...(time ? { time, time_by } : {}) };
+        const { eaters, leftover_buffer, extra_guests, time, time_by, auto } = day;
+        plan[idx] = { ...fresh, day: DAYS[idx], eaters, leftover_buffer, extra_guests, ...(time ? { time, time_by } : {}), ...(auto ? { auto } : {}) };
       }
     });
     return plan;

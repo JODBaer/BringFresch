@@ -72,7 +72,6 @@
     if (original) r.url = original;
     state.catalogMode = state.addMode || "save"; // aus dem Plan: gleich einplanen, aus der Wochenwahl: in die Wahl
     app.openRecipeForm(null, { draft: r }); // schliesst das Einfügen-Blatt
-    toast(`${r.ingredients.length} Zutaten erkannt`);
     return true;
   }
   $("pasteBtn").onclick = async () => {

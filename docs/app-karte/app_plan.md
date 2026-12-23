@@ -2,11 +2,11 @@
 
 *Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3,*
 
-`static/app_plan.js` · 790 Zeilen · Platz 8 von 24 in der Ladereihenfolge
+`static/app_plan.js` · 794 Zeilen · Platz 8 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
-- [app.js](app.md) (41): `CORE`, `COUNTS_KEY`, `DATA`, `DAYS`, `DEFAULT_SERVINGS`, `DINNER_KEY`, `ME_KEY`, `MONTHS`, `STORE`, `allRecipes`, `canViewNext`, `cleanIngredient`, `copyText`, `currentMonth`, `esc`, `formatAmount`, `formatCookAmount`, `generateWeek`, `hasSteps`, `importer`, `inSeason`, `initialsMap`, `isoWeek`, `load`, `makeDay`, `meMember`, `nextPlan`, `nutritionHTML`, `nutritionOf`, `plusWeek`, `popularCounts`, `portionsFor`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `state`, `toast`, `todayIndex`, `zoomed`
+- [app.js](app.md) (42): `CORE`, `COUNTS_KEY`, `DATA`, `DAYS`, `DEFAULT_SERVINGS`, `DINNER_KEY`, `ME_KEY`, `MONTHS`, `STORE`, `allRecipes`, `canViewNext`, `cleanIngredient`, `copyText`, `currentMonth`, `esc`, `formatAmount`, `formatCookAmount`, `generateWeek`, `hasSteps`, `importer`, `inSeason`, `initialsMap`, `isoWeek`, `load`, `makeDay`, `meMember`, `nextPlan`, `nutritionHTML`, `nutritionOf`, `plusWeek`, `popularCounts`, `portionsFor`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `state`, `subscribe`, `toast`, `todayIndex`, `zoomed`
 - [app_rezepte.js](app_rezepte.md) (5): `linkIn`, `openCatalog`, `openRecipeForm`, `renderSites`, `useRecipe`
 - [app_wahl.js](app_wahl.md) (3): `markWahl`, `renderVote`, `watchImages`
 - [app_sync.js](app_sync.md) (2): `bringDiff`, `settingsChanged`

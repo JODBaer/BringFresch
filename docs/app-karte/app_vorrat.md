@@ -2,14 +2,14 @@
 
 *Grundvorrat (Variante C, docs/design/grundvorrat-varianten.html): Mengen pro Artikel, Knappes und*
 
-`static/app_vorrat.js` · 616 Zeilen · Platz 10 von 24 in der Ladereihenfolge
+`static/app_vorrat.js` · 625 Zeilen · Platz 10 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
 - [app.js](app.md) (19): `CORE`, `DAYS`, `MONTHS`, `STORE`, `bringItemId`, `bringPayload`, `cleanIngredient`, `copyText`, `esc`, `foldOpen`, `hasWord`, `load`, `refresh`, `saveStaples`, `shownWeek`, `state`, `subscribe`, `toast`, `weekKey`
 - [app_sync.js](app_sync.md) (4): `api`, `connected`, `setBringList`, `undoBring`
 - [app_einkauf.js](app_einkauf.md) (3): `markedBring`, `renderShop`, `shopMarked`
-- [core.js](core.md) (24): `bookWeek`, `bringItemId`, `bringPayload`, `bringSuggest`, `cleanIngredient`, `emptyWeeks`, `hasWord`, `isBooked`, `isKnapp`, `isOld`, `knappAb`, `monthsSince`, `normName`, `oftLeer`, `packText`, `qtyLevels`, `qtyText`, `setQty`, `stapleUse`, `unbookWeek`, `vPack`, `vQty`, `vUnit`, `weekKey`
+- [core.js](core.md) (25): `bookWeek`, `bringItemId`, `bringPayload`, `bringSuggest`, `cleanIngredient`, `emptyWeeks`, `hasWord`, `isBooked`, `isKnapp`, `isOld`, `knappAb`, `monthsSince`, `normName`, `oftLeer`, `packText`, `partPayload`, `qtyLevels`, `qtyText`, `setQty`, `stapleUse`, `unbookWeek`, `vPack`, `vQty`, `vUnit`, `weekKey`
 - [store.js](store.md): `SHOP_SORT_KEY`
 - WG-Server: `/bring/list` → [worker/index.js](worker-index.md) · `/bring/remove` → [worker/index.js](worker-index.md) · `/bring/sync` → [worker/index.js](worker-index.md)
 

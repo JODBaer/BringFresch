@@ -2,7 +2,7 @@
 
 *Wochenwahl-Knopf im Plan (Joshua 16.12.): ein kleiner Kalender schwebt unten links (#openVoteBtn), nur auf dem Plan,*
 
-`static/app_schritt.js` · 24 Zeilen · Platz 23 von 24 in der Ladereihenfolge
+`static/app_schritt.js` · 25 Zeilen · Platz 23 von 24 in der Ladereihenfolge
 
 ## Benutzt
 

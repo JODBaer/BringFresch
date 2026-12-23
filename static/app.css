@@ -1204,13 +1204,14 @@ button.push-kb-sum { width: 100%; display: flex; justify-content: space-between;
    damit alle 7 Tage sichtbar bleiben. Nur Tokens, keine festen Grüntöne. */
 /* Wochenwahl: kleiner Kalender, schwebt unten links (Joshua 16.12.), nur auf dem Plan; Punkt oben rechts = Wahl fällig */
 .wahlfab { position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(var(--bottom-pad) + var(--sab) + 12px); z-index: 15;
-  width: 54px; height: 58px; padding: 0; border: 0; border-radius: 14px; overflow: visible; cursor: pointer;
+  width: 62px; height: 60px; padding: 0; border: 0; border-radius: 14px; overflow: visible; cursor: pointer;
   display: flex; flex-direction: column; align-items: stretch; background: var(--surface, var(--bg)); color: var(--fg);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .25); transition: transform .3s var(--spring), border-radius .3s var(--spring); }
 .wahlfab:active { transform: scale(.92); border-radius: 18px; }
-.wahlfab .cal-h { display: block; height: 18px; border-radius: 14px 14px 0 0; background: var(--accent); color: var(--on-accent); font: 800 10.5px/18px var(--font); letter-spacing: .08em; text-align: center; }
-.wahlfab .cal-n { flex: 1; display: grid; place-items: center; font: 850 22px/1 var(--font); font-stretch: 110%; }
-.wahlfab.due::after { content: ""; position: absolute; top: -4px; right: -4px; width: 14px; height: 14px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--surface, var(--bg)); }
+.wahlfab .cal-h { display: block; height: 18px; border-radius: 14px 14px 0 0; background: var(--accent); color: var(--on-accent); font: 800 10.5px/18px var(--font); letter-spacing: .02em; text-align: center; }
+.wahlfab .cal-n { flex: 1; display: grid; place-content: center; justify-items: center; font: 850 20px/1 var(--font); font-stretch: 110%; }
+.wahlfab .cal-n::before { content: "KW"; font: 700 9px/11px var(--font); color: var(--fg2); }
+.wahlfab.due::after { content: ""; position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--surface, var(--bg)); }
 .glass .wahlfab { background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: inset 0 1px 1px var(--rim), 0 6px 18px rgba(0,0,0,.2); }
 html.dark.glass .wahlfab { background: rgba(40,40,40,.72); }
 .wahlfab[hidden], html[data-tab]:not([data-tab="plan"]) .wahlfab, html.kbd .wahlfab { display: none !important; }

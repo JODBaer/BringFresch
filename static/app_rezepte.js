@@ -266,7 +266,7 @@
     const base = edit || copyOf;
     $("recipeFormTitle").textContent = edit ? "Rezept bearbeiten" : copyOf ? "Rezept anpassen (eigene Kopie)" : draft ? "Kurz prüfen" : "Eigenes Rezept";
     $("recipeForm").classList.toggle("nolink", !!draft && !draft.url); // eingelesen ohne Link: gleich zu Titel und Zutaten
-    $("recipeFormSub").textContent = draft ? (draft.estimated ? "Von der KI geschätzt, nicht abgelesen – Mengen anpassen" : "Stimmen Zutaten und Personen? Dann speichern") : "Link einer Rezeptseite einfügen oder von Hand eintragen";
+    $("recipeFormSub").textContent = draft ? (draft.estimated ? "Von der KI geschätzt, nicht abgelesen – Mengen anpassen" : `${draft.ingredients.length} ${draft.ingredients.length === 1 ? "Zutat" : "Zutaten"} erkannt – stimmen Mengen und Personen?`) : "Link einer Rezeptseite einfügen oder von Hand eintragen";
     $("recipeSubmitBtn").textContent = state.catalogMode === "save" ? "Speichern" : state.catalogMode === "vote" ? "Speichern & zur Wochenwahl" : "Speichern & einplanen";
     $("recipeServingsHint").textContent = "Die Zutaten unten gelten für so viele Personen; Obsonare rechnet dann für eure Esser um.";
     $("recipeServings").value = base ? base.servings || DEFAULT_SERVINGS : DEFAULT_SERVINGS;
