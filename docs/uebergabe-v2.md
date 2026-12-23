@@ -1,5 +1,7 @@
 # Obsonare v2.0.0 – Neuigkeiten und Release (Stand 15.11.2026, letzter Commit 9a56156)
 
+> **Verlauf** (24.12.2026): Der Stand von hier kam als v1.11.0 und später zur WG, v2.0.0 gibt es noch nicht. Weiter gültig sind die Abschnitte «Entscheide Joshua» und «Hofläden & Märkte».
+
 Alles liegt auf `main`. **Der Tag ist noch nicht gesetzt:** Joshua testet zuerst auf der Test-Version, die sich bei jedem Push auf `main` neu baut.
 Die Versionsnummer kommt beim Release aus dem Tag (`build_site.mjs`); von Hand ist nichts zu ändern.
 

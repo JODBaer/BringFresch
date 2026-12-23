@@ -8,20 +8,20 @@ WG-Menüplaner mit Schweizer Saisongemüse. Die WG wählt gemeinsam 7 Znacht fü
 
 ## Erster Start
 
-Neues Handy: **WG-Name + PIN** eingeben → **«Wer bist du?»** antippen (leere WG: sich selbst eintragen). Fertig.
+Neues Handy: **Einladungslink** öffnen (Einstellungen → «Mitbewohner einladen», gilt 7 Tage) oder **WG-Name + PIN** eingeben → **«Wer bist du?»** antippen (leere WG: sich selbst eintragen). Fertig.
 Mit «Verbinden» gelten die [Nutzungsbedingungen, Datenschutz und Cookies](https://jodbaer.github.io/BringFresch/static/rechtliches.html) (auch klein unten in den Einstellungen). «Ohne WG ausprobieren» = nur auf diesem Handy.
 Unsere WG: Name **`Allmen`** + bisheriger PIN (`wg1` geht auch; schon verbundene Handys merken nichts).
 
 ## Bedienung (Plan)
 
 - **Tag** (Kreis links) antippen = Menü auf-/zuklappen: Zutaten mit Mengen, «Zum Rezept ↗», «Wechseln».
-- **Gericht** antippen = Menü wechseln (Suche, «Beliebt bei euch» oben, eigenes Menü eintippen, «Rückgängig»).
+- **Gericht** antippen = ebenfalls aufklappen. Menü wechseln: aufgeklappt «Wechseln» (Karten mit Suche, «Beliebt bei euch» oben, «Rückgängig»). Lange drücken und ziehen = auf einen anderen Tag verschieben.
 - **Kreise** = wer mitisst (antippen = an/ab, abwesend = grau mit Strich). **+N** daneben = Reste.
 - **Zahl** rechts = Portionen (Personen + Reste): antippen = +1 (bis +6, dann wieder 0), **▾** = Auswahl.
-- Oben: **Kalender-Symbol** = Wochenwahl (roter Punkt = noch offen), **🛒 Bring!-Chip** = füllen.
-- **Ab Donnerstag** steht rechts über den Tagen **«KW 47 →»**: antippen (oder seitlich wischen) = nächste Woche planen. Tage sind zuerst «noch offen», Wochenwahl, Bring! und Kalender gelten für die angezeigte Woche. Am Montag wird sie automatisch zur laufenden.
+- Unten links: **Kalender-Knopf** = Wochenwahl (Punkt = noch offen). Bring! füllen: im Reiter **Einkauf**, Knopf unten rechts.
+- **Ab Dienstag** steht rechts über den Tagen **«KW 47 →»**: antippen (oder seitlich wischen) = nächste Woche planen. Tage sind zuerst «noch offen», Bring! und Kalender gelten für die angezeigte Woche; die Wochenwahl gilt Mo–Mi für diese, ab Donnerstag für die nächste. Am Montag wird sie automatisch zur laufenden.
 - Unten: Plan · Einkauf · Rezepte & Saison · Einstellungen (jede direkt als Seite; Einstellungen: Bring!-Liste und Mitbewohner oben, der Rest unter «Mehr»).
-- **WG-Einstellungen für alle**: Mitbewohner, Znacht-Zeit, Rezept-Webseiten und eigene Rezepte gelten auf allen Handys (Einstellungen → «Speichern & an alle senden», sonst automatisch beim Ändern/Herunterziehen).
+- **WG-Einstellungen für alle**: Mitbewohner, Znacht-Zeit, Rezept-Webseiten und eigene Rezepte gelten auf allen Handys (Änderungen gehen von selbst an alle, «Abgleichen» schickt sofort).
 - **Saison**: Gemüse mit Bild, einfache Namen; antippen = «Spinat Rezept» kopiert und ins Suchfeld, ergänzen (z.B. Risotto) → «Suchen».
 - **Rezepte**: Webseiten zum Stöbern (eigene hinzufügbar), Link einfügen → Zutaten werden geholt (jede Rezeptseite, auch geteilter Text), Personenzahl gleich angeben; eigene Rezepte bearbeiten, Katalog-Rezepte «Anpassen» (eigene Kopie, z.B. andere Personenzahl).
 - iPhone bekommt den Glas-Stil, Android Material 3 – automatisch. Design-Vorgabe: [docs/design/](docs/design/).
@@ -33,14 +33,14 @@ Unsere WG: Name **`Allmen`** + bisheriger PIN (`wg1` geht auch; schon verbundene
 3. **🛒 Bring! füllen**: Gemeinsame Basis + Protein pro Person (Fleisch / Vegi, z.B. Vegi-Nuggets für Jo) + Salat.
    - Fehlendes kommt direkt auf Bring!, mit Bring!-Bild (z.B. «Kürbis · 1 kg, Butternuss-Kürbis»).
    - Steht etwas schon drauf, fragt die App pro Artikel nach (z.B. zweites Rezept braucht mehr Rahm). Danach «Rückgängig».
-   - Jede Zeile in «Einkauf» antippen = auf Bring! / wieder weg – auch nach dem Füllen.
-4. **Grundvorrat** (Einkauf → «Grundvorrat verwalten»): gleiche Abteilungen und Artikel wie Bring!. Antippen = auf Bring! (durchgestrichen), nochmals = weg. Gekauftes gilt wieder als «da». Gilt für die ganze WG.
+   - Zeile in «Kaufen» antippen = vormerken; gesendet wird erst mit dem Knopf unten rechts.
+4. **Grundvorrat** (Einkauf → «Grundvorrat verwalten»): Menge pro Artikel, Knappes erscheint beim Einkauf als Vorschlag. Nichts geht ungefragt auf Bring!. In Bring! abgehakt = eine Packung dazu. Gilt für die ganze WG.
 5. **Herunterziehen** = sofort synchronisieren (eigene Änderungen hoch, Stand der anderen holen).
 6. **📅 Kalender**: Alle Znacht als Abo im iPhone-, Google- oder Outlook-Kalender.
 
 **Wer hat recht?** Bring! für «was steht auf der Liste» (Obsonare fragt immer neu nach). Obsonare (WG-Server) für Plan, Stimmen und Grundvorrat. Der Bot nimmt nur weg, was er selbst gesetzt hat.
 
-Rezepte: 10 Klassiker + 6 schnelle/Reste + 82 Saisonrezepte von Betty Bossi, Migusto, Fooby und Swissmilk (verlinkt aufs Original) + eigene Rezepte mit Link.
+Rezepte (Stand 24.12.2026): 9 Grundrezepte mit Saisongemüse + 45 Klassiker, Schnelle und Reste + 180 importierte von Schweizer Rezeptseiten (verlinkt aufs Original, monatlich abgeglichen) + eigene Rezepte.
 
 ## Aufbau
 

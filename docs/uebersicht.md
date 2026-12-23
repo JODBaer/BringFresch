@@ -6,7 +6,7 @@ In Obsidian als Karte: [Doku-Karte](doku-karte.canvas) (Notizen nach Thema, Pfei
 
 Code statt Doku: [App-Karte](app-karte.md) (wer ruft wen, eine Notiz pro Datei, als Karte: [app-karte.canvas](app-karte.canvas)) · Befunde: [App-Prüfung](app-pruefung.md)
 
-Stand: 10.12.2026 · aktueller Stand und nächster Schritt: [Übergabe – Stand](uebergabe-stand.md)
+Stand: 24.12.2026 · aktueller Stand und nächster Schritt: [Übergabe – Stand](uebergabe-stand.md)
 
 ## Dokumente
 
@@ -38,6 +38,21 @@ graph LR
 | **Tests** | [Teststrategie](teststrategie.md) |
 | **Design** | [Plan-Redesign (massgeblich)](design/Obsonare-Plan-Redesign.md) · HTML-Entwürfe in `design/` (im Browser öffnen), Architektur interaktiv: `design/obsonare-architektur.html` |
 | **Ältere Übergaben** | [Umbau](uebergabe-umbau.md) · [v2](uebergabe-v2.md) · [Extras & Rezepte](uebergabe-extras-rezepte.md) |
+
+## Pläne für Claude
+
+| Datei | Worum es geht | Stand 24.12.2026 |
+|---|---|---|
+| [plan.md](../plan.md) | Hauptplan: 8 UX-Schritte, Rückmeldungen, Ideen | **läuft**: 0, 1, 2 erledigt (Karte aus 2 wieder entfernt), 3 und 7 teilweise, 5 in PR 78, 6 in Arbeit, 4 offen |
+| [Übergabe – Stand](uebergabe-stand.md) | Was gerade gilt und was als Nächstes kommt | **aktuell**, hier anfangen |
+| [Übergabe Obsonare 2](uebergabe-obsonare-2.md) · [Umzug Obsonare](umzug-obsonare.md) | Umbenennung: Speicher, Schriftzug, Adressen | **nicht begonnen**, wartet auf Joshuas Startsatz |
+| [Extras & Rezepte](uebergabe-extras-rezepte.md) | Salate als Hauptgang, «+ Extra» pro Tag | **nicht gebaut**, eine Frage an Joshua offen |
+| [Plan D1](plan-d1.md) | Umzug auf eine SQL-Datenbank | **zurückgestellt**, heute nicht nötig |
+| [Refactoring-Plan](refactoring-plan.md) | Umbau des Codes | **erledigt** bis auf echte Browser-Module |
+| [Benachrichtigungen](plan/benachrichtigungen.md) | Meldungen aufs Handy | **gebaut** |
+| [Hofläden-Übersicht](plan/hoflaeden-uebersicht.md) | Hofläden und Märkte | **gebaut** |
+| [App-Prüfung](app-pruefung.md) | Befunde vom 10.12. | **erledigt** bis auf die Zurück-Geste (Issue #76) |
+| [Umbau](uebergabe-umbau.md) · [v2](uebergabe-v2.md) | ältere Übergaben | **Verlauf** |
 
 ## Architektur
 
