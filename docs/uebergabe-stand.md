@@ -5,9 +5,8 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 ## Stand
 
 - **Bei der WG:** v1.20.0 (Wochenwahl in zwei Spalten, Kalender-Knopf unten links).
-- **Nur in der Test-App, wartet auf «Freigeben»:** PR 66 (Kacheln etwas kürzer, Rezepte 3 pro Zeile, Titelbalken fährt weg).
+- **In `main` und damit für die Test-App, wartet auf «Freigeben»:** PR 66 (Kacheln etwas kürzer, Rezepte 3 pro Zeile, Titelbalken fährt weg) und PR 77 («Vorschlag» und «Wählen» im Plan, Einkauf vergisst keine Sorten mehr, Issues #67–#70).
 - **Offene Pull Requests, noch nicht in `main`** (Stand 24.12., kurz nach Mitternacht; auf GitHub nachsehen):
-  - PR 77: «Vorschlag» und «Wählen» im Plan, Einkauf vergisst keine Sorten mehr (Issues #67–#70)
   - PR 78: Gerichte per «Foto mit KI» und Text einfügen (plan.md Schritt 5)
   - PR 79: Reiter «Auf Bring!» zeigt die ganze Bring!-Liste
 - **In Arbeit, noch ohne PR:** Seite «Kochen» mit Durchstreichen im Plan = gekocht (Schritt 6) · Zurück-Geste auf Android (Issue #76).
