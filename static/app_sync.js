@@ -21,7 +21,9 @@
     return !!(state.sync.url && state.sync.pin);
   }
 
+  let bringAt = 0, bringSeq = 0; // Bring!-Stand: wann zuletzt übernommen/geschrieben, laufende Nummer (reloadBring)
   async function api(path, { method = "GET", body } = {}) {
+    if (method !== "GET" && path.startsWith("/bring/")) { bringAt = Date.now(); bringSeq++; }
     const res = await fetch(state.sync.url.replace(/\/+$/, "") + path, {
       method,
       headers: { "X-WG-PIN": state.sync.pin, ...(state.sync.wg ? { "X-WG": state.sync.wg } : {}), ...(body ? { "Content-Type": "application/json" } : {}) },
@@ -423,6 +425,7 @@
 
   // Bring!-Stand übernehmen. Vorrat, den der Bot gesetzt hat und der jetzt weg ist, wurde gekauft -> eine Packung dazu.
   function setBringList(data) {
+    bringAt = Date.now(); bringSeq++;
     state.bringItems = (data && data.items) || [];
     state.bringMine = (data && data.mine) || [];
     state.bringSpecs = Object.fromEntries(((data && data.details) || []).map(d => [d.name.toLowerCase(), d.spec || ""]));
@@ -436,6 +439,22 @@
       }
     });
     if (changed) saveStaples();
+  }
+
+  // Einkauf geöffnet oder zurück aus der Bring!-App: Liste neu holen, still im Hintergrund. Nicht kurz nach dem letzten
+  // Stand oder Schreiben: Bring! liefert dann manchmal noch die alte Liste, eben Gesendetes sähe wie gekauft aus. Kommt
+  // während des Ladens etwas Neueres (Senden, Herunterziehen), gilt das.
+  const BRING_FRESH_MS = 15000;
+  async function reloadBring() {
+    if (!connected() || Date.now() - bringAt < BRING_FRESH_MS) return;
+    bringAt = Date.now();
+    const seq = ++bringSeq;
+    try {
+      const data = await api("/bring/list");
+      if (seq !== bringSeq) return;
+      setBringList(data);
+      refresh();
+    } catch (e) { /* offline: der letzte Stand bleibt stehen */ }
   }
 
   // Was muss auf Bring!? Vergleich Plan <-> Liste:
@@ -546,5 +565,5 @@
 
   Object.assign(app, { connected, api, setSyncStatus, setBase, pushPlanNow, pushNextNow, pushVorratNow,
     scheduleNextPush, schedulePlanPush, syncNow, runPullSync, wgSettings, settingsChanged, pushSettingsNow,
-    applySettings, pullShared, setBringList, bringDiff, syncToBring, undoBring, forgetWgStand });
+    applySettings, pullShared, setBringList, reloadBring, bringDiff, syncToBring, undoBring, forgetWgStand });
 })();

@@ -249,6 +249,16 @@
     });
   }
 
+  // «Sonst noch auf Bring!»: was auf der Liste steht, aber weder zu den gezeigten Plan-Artikeln noch zum Grundvorrat gehört
+  // names = Bring!-Liste · items = gezeigte Artikel aus shoppingList · stapleNames = Bring!-Namen des Grundvorrats
+  function otherOnBring(names, items, stapleNames) {
+    const shown = new Set(stapleNames.map(n => n.toLowerCase().trim()));
+    items.forEach(it => {
+      [it.name, it.bring, it.bring && (root.BRING_CATALOG || {})[it.bring]].forEach(n => { if (n) shown.add(String(n).toLowerCase()); });
+    });
+    return names.filter(n => !shown.has(n.toLowerCase().trim())).sort((a, b) => a.localeCompare(b, "de"));
+  }
+
   // Ein Teil der Zeilen eines Bring!-Artikels («Käse»: nur Appenzeller von Appenzeller + Gruyère): die Sorten stehen dabei,
   // damit beim Einkaufen klar ist, welche gemeint ist, und partOnBring sie wieder erkennt.
   function partPayload(rows, group) {
@@ -1564,7 +1574,7 @@
     emptyWeeks, oftLeer, monthsSince, isOld, qtyText, packText, qtyLevels,
     effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
     DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, guestsOf, resetGuests,
-    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList,
+    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, otherOnBring,
     nutrientOf, nutritionFor, cleanNutrition, nutritionTag, GOAL_WORD, goalsOf, toggleGoal
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);

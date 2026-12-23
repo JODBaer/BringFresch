@@ -48,6 +48,7 @@
     });
     document.querySelector("main").scrollTop = 0;
     if (name === "plan") app.fitDensity();
+    if (name === "shop") app.reloadBring(); // Einkauf: Bring! kann sich inzwischen geändert haben
     if (name === "season" && app.renderRecipes) app.renderRecipes(); // Rezepte: Karten erst beim Öffnen zeichnen
   }
 
@@ -83,6 +84,8 @@
     showTab(b.dataset.tab);
     trackTab(b.dataset.tab);
   });
+  // Zurück aus der Bring!-App: Abgehaktes und Neues gleich zeigen
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("tab-shop").hidden) app.reloadBring(); });
   $("setVoteBtn").onclick = () => app.openVoteFor();
   $("repoLink").href = REPO_URL;
   $("appVersionTop").textContent = APP_VERSION;
