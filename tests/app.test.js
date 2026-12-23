@@ -170,7 +170,10 @@ check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
   d.getElementById("recipeForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
   const g = plan0()[5];
   check(g.title === "Foto-Gulasch" && g.active_min === 20 && g.prep_time_min === 90, "Foto-Rezept am Tag, mit aktiver und totaler Zeit");
-  d.querySelector('.prow[data-i="5"] .links a').click();
+  d.querySelector('.prow[data-i="5"] .cook').click();
+  check(d.getElementById("cookDialog").open && d.querySelectorAll("#cookBody .cook-steps li").length === 2 && !d.querySelector("#cookBody .cook-steps b") && !d.querySelector('.prow[data-i="5"] .links a, #cookBody a'), "eigenes Rezept im Plan: Zubereitung auf der Kochseite (Text, kein HTML), kein zweiter Weg");
+  d.getElementById("cookDialog").close();
+  { const l = d.createElement("a"); l.href = "#rezept=" + g.id; d.body.append(l); l.click(); l.remove(); } // ausserhalb des Plans (Rezepte, Wochenwahl)
   check(d.getElementById("readDialog").open && d.querySelectorAll("#readSteps p").length === 2 && !d.querySelector("#readSteps b") && /Rindfleisch/.test(d.getElementById("readIng").textContent), "«Zum Rezept»: Zutaten und Zubereitung in Obsonare (Text, kein HTML)");
   d.getElementById("readDialog").close();
 }
@@ -516,6 +519,41 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   check(/Keine Rezepte gefunden/.test(fd.getElementById("allList").textContent) && !!reset, "keine Treffer mit Filter: «Filter aus» direkt darunter");
   reset.click();
   check(!fd.querySelector('#recipeFilters [aria-pressed="true"]') && !fd.querySelector("#allList .empty [data-reset]"), "«Filter aus» schaltet die Filter aus");
+}
+{ // Kochseite + «gekocht» im Plan (Uhr: Di 10.11.2026)
+  const kw = boot({}).window, kd = kw.document, A = kw.BF_APP;
+  const put = (i, f) => { A.state.plan[i] = A.makeDay(A.allRecipes().find(f), i, A.state.plan[i]); };
+  put(0, r => /Älplermagronen/.test(r.title)); put(1, r => r.source_url && !r.instructions);
+  A.savePlan(); A.refresh();
+  const r = i => kd.querySelectorAll("#days .prow")[i];
+  r(0).querySelector(".cook").click();
+  const body = kd.getElementById("cookBody");
+  check(kd.getElementById("cookDialog").open && /600 g/.test(body.textContent) && body.querySelectorAll(".cook-steps li").length > 1 && /für 4 Portionen, die Liste oben für 6/.test(body.textContent), "Kochseite: Mengen für heute, Anleitung in Schritten, Hinweis auf die Portionen");
+  body.querySelector(".cook-i").click();
+  kd.getElementById("cookDialog").close();
+  r(0).querySelector(".cook").click();
+  check(body.querySelectorAll('.cook-i[aria-pressed="true"]').length === 1, "Kochseite: Häkchen bleiben beim erneuten Öffnen");
+  kd.getElementById("cookDialog").close();
+  r(1).querySelector(".cook").click();
+  check(!body.querySelector(".cook-steps") && !body.querySelector('.cook-i[aria-pressed="true"]') && body.querySelector("a.cook-link.primary").href === A.state.plan[1].source_url, "ohne Anleitung: Link zum Rezept als Hauptknopf, Häkchen vom anderen Gericht weg");
+  kd.getElementById("cookDialog").close();
+  const sw = (i, dx) => { const mk = (t, x) => { const e = new kw.Event(t, { bubbles: true }); e.touches = e.changedTouches = [{ clientX: x, clientY: 200 }]; return e; }; const el = r(i).querySelector(".t"); el.dispatchEvent(mk("touchstart", 150)); el.dispatchEvent(mk("touchmove", 150 + dx)); el.dispatchEvent(mk("touchend", 150 + dx)); };
+  const menu = () => kd.getElementById("msheet").classList.contains("show");
+  sw(1, 100);
+  check(A.state.plan[1].cooked === true && r(1).classList.contains("cooked"), "heute durchstreichen (nach rechts) = gekocht, auch zugeklappt");
+  sw(0, 100);
+  check(!A.state.plan[0].cooked, "anderer Tag zugeklappt: nichts durchgestrichen");
+  r(0).querySelector(".pday").click();
+  sw(0, 40);
+  check(!A.state.plan[0].cooked && !r(0).classList.contains("striking"), "zu kurz gewischt: nichts");
+  sw(0, 100);
+  check(A.state.plan[0].cooked === true, "anderer Tag aufgeklappt: durchstreichen geht");
+  A.normalizePlan(); A.refresh();
+  check(A.state.plan[0].cooked === true && r(0).classList.contains("cooked"), "«gekocht» bleibt beim Nachziehen der Rezeptdaten");
+  sw(0, -100);
+  check(!A.state.plan[0].cooked && !menu() && !A.state.viewNext, "nach links wischen nimmt es zurück");
+  sw(0, -100);
+  check(menu(), "offen und nicht gekocht nach links = Menü wechseln wie bisher");
 }
 check(errors.length === 0, `keine JS-Fehler insgesamt ${errors.join(" | ")}`);
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
