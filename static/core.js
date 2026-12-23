@@ -259,8 +259,27 @@
     return names.filter(n => !shown.has(n.toLowerCase().trim())).sort((a, b) => a.localeCompare(b, "de"));
   }
 
+  // Ein Teil der Zeilen eines Bring!-Artikels («Käse»: nur Appenzeller von Appenzeller + Gruyère): die Sorten stehen dabei,
+  // damit beim Einkaufen klar ist, welche gemeint ist, und partOnBring sie wieder erkennt.
+  function partPayload(rows, group) {
+    const [p] = bringPayload(rows);
+    if (rows.length >= group.length) return p;
+    const extra = rows.map(r => r.name).filter(n => !p.spec.split(", ").includes(n));
+    return { ...p, spec: [p.spec, ...extra].filter(Boolean).join(", ") };
+  }
+  // Welche Zeilen eines Bring!-Artikels hat der Bot geschickt? Der Teil, dessen Angabe genau auf Bring! steht (sent).
+  // Passt kein Teil (Plan seither geändert, viele Zeilen), gelten alle als drauf; die geänderte Menge meldet «Bring! füllen».
+  function partOnBring(group, sent) {
+    if (group.length < 2 || group.length > 8 || partPayload(group, group).spec === sent) return group;
+    for (let m = 1; m < (1 << group.length) - 1; m++) {
+      const rows = group.filter((_, i) => m & (1 << i));
+      if (partPayload(rows, group).spec === sent) return rows;
+    }
+    return group;
+  }
+
   // Einkaufsliste der Woche aus Plan, Mitbewohnern, Grundvorrat und dem Stand auf Bring!
-  // state = { plan, members, staples, bringItems } -> [{ name, bring, unit, amount, cat, isStaple, isOnBring, from, spec }]
+  // state = { plan, members, staples, bringItems, sentSpecs } -> [{ name, bring, unit, amount, cat, isStaple, isOnBring, from, spec }]
   function shoppingList(state) {
     const stapleKeywords = [];
     state.staples.forEach(s => {
@@ -327,10 +346,23 @@
     // «Aus dem Vorrat – wird knapp» und geht erst nach «Prüfen» (Gegenüberstellung) auf Bring!. Braucht ein Rezept
     // einen leeren Artikel, steht die Zutat ganz normal unter «Kaufen» (sie gilt dann nicht als Grundvorrat).
 
-    return Object.values(agg).map(({ notes, from, ...it }) => {
+    const list = Object.values(agg).map(({ notes, from, ...it }) => {
       const info = [...new Set([...notes].join(", ").split(", "))].filter(Boolean).join(", ");
       return { ...it, from: [...from], spec: [formatAmount(it.amount, it.unit), info].filter(Boolean).join(", ") };
     });
+    // Erst ein Teil eines Bring!-Artikels geschickt: der Rest bleibt unter «Kaufen» (sonst geht er vergessen)
+    const groups = new Map();
+    list.filter(it => it.isOnBring && !it.isStaple).forEach(it => {
+      const k = (it.bring || it.name).toLowerCase();
+      groups.set(k, [...(groups.get(k) || []), it]);
+    });
+    for (const [k, rows] of groups) {
+      const sent = (state.sentSpecs || {})[k];
+      if (sent === undefined) continue; // von jemand anderem eingetragen
+      const on = partOnBring(rows, sent);
+      rows.forEach(it => { it.isOnBring = on.includes(it); });
+    }
+    return list;
   }
 
   // ---------------------------------------------------------------------------
@@ -1533,7 +1565,7 @@
   const aiUrl = (ai, prompt) => { const u = AI_URLS[ai]; return !u ? null : u.endsWith("=") ? u + encodeURIComponent(prompt) : u; };
 
   root.BF_CORE = {
-    nextStep, leftoverPrompt, aiUrl, dayKey,
+    partPayload, partOnBring, nextStep, leftoverPrompt, aiUrl, dayKey,
     inviteLink, parseJoin,
     wallClock, isQuiet, QUIET_FROM, QUIET_TO, voteMessage, openDays, marketDue, bringReminder, searchFarms,
     parseHours, openState, hoursText, distKm, farmKey, farmPlaces, farmGroups, nearestFarm, favFarm, routeUrl, seasonVeg, kmlLayers, specialWhen, nthWeekday, specialDays, specialUpcoming,
