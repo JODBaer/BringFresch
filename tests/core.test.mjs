@@ -224,6 +224,21 @@ check(C.qtyLevels({ pack: 10 }).map(l => l[1]).join() === "0,1,5,10", "Leer / Fa
 }
 
 // Einkauf nach Kategorie wie in Bring!
+{ // Zwei Käse = ein Bring!-Artikel: nur einer geschickt → der andere bleibt unter «Kaufen» (App-Test 24.12.)
+  const day = { title: "Test", servings: 4, eaters: ["a", "b"], leftover_buffer: 2, no_addons: true, no_salad: true,
+    ingredients: [{ name: "Appenzeller", amount: "150", unit: "g" }, { name: "Gruyère AOP", amount: "150", unit: "g" }] };
+  const base = { plan: [day], members: [{ id: "a", diet: "vegi" }, { id: "b", diet: "vegi" }], staples: [] };
+  const all = C.shoppingList({ ...base, bringItems: [] });
+  const [a, b] = all;
+  const part = C.partPayload([b], all);
+  const on = specs => C.shoppingList({ ...base, bringItems: [part.name], sentSpecs: specs }).filter(x => x.isOnBring).map(x => x.name).join();
+  const k = part.name.toLowerCase();
+  check(all.length === 2 && C.bringPayload(all).length === 1 && part.spec.includes(b.name), `Teil eines Bring!-Artikels nennt die Sorte (${part.spec})`);
+  check(on({ [k]: part.spec }) === b.name, "nur die geschickte Sorte gilt als auf Bring!");
+  check(on({ [k]: C.partPayload(all, all).spec }) === `${a.name},${b.name}`, "alles geschickt = beide drauf");
+  check(on({}) === `${a.name},${b.name}`, "von jemand anderem eingetragen = wie bisher drauf");
+}
+
 {
   const g = C.groupByCategory([{ name: "Rahm", cat: "Milch & Käse" }, { name: "Lauch", cat: "Früchte & Gemüse" }, { name: "Butter", cat: "Milch & Käse" }, { name: "X" }]);
   check(g.map(x => x.title).join("|") === "Früchte & Gemüse|Milch & Käse|Sonstiges" && g[1].items.map(i => i.name).join() === "Butter,Rahm" && g[0].cat, "nach Kategorie: Abteilungen und Artikel alphabetisch");

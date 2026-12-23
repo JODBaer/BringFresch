@@ -15,6 +15,7 @@
     const kw = +week.split("W")[1];
     $("openVoteKw").textContent = kw;
     const fab = $("openVoteBtn");
+    $("openVoteWord").textContent = fab.classList.contains("due") ? "Wählen" : "Wahl"; // ein Wort statt nur «KW» (App-Test 24.12.)
     fab.setAttribute("aria-label", `Wochenwahl KW ${kw}${fab.classList.contains("due") ? " – du hast noch nicht gewählt" : ""}`);
   }
 
