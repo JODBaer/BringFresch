@@ -1,6 +1,6 @@
 # Übergabe: Obsonare 2.0.0 – Umbau
 
-> **Stand 24.12.2026: noch nicht begonnen.** Punkt 2 (Hofläden & Märkte) ist seit v1.13.0 bei der WG und fällt hier weg. Punkt 3: Joshua hat am 19.11. «FerObsonia» als Schriftzug gewählt (`uebergabe-v2.md`), in der App steht noch «BringFrisch» (Issue #71).
+> **Stand 24.12.2026: grösstenteils überholt.** Punkt 2 (Hofläden & Märkte) ist seit v1.13.0 bei der WG. Punkt 3 ist entschieden: die App heisst «BringFresh», klein «FerObsonia hebdomadis» (PR 86). Punkt 4 läuft über `obsonare.pages.dev`, siehe [Umzug](umzug-obsonare.md). Offen bliebe nur Punkt 1, der Speicher-Umzug; den nicht ohne Joshuas Auftrag beginnen, die Schlüssel bleiben vorerst `bringfrisch_*`.
 
 Stand 18.11.2026. Startsatz von Joshua: **«nun auf Obsonare 2.0.0 Umbau starten»**. Dann diese Datei lesen,
 danach `CLAUDE.md`, `docs/uebergabe-v2.md` (Abschnitt «Entscheide Joshua 16.11.») und `docs/umzug-obsonare.md`.
@@ -56,7 +56,7 @@ und den Umzug auf dem heutigen `main` neu machen:
 ## Verwandt
 
 - [Obsonare – Übersicht](uebersicht.md)
-- [Übergabe – Stand 4.12.2026](uebergabe-stand.md)
+- [Übergabe – aktueller Stand](uebergabe-stand.md)
 - [Umzug BringFrisch → Obsonare](umzug-obsonare.md)
 - [Obsonare v2.0.0 – Neuigkeiten und Release (Stand 15.11.2026, letzter Commit 9a56156)](uebergabe-v2.md)
 - [Obsonare – Kontext für Claude](../CLAUDE.md)
