@@ -93,6 +93,8 @@
   });
   $("setVoteBtn").onclick = () => app.openVoteFor();
   $("repoLink").href = REPO_URL;
+  // «Issue»: leeres Formular für ein neues Issue auf GitHub, die Version steht schon drin
+  $("issueLink").href = `${REPO_URL}/issues/new?body=${encodeURIComponent(`\n\n---\nBringFresh ${APP_VERSION}`)}`;
   $("appVersionTop").textContent = APP_VERSION;
 
 

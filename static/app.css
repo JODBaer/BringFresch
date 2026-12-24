@@ -196,6 +196,8 @@ html, body { overscroll-behavior-y: contain; } /* eigenes «Herunterziehen» sta
 .set-line { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
 .set-line > :first-child { min-width: 0; }
 .set-line .btn { padding: 8px 12px; flex: 0 0 auto; }
+.set-btns { display: flex; gap: 8px; flex: 0 0 auto; }
+.set-btns a.btn { color: inherit; text-decoration: none; }
 .set-line input[type="time"] { width: auto; }
 .set-inline { display: flex; gap: 8px; }
 .set-sub { font-weight: 600; }

@@ -1246,6 +1246,11 @@ await step(A, "Einstellungen: Über BringFresh (Version, GitHub, Impressum)", as
   await goTab(A, "wg");
   expect(/^\d+\.\d+\.\d+$/.test(await text(A, "#appVersionTop")), "Version fehlt");
   expect((await A.page.$eval("#repoLink", a => a.href)) === "https://github.com/jodbaer/BringFresch" && /Impressum/.test(await text(A, "#tab-wg")), "GitHub-Link/Impressum fehlt");
+  const issue = await A.page.evaluate(() => {
+    const a = document.getElementById("issueLink"), u = new URL(a.href), i = a.getBoundingClientRect(), o = document.getElementById("repoLink").getBoundingClientRect();
+    return { path: u.origin + u.pathname, body: u.searchParams.get("body"), beside: i.width > 0 && Math.abs(i.top - o.top) < 2 && i.right <= o.left };
+  });
+  expect(issue.path === "https://github.com/jodbaer/BringFresch/issues/new" && /BringFresh \d+\.\d+\.\d+$/.test(issue.body) && issue.beside, `Issue-Knopf neben «Öffnen» fehlt: ${JSON.stringify(issue)}`);
 });
 
 await step(A, "Über BringFresh: Version + «Aktualisieren» in einer Zeile, gleicht ab und prüft die Version; Statusleiste im Design", async () => {
