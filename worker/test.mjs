@@ -272,6 +272,12 @@ r = await call("/cal/cal-secret.ics?me=jo&week=2026-W47&dl=1", { pin: null });
 const icsDl = await r.text();
 check((icsDl.match(/BEGIN:VEVENT/g) || []).length === 2 && /attachment; filename="BringFresh-2026-W47.ics"/.test(r.headers.get("Content-Disposition")) && icsDl.includes("UID:bringfrisch-dl-2026-W47-0-jo@"), "herunterladen: nur diese Woche, nur meine Abende, als Datei mit eigenen Termin-IDs");
 
+// Neue kurze Adresse der App (docs/umzug-obsonare.md): genau diese, keine Vorschau-Adressen und nichts Ähnliches
+for (const [origin, ok] of [["https://obsonare.pages.dev", true], ["https://abc.obsonare.pages.dev", false], ["https://obsonare-x.pages.dev", false], ["http://obsonare.pages.dev", false]]) {
+  r = await worker.fetch(new Request("https://bf.example.workers.dev/wg", { headers: { Origin: origin, "X-WG-PIN": "1234" } }), env);
+  check((r.headers.get("Access-Control-Allow-Origin") === origin) === ok, `CORS ${origin}: ${ok ? "erlaubt" : "gesperrt"}`);
+}
+
 // 4c. Test-Server: schreibt nur in die Liste «Home-test», nie in die WG-Liste
 const stageEnv = { ...env, ONLY_LIST_NAME: "Neu-test,home test" }; // erster Name fehlt -> zweiter gilt (Liste noch nicht umbenannt)
 const stageCall = (path, opts = {}) => worker.fetch(new Request("https://stage.example" + path, {

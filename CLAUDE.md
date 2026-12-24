@@ -22,7 +22,7 @@ WG: Joshua, Lukas, Leonie = Fleisch · Jo = Vegi (keine Veganer).
   - `standalone_data.js` – Grundvorrat, VSGP-Saisondaten (`season_items`), Monatsnews, 10 Klassiker-Rezepte
   - `recipes_imported.js` – generiert von `tools/import_recipes.py merge`, nicht von Hand ändern
   - `recipe_importer.js` – eigene Rezepte (localStorage)
-  - `sw.js` – Network-First, nach 2.5 s ohne Antwort aus dem Cache (schwacher Empfang); bei Asset-Änderungen `CACHE_NAME` hochzählen (im Release setzt `build_site.mjs` die Version ein)
+  - `sw.js` – Network-First, nach 2.5 s ohne Antwort aus dem Cache (schwacher Empfang); `CACHE_NAME` **nicht von Hand hochzählen** (gab bei jedem zweiten PR einen Konflikt): beim Bauen setzen `build_stage.mjs` und `build_site.mjs` die Version ein
 - **`worker/`** – Cloudflare Worker (Free): Bring!-Sync über ein Bot-Konto (Secrets), Wochenwahl + Plan in KV, iCal-Abo `/cal/:token.ics`, Rezept-Link-Import. PIN-geschützt (`X-WG-PIN`). Setup: `worker/README.md`. Dateien in `worker/src/`: `index.js` (Endpunkte), `auth.js` (WG, PIN, Sperre), `speicher.js` (Speichern mit Abgleich, Sicherung), `bring.js`, `kalender.js`, `rezept.js` (Link-Import, Bilder), `http.js` (Antworten, CORS, sicheres Abrufen).
 - **`tools/import_recipes.py`** – höflicher Import (schema.org; robots.txt, 3 s Abstand pro Seite) von Betty Bossi, Migusto, Fooby, Swissmilk und den Branchen-Seiten. Nur Fakten, keine Texte. Kein Massen-Scraping: nur gezielt (`add`, `nutrition`) und der Monatsabgleich (`monthly`); Regeln ohne Netz in `tools/test_import_recipes.py`. Bilder: nur das Vorschaubild (og:image) holt der Worker einzeln beim ersten Anzeigen in der Wochenwahl (`/img`, KV `img:<sha1>`, nur mit PIN, nicht in der Sicherung) – nie ins öffentliche Repo.
 
