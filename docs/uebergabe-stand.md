@@ -44,14 +44,14 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 
 ## Zweige auf GitHub, die nicht in `main` sind
 
-`claude/project-thread-…` gehören zu laufenden Arbeiten, ausser `…-r2i69k`. Löschen erst, wenn Joshua zustimmt.
+`claude/project-thread-…` gehören zu laufenden Arbeiten, ausser `…-r2i69k`. Joshua hat am 24.12. zugestimmt, die vier Zweige mit «löschen ✓» zu entfernen. Claude darf auf GitHub keine Zweige löschen, das geht nur von Hand unter https://github.com/JODBaer/BringFresch/branches/all. Fehlen sie dort, sind sie erledigt.
 
 | Zweig | Was | Wie weiter |
 |---|---|---|
 | `ccr-c75d431f-nkpfcv` | Hofläden-Daten (OpenStreetMap) | **behalten**, der Workflow `hoflaeden.yml` schreibt dorthin |
-| `claude/project-thread-r2i69k` | Karte «Nächster Schritt» | löschbar, ist als PR 50 in `main` |
-| `docs/ux-plan`, `ccr-55880068-nwi06w` | ältere Fassungen von `plan.md` | löschbar, Inhalt steht in `main` |
-| `rezepte-import-ch` | angefangener Import, Liste mit 38 Rezept-Links | löschbar, der fertige Import ist seit v1.13.0 in `main` |
+| `claude/project-thread-r2i69k` | Karte «Nächster Schritt» | löschen ✓, ist als PR 50 in `main` |
+| `docs/ux-plan`, `ccr-55880068-nwi06w` | ältere Fassungen von `plan.md` | löschen ✓, Inhalt steht in `main` |
+| `rezepte-import-ch` | angefangener Import, Liste mit 38 Rezept-Links | löschen ✓, der fertige Import ist seit v1.13.0 in `main` |
 | `ccr-315f8b43-5aq49r` | Speicher-Umzug `bringfrisch_*` → `obsonare_*` | löschbar, sobald Joshua den Umbau 2.0.0 absagt |
 
 ## Neuen Chat starten
