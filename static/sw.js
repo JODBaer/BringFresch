@@ -92,8 +92,8 @@ self.addEventListener('fetch', (event) => {
 // richtigen Stelle (open = "wahl" | "einkauf") – offenes Fenster nach vorne holen, sonst neu öffnen.
 self.addEventListener('push', (event) => {
   let msg = {};
-  try { msg = event.data ? event.data.json() : {}; } catch (e) { msg = { title: 'Obsonare', body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(isInstalled().then((installed) => self.registration.showNotification(msg.title || 'Obsonare', {
+  try { msg = event.data ? event.data.json() : {}; } catch (e) { msg = { title: 'BringFresh', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(isInstalled().then((installed) => self.registration.showNotification(msg.title || 'BringFresh', {
     body: msg.body || '',
     tag: msg.tag || undefined,
     renotify: !!msg.tag,

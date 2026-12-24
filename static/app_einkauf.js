@@ -144,7 +144,7 @@
     const text = toBuyItems().map(listLine).join("\n");
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Obsonare Einkaufsliste", text });
+        await navigator.share({ title: "BringFresh Einkaufsliste", text });
         return;
       } catch (e) { /* abgebrochen → kopieren */ }
     }

@@ -268,6 +268,8 @@ def parse_ingredient(line: str) -> dict | None:
     rest = re.sub(r"^(?:[a-zäöüß]+,\s+)+", "", rest.strip())
     rest = re.sub(r"^(?:(?:gewaschen|gerüstet|geschält|gerieben|geputzt)(?:e|er|es|en)\s+)+(?=[A-ZÄÖÜ])", "", rest)
     name = USAGE.sub("", FILLER.sub("", rest.split(",")[0].strip(" .:-"))).strip()
+    # Tippfehler der Rezeptseite: «Mmuskatnuss» -> «Muskatnuss» (kein deutsches Wort beginnt mit doppeltem Konsonanten)
+    name = re.sub(r"^([BCDFGHJKLMNPQRSTVWXZ])([a-z])", lambda m: m.group(1) if m.group(2) == m.group(1).lower() else m.group(0), name)
     if not name or EQUIPMENT.fullmatch(name.split()[-1]) or re.match(r"^(ofenfeste|grill-|brat-)", name, re.I):
         return None
     if amount is None:
