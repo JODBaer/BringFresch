@@ -2,7 +2,7 @@
 
 *Reiter Rezepte = «Alle Rezepte» (Joshua 14.11. / 25.11., Entwurf docs/design/review-2511-entwurf.html):*
 
-`static/app_alle.js` · 228 Zeilen · Platz 17 von 24 in der Ladereihenfolge
+`static/app_alle.js` · 228 Zeilen · Platz 18 von 26 in der Ladereihenfolge
 
 ## Benutzt
 

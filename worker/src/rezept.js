@@ -35,15 +35,19 @@ async function imageKey(link) {
 // aber nur wenn es schon eines gibt und die neue Fassung kleiner ist und wirklich ein JPEG/WebP ist – so kann niemand
 // fremde Bilder unterschieben oder grösser machen. Danach laden alle Handys gleich die kleine Fassung.
 export const IMG_SMALL_MAX = 250_000;
-export async function storeSmallImage(env, link, request) {
-  const { key } = await imageKey(link);
-  const kv = env.RAW || env.WG;
+export async function readSmallImage(request) {
   const type = (request.headers.get("Content-Type") || "").split(";")[0].trim();
   if (!/^image\/(webp|jpeg)$/.test(type)) throw httpError(400, "Nur WebP oder JPEG");
   const buf = await request.arrayBuffer();
   const b = new Uint8Array(buf);
   const isJpeg = b[0] === 0xff && b[1] === 0xd8, isWebp = b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP";
   if (!buf.byteLength || buf.byteLength > IMG_SMALL_MAX || !(isJpeg || isWebp)) throw httpError(400, "Kein gültiges Bild");
+  return { buf, type };
+}
+export async function storeSmallImage(env, link, request) {
+  const { key } = await imageKey(link);
+  const kv = env.RAW || env.WG;
+  const { buf, type } = await readSmallImage(request);
   const hit = await kv.getWithMetadata(key, "arrayBuffer");
   if (!hit || hit.value == null || (hit.metadata && hit.metadata.none)) return new Response(null, { status: 204 }); // nichts zu ersetzen
   if (hit.metadata && hit.metadata.small) return new Response(null, { status: 204 }); // schon verkleinert

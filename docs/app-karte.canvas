@@ -191,7 +191,7 @@
    "x": -1100,
    "y": 0,
    "width": 720,
-   "height": 700,
+   "height": 860,
    "color": "0"
   },
   {
@@ -258,11 +258,29 @@
    "height": 120
   },
   {
+   "id": "s_app_foto",
+   "type": "file",
+   "file": "docs/app-karte/app_foto.md",
+   "x": -720,
+   "y": 540,
+   "width": 300,
+   "height": 120
+  },
+  {
    "id": "s_app_schritt",
    "type": "file",
    "file": "docs/app-karte/app_schritt.md",
+   "x": -1060,
+   "y": 700,
+   "width": 300,
+   "height": 120
+  },
+  {
+   "id": "s_app_kochen",
+   "type": "file",
+   "file": "docs/app-karte/app_kochen.md",
    "x": -720,
-   "y": 540,
+   "y": 700,
    "width": 300,
    "height": 120
   },
@@ -304,11 +322,20 @@
    "height": 120
   },
   {
+   "id": "w_fotos",
+   "type": "file",
+   "file": "docs/app-karte/worker-fotos.md",
+   "x": 2960,
+   "y": -440,
+   "width": 300,
+   "height": 120
+  },
+  {
    "id": "w_freigabe",
    "type": "file",
    "file": "docs/app-karte/worker-freigabe.md",
-   "x": 2960,
-   "y": -440,
+   "x": 1940,
+   "y": -280,
    "width": 300,
    "height": 120
   },
@@ -316,7 +343,7 @@
    "id": "w_geteilt",
    "type": "file",
    "file": "docs/app-karte/worker-geteilt.md",
-   "x": 1940,
+   "x": 2280,
    "y": -280,
    "width": 300,
    "height": 120
@@ -325,7 +352,7 @@
    "id": "w_http",
    "type": "file",
    "file": "docs/app-karte/worker-http.md",
-   "x": 2280,
+   "x": 2620,
    "y": -280,
    "width": 300,
    "height": 120
@@ -334,7 +361,7 @@
    "id": "w_index",
    "type": "file",
    "file": "docs/app-karte/worker-index.md",
-   "x": 2620,
+   "x": 2960,
    "y": -280,
    "width": 300,
    "height": 120
@@ -343,8 +370,8 @@
    "id": "w_kalender",
    "type": "file",
    "file": "docs/app-karte/worker-kalender.md",
-   "x": 2960,
-   "y": -280,
+   "x": 1940,
+   "y": -120,
    "width": 300,
    "height": 120
   },
@@ -352,7 +379,7 @@
    "id": "w_push",
    "type": "file",
    "file": "docs/app-karte/worker-push.md",
-   "x": 1940,
+   "x": 2280,
    "y": -120,
    "width": 300,
    "height": 120
@@ -361,7 +388,7 @@
    "id": "w_rezept",
    "type": "file",
    "file": "docs/app-karte/worker-rezept.md",
-   "x": 2280,
+   "x": 2620,
    "y": -120,
    "width": 300,
    "height": 120
@@ -370,7 +397,7 @@
    "id": "w_speicher",
    "type": "file",
    "file": "docs/app-karte/worker-speicher.md",
-   "x": 2620,
+   "x": 2960,
    "y": -120,
    "width": 300,
    "height": 120
@@ -429,586 +456,670 @@
   {
    "id": "e7",
    "fromNode": "s_app_plan",
+   "toNode": "s_app_kochen",
+   "toEnd": "arrow",
+   "label": "3"
+  },
+  {
+   "id": "e8",
+   "fromNode": "s_app_plan",
+   "toNode": "s_app_foto",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e9",
+   "fromNode": "s_app_plan",
    "toNode": "s_app_alle",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e8",
+   "id": "e10",
    "fromNode": "s_app_plan",
    "toNode": "s_app_rezepte",
    "toEnd": "arrow",
    "label": "5"
   },
   {
-   "id": "e9",
+   "id": "e11",
    "fromNode": "s_app_einkauf",
    "toNode": "s_app_vorrat",
    "toEnd": "arrow",
    "label": "7"
   },
   {
-   "id": "e10",
+   "id": "e12",
    "fromNode": "s_app_einkauf",
    "toNode": "s_app_sync",
    "toEnd": "arrow",
    "label": "3"
   },
   {
-   "id": "e11",
+   "id": "e13",
    "fromNode": "s_app_vorrat",
    "toNode": "s_app_einkauf",
    "toEnd": "arrow",
    "label": "3"
   },
   {
-   "id": "e12",
+   "id": "e14",
    "fromNode": "s_app_vorrat",
    "toNode": "s_app_sync",
    "toEnd": "arrow",
    "label": "4"
   },
   {
-   "id": "e13",
+   "id": "e15",
    "fromNode": "s_app_hof",
    "toNode": "s_app_rezepte",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e14",
+   "id": "e16",
    "fromNode": "s_app_hof",
    "toNode": "s_app_sync",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e15",
+   "id": "e17",
    "fromNode": "s_app_rezepte",
    "toNode": "s_app_plan",
    "toEnd": "arrow",
    "label": "2"
   },
   {
-   "id": "e16",
+   "id": "e18",
    "fromNode": "s_app_rezepte",
    "toNode": "s_app_wahl",
    "toEnd": "arrow",
    "label": "5"
   },
   {
-   "id": "e17",
+   "id": "e19",
+   "fromNode": "s_app_rezepte",
+   "toNode": "s_app_foto",
+   "toEnd": "arrow",
+   "label": "3"
+  },
+  {
+   "id": "e20",
    "fromNode": "s_app_rezepte",
    "toNode": "s_app_sync",
    "toEnd": "arrow",
    "label": "3"
   },
   {
-   "id": "e18",
+   "id": "e21",
    "fromNode": "s_app_rezepte",
    "toNode": "s_app_einlesen",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e19",
+   "id": "e22",
    "fromNode": "s_app_einlesen",
    "toNode": "s_app_rezepte",
    "toEnd": "arrow",
    "label": "2"
   },
   {
-   "id": "e20",
+   "id": "e23",
    "fromNode": "s_app_einlesen",
    "toNode": "s_app_einstellungen",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e21",
+   "id": "e24",
    "fromNode": "s_app_einlesen",
    "toNode": "s_app_plan",
-   "toEnd": "arrow",
-   "label": "1"
-  },
-  {
-   "id": "e22",
-   "fromNode": "s_app_wahl",
-   "toNode": "s_app_sync",
-   "toEnd": "arrow",
-   "label": "3"
-  },
-  {
-   "id": "e23",
-   "fromNode": "s_app_wahl",
-   "toNode": "s_app_push",
-   "toEnd": "arrow",
-   "label": "2"
-  },
-  {
-   "id": "e24",
-   "fromNode": "s_app_wahl",
-   "toNode": "s_app_alle",
    "toEnd": "arrow",
    "label": "1"
   },
   {
    "id": "e25",
    "fromNode": "s_app_wahl",
+   "toNode": "s_app_sync",
+   "toEnd": "arrow",
+   "label": "3"
+  },
+  {
+   "id": "e26",
+   "fromNode": "s_app_wahl",
+   "toNode": "s_app_foto",
+   "toEnd": "arrow",
+   "label": "3"
+  },
+  {
+   "id": "e27",
+   "fromNode": "s_app_wahl",
+   "toNode": "s_app_push",
+   "toEnd": "arrow",
+   "label": "2"
+  },
+  {
+   "id": "e28",
+   "fromNode": "s_app_wahl",
+   "toNode": "s_app_alle",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e29",
+   "fromNode": "s_app_wahl",
    "toNode": "s_app_plan",
    "toEnd": "arrow",
    "label": "4"
   },
   {
-   "id": "e26",
+   "id": "e30",
    "fromNode": "s_app_wahl",
    "toNode": "s_app_einstellungen",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e27",
+   "id": "e31",
    "fromNode": "s_app_wahl",
    "toNode": "s_app_rezepte",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e28",
+   "id": "e32",
    "fromNode": "s_app_wahl",
    "toNode": "s_app_schritt",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e29",
+   "id": "e33",
+   "fromNode": "s_app_foto",
+   "toNode": "s_app_sync",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e34",
    "fromNode": "s_app_alle",
    "toNode": "s_app_wahl",
    "toEnd": "arrow",
    "label": "2"
   },
   {
-   "id": "e30",
+   "id": "e35",
    "fromNode": "s_app_alle",
    "toNode": "s_app_sync",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e31",
-   "fromNode": "s_app_alle",
-   "toNode": "s_app_plan",
-   "toEnd": "arrow",
-   "label": "2"
-  },
-  {
-   "id": "e32",
-   "fromNode": "s_app_alle",
-   "toNode": "s_app_rezepte",
-   "toEnd": "arrow",
-   "label": "1"
-  },
-  {
-   "id": "e33",
-   "fromNode": "s_app_sync",
-   "toNode": "s_app_wahl",
-   "toEnd": "arrow",
-   "label": "2"
-  },
-  {
-   "id": "e34",
-   "fromNode": "s_app_sync",
-   "toNode": "s_app_plan",
-   "toEnd": "arrow",
-   "label": "7"
-  },
-  {
-   "id": "e35",
-   "fromNode": "s_app_sync",
-   "toNode": "s_app_rezepte",
-   "toEnd": "arrow",
-   "label": "3"
-  },
-  {
    "id": "e36",
-   "fromNode": "s_app_sync",
-   "toNode": "s_app_hof",
+   "fromNode": "s_app_alle",
+   "toNode": "s_app_plan",
    "toEnd": "arrow",
-   "label": "1"
+   "label": "2"
   },
   {
    "id": "e37",
-   "fromNode": "s_app_sync",
-   "toNode": "s_app_einstellungen",
+   "fromNode": "s_app_alle",
+   "toNode": "s_app_rezepte",
    "toEnd": "arrow",
    "label": "1"
   },
   {
    "id": "e38",
    "fromNode": "s_app_sync",
+   "toNode": "s_app_wahl",
+   "toEnd": "arrow",
+   "label": "2"
+  },
+  {
+   "id": "e39",
+   "fromNode": "s_app_sync",
+   "toNode": "s_app_plan",
+   "toEnd": "arrow",
+   "label": "7"
+  },
+  {
+   "id": "e40",
+   "fromNode": "s_app_sync",
+   "toNode": "s_app_rezepte",
+   "toEnd": "arrow",
+   "label": "3"
+  },
+  {
+   "id": "e41",
+   "fromNode": "s_app_sync",
+   "toNode": "s_app_hof",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e42",
+   "fromNode": "s_app_sync",
+   "toNode": "s_app_einstellungen",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e43",
+   "fromNode": "s_app_sync",
+   "toNode": "s_app_foto",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e44",
+   "fromNode": "s_app_sync",
    "toNode": "s_app_vorrat",
    "toEnd": "arrow",
    "label": "3"
   },
   {
-   "id": "e39",
+   "id": "e45",
    "fromNode": "s_app_sync",
    "toNode": "s_app_einkauf",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e40",
+   "id": "e46",
    "fromNode": "s_app_einstellungen",
    "toNode": "s_app_sync",
    "toEnd": "arrow",
    "label": "16"
   },
   {
-   "id": "e41",
+   "id": "e47",
    "fromNode": "s_app_einstellungen",
    "toNode": "s_app_plan",
    "toEnd": "arrow",
    "label": "2"
   },
   {
-   "id": "e42",
+   "id": "e48",
    "fromNode": "s_app_einstellungen",
    "toNode": "s_app_push",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e43",
-   "fromNode": "s_app_einstellungen",
-   "toNode": "s_app_wahl",
-   "toEnd": "arrow",
-   "label": "2"
-  },
-  {
-   "id": "e44",
-   "fromNode": "s_app_einstellungen",
-   "toNode": "s_app_einladen",
-   "toEnd": "arrow",
-   "label": "2"
-  },
-  {
-   "id": "e45",
-   "fromNode": "s_app_einladen",
-   "toNode": "s_app_sync",
-   "toEnd": "arrow",
-   "label": "2"
-  },
-  {
-   "id": "e46",
-   "fromNode": "s_app_einladen",
-   "toNode": "s_app_einstellungen",
-   "toEnd": "arrow",
-   "label": "3"
-  },
-  {
-   "id": "e47",
-   "fromNode": "s_app_einladen",
-   "toNode": "s_app_wahl",
-   "toEnd": "arrow",
-   "label": "1"
-  },
-  {
-   "id": "e48",
-   "fromNode": "s_app_push",
-   "toNode": "s_app_sync",
-   "toEnd": "arrow",
-   "label": "2"
-  },
-  {
    "id": "e49",
-   "fromNode": "s_app_push",
+   "fromNode": "s_app_einstellungen",
    "toNode": "s_app_wahl",
    "toEnd": "arrow",
    "label": "2"
   },
   {
    "id": "e50",
+   "fromNode": "s_app_einstellungen",
+   "toNode": "s_app_einladen",
+   "toEnd": "arrow",
+   "label": "2"
+  },
+  {
+   "id": "e51",
+   "fromNode": "s_app_einladen",
+   "toNode": "s_app_sync",
+   "toEnd": "arrow",
+   "label": "2"
+  },
+  {
+   "id": "e52",
+   "fromNode": "s_app_einladen",
+   "toNode": "s_app_einstellungen",
+   "toEnd": "arrow",
+   "label": "3"
+  },
+  {
+   "id": "e53",
+   "fromNode": "s_app_einladen",
+   "toNode": "s_app_wahl",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e54",
+   "fromNode": "s_app_push",
+   "toNode": "s_app_sync",
+   "toEnd": "arrow",
+   "label": "2"
+  },
+  {
+   "id": "e55",
+   "fromNode": "s_app_push",
+   "toNode": "s_app_wahl",
+   "toEnd": "arrow",
+   "label": "2"
+  },
+  {
+   "id": "e56",
    "fromNode": "s_app_theme",
    "toNode": "s_app_plan",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e51",
-   "fromNode": "s_app_start",
-   "toNode": "s_app_plan",
-   "toEnd": "arrow",
-   "label": "4"
-  },
-  {
-   "id": "e52",
-   "fromNode": "s_app_start",
-   "toNode": "s_app_sync",
-   "toEnd": "arrow",
-   "label": "3"
-  },
-  {
-   "id": "e53",
-   "fromNode": "s_app_start",
-   "toNode": "s_app_alle",
-   "toEnd": "arrow",
-   "label": "1"
-  },
-  {
-   "id": "e54",
-   "fromNode": "s_app_start",
-   "toNode": "s_app_wahl",
-   "toEnd": "arrow",
-   "label": "2"
-  },
-  {
-   "id": "e55",
-   "fromNode": "s_app_start",
-   "toNode": "s_app_rezepte",
-   "toEnd": "arrow",
-   "label": "1"
-  },
-  {
-   "id": "e56",
-   "fromNode": "s_app_start",
-   "toNode": "s_app_einstellungen",
-   "toEnd": "arrow",
-   "label": "3"
-  },
-  {
    "id": "e57",
-   "fromNode": "s_app_start",
-   "toNode": "s_app_einladen",
+   "fromNode": "s_app_kochen",
+   "toNode": "s_app_plan",
    "toEnd": "arrow",
    "label": "1"
   },
   {
    "id": "e58",
-   "fromNode": "s_app_start",
-   "toNode": "s_app_push",
+   "fromNode": "s_app_kochen",
+   "toNode": "s_app_foto",
    "toEnd": "arrow",
    "label": "1"
   },
   {
    "id": "e59",
    "fromNode": "s_app_start",
+   "toNode": "s_app_plan",
+   "toEnd": "arrow",
+   "label": "4"
+  },
+  {
+   "id": "e60",
+   "fromNode": "s_app_start",
+   "toNode": "s_app_sync",
+   "toEnd": "arrow",
+   "label": "3"
+  },
+  {
+   "id": "e61",
+   "fromNode": "s_app_start",
+   "toNode": "s_app_alle",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e62",
+   "fromNode": "s_app_start",
+   "toNode": "s_app_wahl",
+   "toEnd": "arrow",
+   "label": "2"
+  },
+  {
+   "id": "e63",
+   "fromNode": "s_app_start",
+   "toNode": "s_app_rezepte",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e64",
+   "fromNode": "s_app_start",
+   "toNode": "s_app_einstellungen",
+   "toEnd": "arrow",
+   "label": "3"
+  },
+  {
+   "id": "e65",
+   "fromNode": "s_app_start",
+   "toNode": "s_app_einladen",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e66",
+   "fromNode": "s_app_start",
+   "toNode": "s_app_push",
+   "toEnd": "arrow",
+   "label": "1"
+  },
+  {
+   "id": "e67",
+   "fromNode": "s_app_start",
    "toNode": "s_app_einlesen",
    "toEnd": "arrow",
    "label": "1"
   },
   {
-   "id": "e60",
+   "id": "e68",
    "fromNode": "s_app_vorrat",
    "toNode": "w_index",
    "toEnd": "arrow",
    "color": "5"
   },
   {
-   "id": "e61",
+   "id": "e69",
    "fromNode": "s_app_rezepte",
    "toNode": "w_index",
    "toEnd": "arrow",
    "color": "5"
   },
   {
-   "id": "e62",
+   "id": "e70",
    "fromNode": "s_app_wahl",
    "toNode": "w_index",
    "toEnd": "arrow",
    "color": "5"
   },
   {
-   "id": "e63",
+   "id": "e71",
    "fromNode": "s_app_wahl",
    "toNode": "w_push",
    "toEnd": "arrow",
    "color": "5"
   },
   {
-   "id": "e64",
+   "id": "e72",
+   "fromNode": "s_app_foto",
+   "toNode": "w_index",
+   "toEnd": "arrow",
+   "color": "5"
+  },
+  {
+   "id": "e73",
    "fromNode": "s_app_sync",
    "toNode": "w_index",
    "toEnd": "arrow",
    "color": "5"
   },
   {
-   "id": "e65",
+   "id": "e74",
    "fromNode": "s_app_einstellungen",
    "toNode": "w_index",
    "toEnd": "arrow",
    "color": "5"
   },
   {
-   "id": "e66",
+   "id": "e75",
    "fromNode": "s_app_einladen",
    "toNode": "w_index",
    "toEnd": "arrow",
    "color": "5"
   },
   {
-   "id": "e67",
+   "id": "e76",
    "fromNode": "s_app_push",
    "toNode": "w_index",
    "toEnd": "arrow",
    "color": "5"
   },
   {
-   "id": "e68",
+   "id": "e77",
    "fromNode": "s_app_push",
    "toNode": "w_push",
    "toEnd": "arrow",
    "color": "5"
   },
   {
-   "id": "e69",
+   "id": "e78",
    "fromNode": "w_auth",
    "toNode": "w_http",
    "toEnd": "arrow",
    "color": "1"
   },
   {
-   "id": "e70",
+   "id": "e79",
    "fromNode": "w_bring",
    "toNode": "w_http",
    "toEnd": "arrow",
    "color": "1"
   },
   {
-   "id": "e71",
+   "id": "e80",
    "fromNode": "w_bring",
    "toNode": "w_auth",
    "toEnd": "arrow",
    "color": "1"
   },
   {
-   "id": "e72",
+   "id": "e81",
    "fromNode": "w_einladung",
    "toNode": "w_http",
    "toEnd": "arrow",
    "color": "1"
   },
   {
-   "id": "e73",
+   "id": "e82",
+   "fromNode": "w_fotos",
+   "toNode": "w_http",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e83",
+   "fromNode": "w_fotos",
+   "toNode": "w_rezept",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e84",
    "fromNode": "w_freigabe",
    "toNode": "w_http",
    "toEnd": "arrow",
    "color": "1"
   },
   {
-   "id": "e74",
+   "id": "e85",
    "fromNode": "w_index",
    "toNode": "w_einladung",
    "toEnd": "arrow",
    "color": "1"
   },
   {
-   "id": "e75",
-   "fromNode": "w_index",
-   "toNode": "w_http",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e76",
-   "fromNode": "w_index",
-   "toNode": "w_auth",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e77",
-   "fromNode": "w_index",
-   "toNode": "w_speicher",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e78",
-   "fromNode": "w_index",
-   "toNode": "w_bring",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e79",
-   "fromNode": "w_index",
-   "toNode": "w_kalender",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e80",
-   "fromNode": "w_index",
-   "toNode": "w_rezept",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e81",
-   "fromNode": "w_index",
-   "toNode": "w_geteilt",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e82",
-   "fromNode": "w_index",
-   "toNode": "w_freigabe",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e83",
-   "fromNode": "w_index",
-   "toNode": "w_push",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e84",
-   "fromNode": "w_kalender",
-   "toNode": "w_auth",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
-   "id": "e85",
-   "fromNode": "w_push",
-   "toNode": "w_http",
-   "toEnd": "arrow",
-   "color": "1"
-  },
-  {
    "id": "e86",
-   "fromNode": "w_push",
-   "toNode": "w_auth",
+   "fromNode": "w_index",
+   "toNode": "w_http",
    "toEnd": "arrow",
    "color": "1"
   },
   {
    "id": "e87",
-   "fromNode": "w_push",
-   "toNode": "w_bring",
+   "fromNode": "w_index",
+   "toNode": "w_auth",
    "toEnd": "arrow",
    "color": "1"
   },
   {
    "id": "e88",
-   "fromNode": "w_push",
+   "fromNode": "w_index",
    "toNode": "w_speicher",
    "toEnd": "arrow",
    "color": "1"
   },
   {
    "id": "e89",
+   "fromNode": "w_index",
+   "toNode": "w_bring",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e90",
+   "fromNode": "w_index",
+   "toNode": "w_kalender",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e91",
+   "fromNode": "w_index",
+   "toNode": "w_fotos",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e92",
+   "fromNode": "w_index",
+   "toNode": "w_rezept",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e93",
+   "fromNode": "w_index",
+   "toNode": "w_geteilt",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e94",
+   "fromNode": "w_index",
+   "toNode": "w_freigabe",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e95",
+   "fromNode": "w_index",
+   "toNode": "w_push",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e96",
+   "fromNode": "w_kalender",
+   "toNode": "w_auth",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e97",
+   "fromNode": "w_push",
+   "toNode": "w_http",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e98",
+   "fromNode": "w_push",
+   "toNode": "w_auth",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e99",
+   "fromNode": "w_push",
+   "toNode": "w_bring",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e100",
+   "fromNode": "w_push",
+   "toNode": "w_speicher",
+   "toEnd": "arrow",
+   "color": "1"
+  },
+  {
+   "id": "e101",
    "fromNode": "w_rezept",
    "toNode": "w_http",
    "toEnd": "arrow",
    "color": "1"
   },
   {
-   "id": "e90",
+   "id": "e102",
    "fromNode": "w_speicher",
    "toNode": "w_http",
    "toEnd": "arrow",

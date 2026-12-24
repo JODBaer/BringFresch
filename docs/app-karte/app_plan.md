@@ -2,14 +2,16 @@
 
 *Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3,*
 
-`static/app_plan.js` · 799 Zeilen · Platz 8 von 24 in der Ladereihenfolge
+`static/app_plan.js` · 836 Zeilen · Platz 8 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
-- [app.js](app.md) (43): `CORE`, `COUNTS_KEY`, `DATA`, `DAYS`, `DEFAULT_SERVINGS`, `DINNER_KEY`, `ME_KEY`, `MONTHS`, `STORE`, `allRecipes`, `canViewNext`, `cleanIngredient`, `copyText`, `currentMonth`, `esc`, `formatAmount`, `formatCookAmount`, `generateWeek`, `hasSteps`, `importer`, `inSeason`, `initialsMap`, `isoWeek`, `load`, `makeDay`, `meMember`, `nextPlan`, `nutritionHTML`, `nutritionOf`, `onBack`, `plusWeek`, `popularCounts`, `portionsFor`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `state`, `subscribe`, `toast`, `todayIndex`, `zoomed`
+- [app.js](app.md) (42): `CORE`, `COUNTS_KEY`, `DATA`, `DAYS`, `DEFAULT_SERVINGS`, `DINNER_KEY`, `ME_KEY`, `MONTHS`, `STORE`, `allRecipes`, `canViewNext`, `cleanIngredient`, `copyText`, `currentMonth`, `esc`, `formatAmount`, `formatCookAmount`, `generateWeek`, `importer`, `inSeason`, `initialsMap`, `isoWeek`, `load`, `makeDay`, `meMember`, `nextPlan`, `nutritionHTML`, `nutritionOf`, `onBack`, `plusWeek`, `popularCounts`, `portionsFor`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `state`, `subscribe`, `toast`, `todayIndex`, `zoomed`
 - [app_rezepte.js](app_rezepte.md) (5): `linkIn`, `openCatalog`, `openRecipeForm`, `renderSites`, `useRecipe`
 - [app_wahl.js](app_wahl.md) (3): `markWahl`, `renderVote`, `watchImages`
+- [app_kochen.js](app_kochen.md) (3): `canCook`, `openCook`, `webLink`
 - [app_sync.js](app_sync.md) (2): `bringDiff`, `settingsChanged`
+- [app_foto.js](app_foto.md) (1): `openFoto`
 - [app_alle.js](app_alle.md) (1): `recipeCards`
 - [core.js](core.md) (17): `DEFAULT_SERVINGS`, `cleanIngredient`, `formatAmount`, `formatCookAmount`, `guestsOf`, `inSeason`, `isoWeek`, `plusWeek`, `portionsFor`, `recipeFilter`, `recipeGroups`, `recipeMatches`, `seasonChoices`, `swapDishes`, `timeText`, `toggleSeasonKey`, `withSeason`
 - [store.js](store.md): `COUNTS_KEY`, `DINNER_KEY`, `ME_KEY`, `RECIPE_SORT_KEY`
@@ -25,6 +27,7 @@
 - [app_einstellungen.js](app_einstellungen.md) (2): `renderDays`, `toggleEater`
 - [app_einlesen.js](app_einlesen.md) (1): `dayIngredients`
 - [app_theme.js](app_theme.md) (1): `fitDensity`
+- [app_kochen.js](app_kochen.md) (1): `dayIngredients`
 
 ## Bietet an (BF_APP)
 
