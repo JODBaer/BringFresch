@@ -22,7 +22,7 @@
 ## Wird benutzt von
 
 - [app_rezepte.js](app_rezepte.md) (5): `imgSpan`, `pushCandidates`, `renderVote`, `saveVote`, `watchImages`
-- [app_plan.js](app_plan.md) (3): `markWahl`, `renderVote`, `watchImages`
+- [app_plan.js](app_plan.md) (4): `markWahl`, `openVoteFor`, `renderVote`, `watchImages`
 - [app_alle.js](app_alle.md) (2): `imgSpan`, `watchImages`
 - [app_sync.js](app_sync.md) (2): `markWahl`, `pullVote`
 - [app_einstellungen.js](app_einstellungen.md) (2): `markWahl`, `myId`

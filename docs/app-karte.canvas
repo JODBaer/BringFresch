@@ -442,16 +442,16 @@
   {
    "id": "e5",
    "fromNode": "s_app_plan",
-   "toNode": "s_app_sync",
+   "toNode": "s_app_wahl",
    "toEnd": "arrow",
-   "label": "2"
+   "label": "4"
   },
   {
    "id": "e6",
    "fromNode": "s_app_plan",
-   "toNode": "s_app_wahl",
+   "toNode": "s_app_sync",
    "toEnd": "arrow",
-   "label": "3"
+   "label": "2"
   },
   {
    "id": "e7",
@@ -836,7 +836,7 @@
    "fromNode": "s_app_start",
    "toNode": "s_app_sync",
    "toEnd": "arrow",
-   "label": "3"
+   "label": "4"
   },
   {
    "id": "e62",

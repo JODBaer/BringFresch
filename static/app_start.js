@@ -85,7 +85,12 @@
     trackTab(b.dataset.tab);
   });
   // Zurück aus der Bring!-App: Abgehaktes und Neues gleich zeigen
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("tab-shop").hidden) app.reloadBring(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    // App blieb über den Montag offen: neu laden, sonst stünde der alte Plan als neue Woche da (nicht mitten in einem Blatt)
+    if (load(PLAN_WEEK_KEY, weekKey()) < weekKey() && !document.querySelector("dialog[open]")) return location.reload();
+    if (!$("tab-shop").hidden) app.reloadBring();
+  });
   $("setVoteBtn").onclick = () => app.openVoteFor();
   $("repoLink").href = REPO_URL;
   $("appVersionTop").textContent = APP_VERSION;
@@ -96,21 +101,28 @@
   // ---------------------------------------------------------------------------
   const fromLink = app.importPlanFromHash();
   if (!fromLink) state.plan = load(KEYS.plan, []);
-  // Neue Woche: die schon geplante nächste Woche wird zur laufenden, sonst bleibt der Plan stehen
+  // Neue Woche: die schon geplante nächste Woche wird zur laufenden, sonst sind alle Tage offen
   const planWeek = load(PLAN_WEEK_KEY, null);
   const rolled = !fromLink && planWeek && planWeek < weekKey() && state.nextDoc && state.nextDoc.week === weekKey() && !isOpenWeek(state.nextDoc.plan);
   if (rolled) state.plan = state.nextDoc.plan;
-  // Plan der Vorwoche bleibt stehen, die Gäste nicht: jede Woche beginnt ohne Gäste (Issue #42). Nur lokal – jedes Handy
-  // macht dasselbe, und ein Plan vom WG-Server aus einer älteren Woche wird beim Holen genauso geleert (app_sync.js).
-  if (!fromLink && !rolled && planWeek && planWeek < weekKey()) app.CORE.resetGuests(state.plan);
+  // Nichts geplant: die Woche beginnt offen (Issue #96), auch ohne Gäste (Issue #42). Nur lokal – jedes Handy macht
+  // dasselbe, und ein Plan vom WG-Server aus einer älteren Woche wird beim Holen genauso geleert (app_sync.js).
+  let opened = false;
+  if (!fromLink && !rolled && planWeek && planWeek < weekKey()) {
+    state.plan = app.openWeekFrom(state.plan, planWeek);
+    opened = true;
+  }
   if (state.nextDoc && state.nextDoc.week <= weekKey()) {
     state.nextDoc = null;
     remove(NEXT_KEY);
   }
   save(PLAN_WEEK_KEY, weekKey());
   // Altlasten und alte Wochenwahlen: STORE.migrate (store.js)
-  STORE.migrate(weekKey());
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  STORE.migrate(weekKey(), weekKey(weekAgo));
   normalizePlan();
+  if (opened) app.rebasePlan();
   if (fromLink || rolled) {
     savePlan(); // per Link empfangener Plan gilt als neueste Version
     saveMembers();

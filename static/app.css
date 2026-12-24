@@ -491,6 +491,9 @@ html.dark.glass .bringchip:not(.ready) { background: rgba(255,255,255,.12); }
 .m3 .appbar.scrolled .sub { order: 0; margin-bottom: 0; }
 html.glass { --bar: 60px; } html.m3 { --bar: 52px; }
 .appbar.nextwk .sub { color: var(--primary); font-weight: 750; }
+.openwk { display: flex; gap: 8px; padding: 2px 14px 8px; }
+.openwk[hidden] { display: none; }
+.openwk .btn { flex: 1 1 auto; width: auto; margin: 0; padding: 9px 10px; font-size: 13.5px; }
 .prow.unplanned .dish .t { color: var(--fg2); font-weight: 550; }
 
 /* ---------- Tage ---------- */

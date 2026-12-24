@@ -55,7 +55,7 @@
   // Gast = zusätzliche Person (Joshua 3.12./4.12.): an jedem Tag eintragbar und sichtbar (Issue #42) und zählt immer mit –
   // «G2» = +2 in der Zahl rechts und im Einkauf (offene Tage kaufen trotzdem nichts). Jede neue Woche ohne Gäste (resetGuests).
   const guestsOf = day => (day && day.extra_guests) || 0;
-  // Plan aus der Vorwoche bleibt stehen, Gäste und «gekocht» nicht: zurücksetzen, Rückgabe = ob sich etwas geändert hat
+  // Plan der Vorwoche nochmals nehmen («Letzte Woche übernehmen»): Gäste und «gekocht» zurücksetzen, Rückgabe = ob sich etwas geändert hat
   function resetGuests(plan) {
     let changed = false;
     (plan || []).forEach(d => {
