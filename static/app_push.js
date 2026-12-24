@@ -87,9 +87,9 @@
     const p = P();
     const hint = $("pushHint");
     let why = "";
-    if (isIos() && !standalone()) why = "iPhone: Benachrichtigungen kommen nur, wenn Obsonare auf dem Home-Bildschirm liegt (in Safari Teilen → «Zum Home-Bildschirm») und von dort geöffnet wird.";
+    if (isIos() && !standalone()) why = "iPhone: Benachrichtigungen kommen nur, wenn BringFresh auf dem Home-Bildschirm liegt (in Safari Teilen → «Zum Home-Bildschirm») und von dort geöffnet wird.";
     else if (!supported()) why = "Dieser Browser kann keine Benachrichtigungen empfangen.";
-    else if (Notification.permission === "denied") why = "Benachrichtigungen sind für Obsonare in den Einstellungen des Handys blockiert.";
+    else if (Notification.permission === "denied") why = "Benachrichtigungen sind für BringFresh in den Einstellungen des Handys blockiert.";
     else if (!app.connected()) why = "Benachrichtigungen gehen nur mit WG-Server (Einstellungen → Mehr → PIN).";
     hint.textContent = why;
     hint.hidden = !why;

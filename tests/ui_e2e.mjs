@@ -726,9 +726,9 @@ await step(A, "Einkauf: Chip «Markt» (nicht im Vorrat) → Hofläden & Märkte
   expect(await A.page.$$eval("#hofAll [data-kml]", b => b.length >= 4 && b.length < 10), "Export: je Art eine Zeile (4–9 Ebenen)");
   await A.page.evaluate(() => { window.__kml = []; navigator.canShare = () => false; const o = URL.createObjectURL; URL.createObjectURL = f => { f.text().then(t => { window.__kml.push([f.name, t]); }); return o.call(URL, f); }; });
   await tap(A, '#hofAll [data-kml="markt"]');
-  await until(A, () => window.__kml.length === 1 && window.__kml[0][0] === "Obsonare – Wochenmärkte.kml" && window.__kml[0][1].includes("Rapperswiler Freitagsmarkt"), "Export einer Art fehlt");
+  await until(A, () => window.__kml.length === 1 && window.__kml[0][0] === "BringFresh – Wochenmärkte.kml" && window.__kml[0][1].includes("Rapperswiler Freitagsmarkt"), "Export einer Art fehlt");
   await tap(A, "#hofKml");
-  await until(A, () => window.__kml.length >= 5 && window.__kml.some(k => k[0] === "Obsonare – Spezialmärkte.kml" && k[1].includes("Zibelemärit") && /<coordinates>\d+\.\d+,\d+\.\d+,0<\/coordinates>/.test(k[1])), "Export aller Arten fehlt oder ist leer");
+  await until(A, () => window.__kml.length >= 5 && window.__kml.some(k => k[0] === "BringFresh – Spezialmärkte.kml" && k[1].includes("Zibelemärit") && /<coordinates>\d+\.\d+,\d+\.\d+,0<\/coordinates>/.test(k[1])), "Export aller Arten fehlt oder ist leer");
   await A.page.evaluate(() => { localStorage.setItem("bringfrisch_markets_map_url", JSON.stringify("https://www.google.com/maps/d/viewer?mid=test123")); window.BF_APP.renderHof(); });
   await until(A, () => document.querySelector("#hofAll a.btn")?.href === "https://www.google.com/maps/d/viewer?mid=test123", "«Alle in Google Maps» fehlt trotz Link");
   await A.page.evaluate(() => { localStorage.removeItem("bringfrisch_markets_map_url"); window.BF_APP.renderHof(); });
@@ -1220,15 +1220,15 @@ await step(A, "Saison: Bilder, Hochdeutsch; Gemüse antippen = «… Rezept» ko
   await shot(A, "10-saison-suche");
 });
 
-await step(A, "Einstellungen: Über Obsonare (Version, GitHub, Impressum)", async () => {
+await step(A, "Einstellungen: Über BringFresh (Version, GitHub, Impressum)", async () => {
   await goTab(A, "wg");
   expect(/^\d+\.\d+\.\d+$/.test(await text(A, "#appVersionTop")), "Version fehlt");
   expect((await A.page.$eval("#repoLink", a => a.href)) === "https://github.com/jodbaer/BringFresch" && /Impressum/.test(await text(A, "#tab-wg")), "GitHub-Link/Impressum fehlt");
 });
 
-await step(A, "Über Obsonare: Version + «Aktualisieren» in einer Zeile, gleicht ab und prüft die Version; Statusleiste im Design", async () => {
+await step(A, "Über BringFresh: Version + «Aktualisieren» in einer Zeile, gleicht ab und prüft die Version; Statusleiste im Design", async () => {
   await goTab(A, "wg");
-  const top = await A.page.evaluate(() => { const c = document.getElementById("versionCard"); return { inAbout: !!c.closest(".card") && c.closest(".card").previousElementSibling.textContent.includes("Über Obsonare"), btn: !!c.querySelector("#updateBtn"), v: document.getElementById("appVersionTop").textContent, repo: document.getElementById("repoLinkTop").href }; });
+  const top = await A.page.evaluate(() => { const c = document.getElementById("versionCard"); return { inAbout: !!c.closest(".card") && c.closest(".card").previousElementSibling.textContent.includes("Über BringFresh"), btn: !!c.querySelector("#updateBtn"), v: document.getElementById("appVersionTop").textContent, repo: document.getElementById("repoLinkTop").href }; });
   expect(top.inAbout && top.btn && /^\d+\.\d+\.\d+$/.test(top.v) && top.repo === "https://bringfrisch-test.bringfrisch-worker.workers.dev/", `Version/Aktualisieren nicht unter «Über»: ${JSON.stringify(top)}`);
   await clearToasts(A);
   await tap(A, "#updateBtn");

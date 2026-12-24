@@ -2,7 +2,7 @@
 
 *Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3,*
 
-`static/app_plan.js` · 834 Zeilen · Platz 8 von 26 in der Ladereihenfolge
+`static/app_plan.js` · 836 Zeilen · Platz 8 von 26 in der Ladereihenfolge
 
 ## Benutzt
 

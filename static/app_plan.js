@@ -36,6 +36,8 @@
       .filter(it => (it.field_months || []).includes(m))
       .map(it => it.name.replace(/^Schweizer\s+/i, "").replace(/\s*\(.*\)$/, ""));
     $("seasonHint").textContent = names.length ? `Saison im ${MONTHS[m - 1]}: ${names.slice(0, 8).join(", ")}.` : "";
+    // Was heissen «+2» und die grosse Zahl in der Zeile? (Issue #73)
+    $("seasonHint").insertAdjacentHTML("afterbegin", `<span class="legend">Zahl rechts = Portionen, davon «+2» = zwei für Reste. Antippen ändert die Reste.</span>`);
   }
 
   // Bring!-Chip oben: ruhig «24 Artikel» · nach Sync «24 für Bring!» (hervorgehoben) · danach «✓ in Bring!»
@@ -127,7 +129,7 @@
     const url = `${location.href.split("#")[0]}#plan=${encodeURIComponent(encodePlan())}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Obsonare Wochenplan", text: "Unser WG-Wochenplan:", url });
+        await navigator.share({ title: "BringFresh Wochenplan", text: "Unser WG-Wochenplan:", url });
         return;
       } catch (e) { /* abgebrochen → kopieren */ }
     }

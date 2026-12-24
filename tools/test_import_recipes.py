@@ -32,6 +32,9 @@ check(len(got) == 3 and "Erdbeersalat" not in got and "Langes Ragout" not in got
 check("Lauch-Gratin" not in got, "gleicher Titel (ohne Bindestrich) nur einmal")
 check(imp.pick_new([], 12, set(), 3) == [], "keine Kandidaten = nichts")
 
+# Tippfehler der Rezeptseite (Issue #74)
+check(imp.parse_ingredient("Mmuskatnuss")["name"] == "Muskatnuss" and imp.parse_ingredient("2 Stk Muskatnuss")["name"] == "Muskatnuss" and imp.parse_ingredient("1 Aal")["name"] == "Aal", "«Mmuskatnuss» wird Muskatnuss")
+
 # Ernährung: keine falschen Fleisch-Treffer mehr
 check(not imp.MEAT.search("Farbige Peperoniwürfelchen") and imp.MEAT.search("Felchenfilets"), "Peperoniwürfelchen ist kein Felchen")
 check(imp.MEAT.search("Entenbrüstli") and imp.MEAT.search("Bresaola") and imp.MEAT.search("Mortadella in Tranchen"), "Ente, Bresaola, Mortadella = Fleisch")

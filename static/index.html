@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Obsonare</title>
+  <title>BringFresh</title>
   <script>
     (function () {
       var q = new URLSearchParams(location.search).get("os");
@@ -25,7 +25,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default"><!-- black-translucent hätte immer weisse Schrift: auf hellem Glas unlesbar -->
-  <meta name="apple-mobile-web-app-title" content="Obsonare">
+  <meta name="apple-mobile-web-app-title" content="BringFresh">
   <meta name="format-detection" content="telephone=no">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" type="image/png" href="icon-192.png">
@@ -33,7 +33,9 @@
 </head>
 <body>
   <header class="appbar g" id="appbar">
-    <h1><span class="brand">Bring<em>Frisch</em></span><span class="sub" id="weekLabel"></span></h1>
+    <h1><span class="brand">Bring<em>Fresh</em></span><span class="sub" id="weekLabel"></span></h1>
+    <!-- Name (Issue #71, Joshua 24.12.): BringFresh ist der Anker, klein daneben Latein; erklärt im Willkommen und unter «Über BringFresh» -->
+    <span class="latin" lang="la">FerObsonia<br>hebdomadis</span>
     <div class="acts">
       <button class="bringchip" id="syncBtn" type="button" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42a.25.25 0 0 1-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span id="ctaCount"></span></button>
     </div>
@@ -142,7 +144,7 @@
         </div>
       </div>
 
-      <button type="button" class="card set-more-btn" id="setMoreBtn" aria-expanded="false" aria-controls="setMore"><span><b>Mehr</b><small>Mitbewohner, Kalender, Meldungen, Stil &amp; Farben, WG-PIN, Über Obsonare</small></span></button>
+      <button type="button" class="card set-more-btn" id="setMoreBtn" aria-expanded="false" aria-controls="setMore"><span><b>Mehr</b><small>Mitbewohner, Kalender, Meldungen, Stil &amp; Farben, WG-PIN, Über BringFresh</small></span></button>
       <div class="set-more" id="setMore" hidden>
 
       <p class="label">WG <small>gilt für alle, geht von selbst an alle</small></p>
@@ -230,7 +232,7 @@
         <div class="set-row push-kb" id="pushKb">
           <button type="button" class="fold push-kb-sum" id="pushKbBtn" aria-expanded="false"><span class="set-sub">Beim Ankommen erinnern <small>iPhone-Kurzbefehl, 1× pro Woche</small></span></button>
           <div class="push-kb-body" hidden>
-          <p class="hint">Obsonare sieht deinen Standort nicht. Ein Kurzbefehl auf dem iPhone fragt beim Ankommen am Hof nach, ob auf Bring! etwas steht – höchstens einmal pro Woche.</p>
+          <p class="hint">BringFresh sieht deinen Standort nicht. Ein Kurzbefehl auf dem iPhone fragt beim Ankommen am Hof nach, ob auf Bring! etwas steht – höchstens einmal pro Woche.</p>
           <ol class="push-steps">
             <li>App <b>Kurzbefehle</b> → Automation → <b>+</b> → <b>Ankommen</b>, Ort wählen, «Sofort ausführen».</li>
             <li>Aktion <b>Inhalte von URL abrufen</b> mit deiner Adresse (unten).</li>
@@ -303,13 +305,14 @@
         </div>
       </div>
 
-      <p class="label">Über Obsonare</p>
+      <p class="label">Über BringFresh</p>
       <div class="card">
-        <div class="set-row set-line" id="versionCard"><span>Obsonare <b id="appVersionTop"></b><small id="updateState"></small></span><button class="btn dark" type="button" id="updateBtn">Aktualisieren</button></div>
+        <div class="set-row set-line"><span>Woher der Name?<small>«FerObsonia hebdomadis» ist Latein für «Bring die Einkäufe der Woche!». Bisher hiess die App Obsonare, das heisst «Essen einkaufen».</small></span></div>
+        <div class="set-row set-line" id="versionCard"><span>BringFresh <b id="appVersionTop"></b><small id="updateState"></small></span><button class="btn dark" type="button" id="updateBtn">Aktualisieren</button></div>
         <div class="set-row set-line"><span>Quellcode &amp; Fehler melden<small>GitHub</small></span><a class="btn" id="repoLink" href="#" target="_blank" rel="noopener" style="text-decoration:none">Öffnen ↗</a></div>
-        <div class="set-row set-line" id="donateRow" hidden><span>Gefällt dir Obsonare?<small>Kleiner Beitrag via Wise</small></span><a class="btn dark" id="donateLink" href="#" target="_blank" rel="noopener" style="text-decoration:none">Spenden ↗</a></div>
+        <div class="set-row set-line" id="donateRow" hidden><span>Gefällt dir BringFresh?<small>Kleiner Beitrag via Wise</small></span><a class="btn dark" id="donateLink" href="#" target="_blank" rel="noopener" style="text-decoration:none">Spenden ↗</a></div>
         <div class="set-row"><span class="set-sub">Impressum</span>
-          <p class="hint" style="padding:0">Obsonare ist ein privates, nicht kommerzielles Projekt von Joshua Baer für die eigene WG. Keine Werbung, kein Tracking. Rezepte: nur Fakten (Zutaten, Mengen) mit Link zur Originalseite. Bring! ist eine Marke der Bring! Labs AG; Obsonare ist nicht mit Bring! verbunden. Kontakt über GitHub.</p>
+          <p class="hint" style="padding:0">BringFresh ist ein privates, nicht kommerzielles Projekt von Joshua Baer für die eigene WG. Keine Werbung, kein Tracking. Rezepte: nur Fakten (Zutaten, Mengen) mit Link zur Originalseite. Bring! ist eine Marke der Bring! Labs AG; BringFresh ist nicht mit Bring! verbunden. Kontakt über GitHub.</p>
         </div>
       </div>
       </div>
@@ -474,7 +477,7 @@
           <!-- Zurück von der Rezeptseite: kopierter Link steht schon im Feld, sonst ein Tipp = einfügen + holen -->
           <button class="btn add-paste" type="button" id="quickPasteBtn" hidden>📋 Kopierten Link einfügen &amp; holen</button>
           <p class="hint add-clip" id="quickLinkHint" style="padding:0" hidden></p>
-          <p class="hint" style="padding:0">Auf der Rezeptseite «Teilen» → «Link kopieren» → hier einfügen. Obsonare holt Titel, Zutaten und Zeit.</p>
+          <p class="hint" style="padding:0">Auf der Rezeptseite «Teilen» → «Link kopieren» → hier einfügen. BringFresh holt Titel, Zutaten und Zeit.</p>
           <p class="label" style="padding:0">Rezept suchen bei <small>öffnet die Seite, dort Link kopieren</small></p>
           <div class="btiles" id="recipeSites"></div>
           <form class="set-inline" id="siteForm" hidden>
@@ -527,7 +530,7 @@
           <button class="btn link-get" type="button" id="recipeFetchBtn">Holen</button>
         </div>
         <p class="hint link-part link-get" id="recipeLinkHint" style="padding:0">Klappt der Link nicht: auf der Rezeptseite die Zutaten markieren, kopieren und unten einfügen.</p>
-        <label class="field">Für wie viele Personen sind die Mengen? <small id="recipeServingsHint">Die Zutaten unten gelten für so viele Personen; Obsonare rechnet dann für eure Esser um.</small>
+        <label class="field">Für wie viele Personen sind die Mengen? <small id="recipeServingsHint">Die Zutaten unten gelten für so viele Personen; BringFresh rechnet dann für eure Esser um.</small>
           <input type="number" id="recipeServings" min="1" max="20" value="4" inputmode="numeric">
         </label>
         <label class="field">Titel
@@ -643,7 +646,8 @@
       <div class="sheet-body">
         <div class="wdots" id="welcomeDots" aria-hidden="true"></div>
         <form class="welcome" id="welcomeJoin">
-          <h2>Willkommen bei Obsonare 🥕</h2>
+          <h2>Willkommen bei BringFresh 🥕</h2>
+          <p class="wname"><b>FerObsonia hebdomadis</b> ist Latein für «Bring die Einkäufe der Woche!»</p>
           <p>Am einfachsten: den <b>Einladungslink</b> aus der WG antippen – dann bist du gleich drin. Sonst hier den Namen eurer WG und den PIN eingeben.</p>
           <label class="field">WG-Name
             <input type="text" id="welcomeWg" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="z.B. sonnenhof">
@@ -662,7 +666,7 @@
           <p id="welcomeWhoText">Damit deine Stimmen und dein Plan zu dir gehören. Später änderbar.</p>
           <div class="welcome-who" id="welcomeMembers"></div>
           <form class="welcome" id="welcomeAdd" style="padding:0;gap:10px">
-            <label class="field">Nicht dabei? Dein Name
+            <label class="field"><span id="welcomeNameL">Nicht dabei? Dein Name</span>
               <input type="text" id="welcomeName" autocomplete="given-name">
             </label>
             <select id="welcomeDiet" aria-label="Ernährung">
@@ -676,11 +680,11 @@
         </div>
         <div class="welcome" id="welcomeBring" hidden>
           <h2>Bring! verbinden</h2>
-          <p>Einmal für die ganze WG. Dann füllt Obsonare eure Einkaufsliste.</p>
+          <p>Einmal für die ganze WG. Dann füllt BringFresh eure Einkaufsliste.</p>
           <ol class="wsteps">
             <li><span class="n">1</span><div><b>Adresse kopieren</b><div class="wcopy"><code>allmenbot@gmail.com</code><button class="btn" type="button" id="welcomeBotCopy">Kopieren</button></div></div></li>
             <li><span class="n">2</span><div><b>In Bring! die WG-Liste teilen</b><small>Liste → Teilen → Adresse einfügen</small><div class="wcopy"><a class="btn" id="welcomeBringOpen" target="_blank" rel="noopener">Bring! öffnen ↗</a></div></div></li>
-            <li><span class="n">3</span><div><b>Zurück zu Obsonare</b><small id="welcomeBringState" role="status"></small><div class="wcopy" id="welcomeBringPick"></div></div></li>
+            <li><span class="n">3</span><div><b>Zurück zu BringFresh</b><small id="welcomeBringState" role="status"></small><div class="wcopy" id="welcomeBringPick"></div></div></li>
           </ol>
           <p class="hint" style="padding:0">Sieht der Bot die Liste nicht, muss er die Einladung einmal annehmen – das macht Joshua.</p>
           <button class="btn primary" type="button" id="welcomeBringNext" disabled>Weiter</button>

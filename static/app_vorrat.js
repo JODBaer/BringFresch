@@ -40,7 +40,7 @@
   function useText(st, use) {
     if (!use) return "";
     const booked = st.booked && st.booked.w === app.shownWeek();
-    return booked ? ` (−${st.booked.n})` : ` → ${Math.max(0, vQty(st) - use)}`;
+    return booked ? ` (−${st.booked.n})` : ` · danach ${Math.max(0, vQty(st) - use) || "leer"}`;
   }
   function vrow(i, extra = "") {
     const st = state.staples[i], q = vQty(st), use = useOf(st);

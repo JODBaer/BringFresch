@@ -174,7 +174,7 @@ check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
   check(d.getElementById("cookDialog").open && d.querySelectorAll("#cookBody .cook-steps li").length === 2 && !d.querySelector("#cookBody .cook-steps b") && !d.querySelector('.prow[data-i="5"] .links a, #cookBody a'), "eigenes Rezept im Plan: Zubereitung auf der Kochseite (Text, kein HTML), kein zweiter Weg");
   d.getElementById("cookDialog").close();
   { const l = d.createElement("a"); l.href = "#rezept=" + g.id; d.body.append(l); l.click(); l.remove(); } // ausserhalb des Plans (Rezepte, Wochenwahl)
-  check(d.getElementById("readDialog").open && d.querySelectorAll("#readSteps p").length === 2 && !d.querySelector("#readSteps b") && /Rindfleisch/.test(d.getElementById("readIng").textContent), "«Zum Rezept»: Zutaten und Zubereitung in Obsonare (Text, kein HTML)");
+  check(d.getElementById("readDialog").open && d.querySelectorAll("#readSteps p").length === 2 && !d.querySelector("#readSteps b") && /Rindfleisch/.test(d.getElementById("readIng").textContent), "«Zum Rezept»: Zutaten und Zubereitung in BringFresh (Text, kein HTML)");
   d.getElementById("readDialog").close();
 }
 // Menü verschieben: im Blatt «Tauschen mit» – Gericht wandert, Esser bleiben am Tag
@@ -425,10 +425,16 @@ check(JSON.parse(monDom.window.localStorage.getItem("bringfrisch_current_plan"))
 const firstDom = boot({ bringfrisch_welcome: false });
 const fd = firstDom.window.document;
 check(fd.getElementById("welcomeDialog").open && !fd.getElementById("welcomeJoin").hidden, "erster Start: Willkommen mit WG-Name + PIN");
+check(fd.querySelector("#appbar .brand").textContent === "BringFresh" && /Willkommen bei BringFresh/.test(fd.getElementById("welcomeJoin").textContent) && /FerObsonia.*Latein/s.test(fd.querySelector("#welcomeJoin .wname").textContent), "oben und im Willkommen derselbe Name, der lateinische erklärt (Issue #71)");
 check(!fd.getElementById("wpop"), "kein Wochenwahl-Pop-up mehr (Karte «Nächster Schritt», Schritt 2)");
 check([...fd.querySelectorAll("#welcomeJoin .legal a")].map(a => a.getAttribute("href")).join() === "rechtliches.html#nutzung,rechtliches.html#datenschutz,rechtliches.html#cookies", "Willkommen: kleine Links Nutzungsbedingungen, Datenschutz, Cookies");
 check(fd.querySelectorAll("#legalLinks a").length === 3, "Einstellungen: Links Nutzungsbedingungen · Datenschutz · Cookies");
 fd.getElementById("welcomeSkip").click();
+check(fd.getElementById("welcomeWhoTitle").textContent === "Wie heisst du?" && !fd.getElementById("welcomeMembers").children.length, "Ausprobieren: fragt nach dem Namen, zeigt keine Mitbewohner (Issue #72)");
+fd.getElementById("welcomeAdd").dispatchEvent(new firstDom.window.Event("submit", { cancelable: true }));
+const trialMembers = JSON.parse(firstDom.window.localStorage.getItem("bringfrisch_members"));
+check(trialMembers.length === 1 && trialMembers[0].name === "Du" && JSON.parse(firstDom.window.localStorage.getItem("bringfrisch_me")) === trialMembers[0].id && firstDom.window.localStorage.getItem("bringfrisch_settings_updated") === "0", "Ausprobieren: nur ich, gilt nie als neuerer WG-Stand");
+fd.getElementById("welcomeDoneBtn").click();
 check(!fd.getElementById("welcomeDialog").open && firstDom.window.localStorage.getItem("bringfrisch_welcome") === "true", "«Ohne WG ausprobieren» schliesst und merkt es sich");
 check(!boot({ bringfrisch_sync: { pin: "1" }, bringfrisch_welcome: false }).window.document.getElementById("welcomeDialog").open, "schon verbunden: kein Willkommen");
 
