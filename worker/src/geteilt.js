@@ -22,6 +22,8 @@ function clean(r) {
       .map(i => ({ name: i.name.slice(0, 80), amount: String(i.amount ?? "").slice(0, 20), unit: String(i.unit ?? "").slice(0, 20) })),
     season_months: (Array.isArray(r.season_months) ? r.season_months : []).filter(m => Number.isInteger(m) && m >= 1 && m <= 12),
   };
+  const active = parseInt(r.active_min, 10); // aktive Zeit (Foto mit KI, Formular)
+  if (active > 0) out.active_min = Math.min(600, active);
   if (!out.season_months.length) out.season_months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   if (typeof r.source_url === "string" && /^https:\/\//.test(r.source_url)) out.source_url = r.source_url.slice(0, 500);
   if (typeof r.instructions === "string" && r.instructions.trim()) out.instructions = r.instructions.slice(0, 4000);

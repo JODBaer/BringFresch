@@ -1097,7 +1097,6 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   await until(A, () => document.getElementById("addDialog").open, "«+ Einfügen» geht nicht auf");
   expect(await A.page.$eval("#addDialog #quickLink", e => !!e.offsetParent), "Link-Feld fehlt im Einfügen-Blatt");
   expect((await A.page.$$eval("#addDialog #recipeSites a.btile", a => a.length)) >= 4, "Rezeptseiten fehlen im Einfügen-Blatt");
-  expect(await A.page.$eval("#addPhotoBtn", b => b.offsetParent === null), "«Foto mit KI» (kommt bald) sollte ausgeblendet sein – keine Knöpfe, die nichts tun");
   await dialogNoHScroll(A, "addDialog");
   await shot(A, "10d-einfuegen");
   // Zurück von der Rezeptseite: kopierter Link steht schon im Feld, nur noch «Holen» (Joshua 27.11.)
@@ -1115,6 +1114,51 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   await until(A, () => !document.getElementById("quickPasteBtn").hidden, "Knopf «Kopierten Link einfügen» fehlt, wenn das Handy nicht lesen darf");
   await tap(A, "#addHandBtn");
   await until(A, () => document.getElementById("recipeDialog").open && !document.getElementById("addDialog").open, "Von Hand öffnet das Formular nicht");
+  await closeDialog(A, "recipeDialog");
+});
+
+await step(A, "Foto mit KI: Anweisung kopiert, Antwort eingefügt, geprüft, gespeichert, Zubereitung lesbar; Text einfügen; Instagram-Link", async () => {
+  await goTab(A, "season");
+  await tap(A, "#addRecipeBtn");
+  await tap(A, "#addPhotoBtn");
+  await until(A, () => !!document.getElementById("aiOpenBtn").offsetParent && !document.getElementById("quickLink").offsetParent, "Foto-Schritte fehlen");
+  await A.page.evaluate(() => { window.__clip = ""; document.getElementById("aiOpenBtn").addEventListener("click", e => e.preventDefault(), { once: true }); }); // nicht wirklich zur KI
+  await tap(A, "#aiOpenBtn");
+  await until(A, () => /OBSONARE-REZEPT/.test(window.__clip), "Anweisung nicht kopiert");
+  await shot(A, "10g-foto-ki");
+  await dialogNoHScroll(A, "addDialog");
+  // iPhone lädt Obsonare inzwischen neu: das Blatt geht von selbst wieder auf
+  await A.page.reload({ waitUntil: "load" });
+  await until(A, () => document.getElementById("addDialog").open && !!document.getElementById("aiOpenBtn").offsetParent, "Blatt nach dem Neuladen nicht wieder offen");
+  await A.page.evaluate(() => { navigator.clipboard.readText = async () => "OBSONARE-REZEPT\nTitel: Grosis Rösti\nPortionen: 4\nZeit aktiv: 25 Min.\nZeit total: 40 Min.\nErnährung: Vegi\nZutaten:\n1 kg Kartoffeln\n2 EL Butter\nSalz\nSchritte:\n1. Kartoffeln reiben.\n2. Beidseitig braten."; });
+  await tap(A, "#pasteBtn");
+  await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeTitle").value === "Grosis Rösti" && document.getElementById("recipeActive").value === "25", "Formular nicht ausgefüllt");
+  await shot(A, "10h-foto-pruefen");
+  await dialogNoHScroll(A, "recipeDialog");
+  await clearToasts(A);
+  await tap(A, "#recipeSubmitBtn");
+  await toastIs(A, /Grosis Rösti gespeichert/);
+  await A.page.evaluate(() => { const a = document.createElement("a"); a.href = "#rezept=" + JSON.parse(localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Grosis Rösti").id; document.body.append(a); a.click(); a.remove(); });
+  await until(A, () => document.getElementById("readDialog").open && /reiben/.test(document.getElementById("readSteps").textContent), "Zubereitung nicht lesbar");
+  await shot(A, "10i-rezept-lesen");
+  await dialogNoHScroll(A, "readDialog");
+  await closeDialog(A, "readDialog");
+  // Text aus WhatsApp (nach dem Neuladen steht die App auf dem Plan)
+  await goTab(A, "season");
+  await tap(A, "#addRecipeBtn");
+  await tap(A, "#addTextBtn");
+  await A.page.$eval("#pasteText", e => { e.value = "Rüeblisuppe\nfür 2 Personen\n500g Rüebli\n1 Zwiebel"; });
+  await tap(A, "#pasteBtn");
+  await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeTitle").value === "Rüeblisuppe" && document.getElementById("recipeServings").value === "2", "Text nicht gelesen");
+  await closeDialog(A, "recipeDialog");
+  // Instagram-Link: statt Fehlermeldung der Weg über Screenshots, Link bleibt
+  await tap(A, "#addRecipeBtn");
+  await typeInto(A, "#quickLink", "https://www.instagram.com/reel/abc/");
+  await tap(A, "#quickLinkBtn");
+  await until(A, () => !!document.getElementById("photoNote").offsetParent && /Screenshots/.test(document.getElementById("photoNote").textContent), "Instagram: Weg über Screenshots fehlt");
+  await A.page.$eval("#pasteText", e => { e.value = "Pasta\n500 g Spaghetti"; });
+  await tap(A, "#pasteBtn");
+  await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeUrl").value === "https://www.instagram.com/reel/abc/", "Instagram-Link nicht am Rezept");
   await closeDialog(A, "recipeDialog");
 });
 
@@ -2120,6 +2164,28 @@ await step(B, "Plan verschieben: Gericht lange drücken (hebt sich, wackelt), au
   await until(B, () => document.getElementById("msheet").classList.contains("show") && /^Do: Menü wechseln/.test(document.getElementById("msheetTitle").textContent), "nach links wischen öffnet «Menü wechseln» nicht");
   await tap(B, "#msheetClose");
   await until(B, () => !document.getElementById("msheet").classList.contains("show"), "✕ schliesst nicht");
+});
+
+await step(B, "Kochseite: Zutaten abhaken, Link; heute durchstreichen = gekocht, nach links = zurück, nach links offen = Menü", async () => {
+  await goTab(B, "plan");
+  const today = await B.page.evaluate(() => (new Date().getDay() + 6) % 7);
+  const row = `.prow[data-i="${today}"]`;
+  if (!(await B.page.$eval(row, r => r.classList.contains("open")))) await tap(B, `${row} .pday`);
+  await tap(B, `${row} .cook`);
+  await until(B, () => document.getElementById("cookDialog").open, "Kochseite geht nicht auf");
+  await tap(B, ".cook-i");
+  expect((await B.page.$eval(".cook-i", b => b.getAttribute("aria-pressed"))) === "true", "Zutat nicht abgehakt");
+  await tap(B, "#cookDialog [data-close]");
+  await until(B, () => !document.getElementById("cookDialog").open, "Kochseite schliesst nicht");
+  await tap(B, `${row} .pday`); // zu: heute geht es auch zugeklappt
+  await settle(B);
+  const y = await B.page.$eval(`${row} .t`, t => { const b = t.getBoundingClientRect(); return b.top + b.height / 2; });
+  await swipe(B, 90, y, 230, y);
+  await until(B, s => document.querySelector(s).classList.contains("cooked"), "durchstreichen hakt nicht ab", row);
+  await toastIs(B, /gekocht/);
+  await swipe(B, 230, y, 90, y);
+  await until(B, s => !document.querySelector(s).classList.contains("cooked"), "nach links nimmt es nicht zurück", row);
+  expect((await text(B, "#secTitle")) === "Wochenplan", "Woche hat gewechselt");
 });
 
 await step(B, "Menü tauschen (Blatt «Tauschen mit»), Einkauf nach Gericht, Katalog nach Beliebtheit", async () => {

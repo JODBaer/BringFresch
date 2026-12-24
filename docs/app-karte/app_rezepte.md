@@ -2,7 +2,7 @@
 
 *Rezepte & Saison: Saisonliste, Rezeptsuche, Katalog (Gericht wählen), eigenes Rezept, Webseiten,*
 
-`static/app_rezepte.js` · 495 Zeilen · Platz 14 von 23 in der Ladereihenfolge
+`static/app_rezepte.js` · 518 Zeilen · Platz 14 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -10,22 +10,24 @@
 - [app_wahl.js](app_wahl.md) (5): `imgSpan`, `pushCandidates`, `renderVote`, `saveVote`, `watchImages`
 - [app_sync.js](app_sync.md) (3): `api`, `connected`, `settingsChanged`
 - [app_plan.js](app_plan.md) (2): `countDish`, `renderDays`
-- [core.js](core.md) (17): `DEFAULT_SERVINGS`, `SEARCH_SITES`, `byPopularity`, `cleanNutrition`, `effectiveDiet`, `fitsDiet`, `inSeason`, `isSimple`, `nutritionFor`, `nutritionTag`, `pickRecipe`, `recipeMatches`, `sameLink`, `searchHref`, `searchSite`, `timeText`, `webSearchLinks`
+- [app_einlesen.js](app_einlesen.md) (1): `photoForLink`
+- [core.js](core.md) (19): `DEFAULT_SERVINGS`, `SEARCH_SITES`, `byPopularity`, `cleanNutrition`, `effectiveDiet`, `fitsDiet`, `inSeason`, `isSimple`, `isSocialLink`, `nutritionFor`, `nutritionTag`, `parseRecipeText`, `pickRecipe`, `recipeMatches`, `sameLink`, `searchHref`, `searchSite`, `timeText`, `webSearchLinks`
 - [store.js](store.md): `SEARCH_SITE_KEY`, `SITES_KEY`
 - WG-Server: `/recipe` → [worker/index.js](worker-index.md)
 
 ## Wird benutzt von
 
-- [app_plan.js](app_plan.md) (4): `linkIn`, `openCatalog`, `openRecipeForm`, `renderSites`
+- [app_plan.js](app_plan.md) (5): `linkIn`, `openCatalog`, `openRecipeForm`, `renderSites`, `useRecipe`
 - [app_sync.js](app_sync.md) (3): `renderCatalog`, `renderMyRecipes`, `renderSites`
-- [app_wahl.js](app_wahl.md) (2): `openCatalog`, `openRecipeForm`
-- [app_alle.js](app_alle.md) (2): `openRecipeForm`, `renderSites`
+- [app_einlesen.js](app_einlesen.md) (2): `openRecipeForm`, `renderSites`
 - [app_hof.js](app_hof.md) (1): `vegLook`
+- [app_wahl.js](app_wahl.md) (1): `openRecipeForm`
+- [app_alle.js](app_alle.md) (1): `renderSites`
 - [app_start.js](app_start.md) (1): `setupSeason`
 
 ## Bietet an (BF_APP)
 
-`vegLook`, `setupSeason`, `openCatalog`, `openRecipeForm`, `linkIn`, `renderSites`, `renderMyRecipes`, `renderCatalog`
+`useRecipe`, `vegLook`, `setupSeason`, `openCatalog`, `openRecipeForm`, `linkIn`, `renderSites`, `renderMyRecipes`, `renderCatalog`
 
 ---
 Zurück: [App-Karte](../app-karte.md)

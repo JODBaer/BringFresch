@@ -156,7 +156,10 @@
   // «Rezept auf Swissmilk ↗» bzw. «Auf Swissmilk suchen ↗»
   const searchKey = () => CORE.searchSite(load(SEARCH_SITE_KEY, "swissmilk"));
   const searchName = () => CORE.SEARCH_SITES[searchKey()].name;
+  // Eigene (oder geteilte) Rezepte mit Zubereitung liest man in Obsonare (#readDialog, app_einlesen.js), nicht auf einer Webseite
+  const hasSteps = r => !!(r && (r.is_custom || r.shared_from) && String(r.instructions || "").trim());
   function recipeLinkLabel(r) {
+    if (hasSteps(r)) return "Zum Rezept";
     if (!r.source_url) return "Auf Google suchen ↗";
     let h = "";
     try { h = new URL(r.source_url).hostname.replace(/^www\./, ""); } catch (e) { /* kein Link */ }
@@ -164,6 +167,7 @@
     return `Rezept auf ${site} ↗`;
   }
   function recipeHref(r) {
+    if (hasSteps(r)) return `#rezept=${encodeURIComponent(r.id)}`;
     if (r.source_url) return r.source_url;
     if (!r.title || r.empty || r.is_leftovers) return "";
     return CORE.searchHref("google", r.title); // ohne eigenen Link: Titel direkt bei Google suchen (Joshua 27.11.)
@@ -318,8 +322,8 @@
       if (old) fresh = BASE_RECIPES.find(r => r.id === old.id);
       if (fresh && fresh.addons) fresh = CORE.withSeason(fresh, old ? old.key : day.season_key, currentMonth());
       if (fresh) {
-        const { eaters, leftover_buffer, extra_guests, time, time_by, auto } = day;
-        plan[idx] = { ...fresh, day: DAYS[idx], eaters, leftover_buffer, extra_guests, ...(time ? { time, time_by } : {}), ...(auto ? { auto } : {}) };
+        const { eaters, leftover_buffer, extra_guests, time, time_by, auto, cooked } = day;
+        plan[idx] = { ...fresh, day: DAYS[idx], eaters, leftover_buffer, extra_guests, ...(time ? { time, time_by } : {}), ...(auto ? { auto } : {}), ...(cooked ? { cooked } : {}) };
       }
     });
     return plan;
@@ -430,7 +434,7 @@
     REPO_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, STORE, load, save, remove, baseKey, SYNC_KEY, PLAN_UPDATED_KEY,
     VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY, PLAN_WEEK_KEY, DINNER_KEY, NEXT_KEY, SITES_KEY, VOTE_KEY, ME_KEY,
     WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY, SEARCH_SITE_KEY, KEYS, state, currentPlan, otherPlan, savePlan,
-    saveMembers, saveStaples, $, searchKey, searchName, recipeLinkLabel, recipeHref, guessMeat, esc, currentMonth, todayIndex, initialsMap,
+    saveMembers, saveStaples, $, searchKey, searchName, recipeLinkLabel, recipeHref, hasSteps, guessMeat, esc, currentMonth, todayIndex, initialsMap,
     toast, copyText, allRecipes, allRecipesFull, recipeByLink, popularCounts, effectiveDiet, fitsDiet, inSeason, pickRecipe, makeDay, generateWeek, normalizePlan,
     normalizeWeek, subscribe, notify, toBuyItems, listLine, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext, canViewNext,
     shownWeek, isOpenWeek, nextPlan, setCurrentPlan });

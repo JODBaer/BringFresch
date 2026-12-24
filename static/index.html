@@ -279,7 +279,7 @@
           <div class="swatches" id="bgPick" role="group" aria-label="Hintergrund"></div>
         </div>
         <div class="set-row" id="aiRow">
-          <span class="set-sub">Deine Lieblings-KI <small>für Reste-Rezepte: Obsonare kopiert den Prompt und öffnet diese App</small></span>
+          <span class="set-sub">Deine Lieblings-KI <small>für «Foto mit KI»: liest Rezepte von Fotos und Screenshots</small></span>
           <div class="mgroup" id="aiPick" role="group" aria-label="Lieblings-KI"></div>
         </div>
       </div>
@@ -429,15 +429,43 @@
     </div>
   </dialog>
 
-  <!-- «+ Einfügen» (Joshua 25.11.): Link direkt, Rezeptseiten, Text, Foto mit KI (später), von Hand -->
+  <!-- Kochseite (app_kochen.js): Zutaten für heute zum Abhaken, Anleitung oder Link, Bildschirm bleibt an -->
+  <dialog id="cookDialog" class="full" aria-labelledby="cookTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div><h2 id="cookTitle"></h2><p id="cookSub"></p></div>
+        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
+      </div>
+      <div class="sheet-body" id="cookBody"></div>
+    </div>
+  </dialog>
+
+  <!-- «+ Einfügen» (Joshua 25.11./23.12.): Foto mit KI, Text, von Hand (app_einlesen.js); darunter Link und Rezeptseiten -->
   <dialog id="addDialog">
     <div class="sheet">
       <div class="sheet-head">
-        <div><h2>Rezept einfügen</h2><p>Link, Text oder von Hand</p></div>
+        <div><h2>Rezept einfügen</h2><p>Foto, Text, Link oder von Hand</p></div>
         <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
       </div>
       <div class="sheet-body">
-        <div class="add-link">
+        <div class="add-ways">
+          <button type="button" id="addPhotoBtn" aria-pressed="false"><span aria-hidden="true">📷</span>Foto mit KI<small>Kochbuch, Zettel, Screenshot</small></button>
+          <button type="button" id="addTextBtn" aria-pressed="false"><span aria-hidden="true">📋</span>Text<small>aus WhatsApp oder Notiz</small></button>
+          <button type="button" id="addHandBtn"><span aria-hidden="true">✍️</span>Von Hand<small>selbst eintragen</small></button>
+        </div>
+        <div class="add-paste-box" id="pasteBox" hidden>
+          <div id="photoSteps">
+            <p class="hint add-note" id="photoNote" hidden></p>
+            <p class="label"><b class="add-n">1</b> Foto an deine KI schicken</p>
+            <div class="mgroup" id="aiPick2" role="group" aria-label="Deine KI"></div>
+            <a class="btn dark add-go" id="aiOpenBtn" target="_blank" rel="noopener"></a>
+            <p class="hint" id="aiOpenHint"></p>
+            <p class="label"><b class="add-n">2</b> Antwort kopieren und hier einfügen</p>
+          </div>
+          <textarea id="pasteText" aria-label="Rezept-Text"></textarea>
+          <button class="btn dark add-go" type="button" id="pasteBtn"></button>
+        </div>
+        <div class="add-link" id="addLink">
           <p class="label" style="padding:0">🔗 Link</p>
           <div class="set-inline">
             <input type="text" inputmode="url" autocomplete="off" id="quickLink" placeholder="https://… einfügen" aria-label="Rezept-Link">
@@ -446,7 +474,7 @@
           <!-- Zurück von der Rezeptseite: kopierter Link steht schon im Feld, sonst ein Tipp = einfügen + holen -->
           <button class="btn add-paste" type="button" id="quickPasteBtn" hidden>📋 Kopierten Link einfügen &amp; holen</button>
           <p class="hint add-clip" id="quickLinkHint" style="padding:0" hidden></p>
-          <p class="hint" style="padding:0">Auf der Rezeptseite oder in Instagram «Teilen» → «Link kopieren» → hier einfügen. Obsonare holt Titel, Zutaten und Zeit.</p>
+          <p class="hint" style="padding:0">Auf der Rezeptseite «Teilen» → «Link kopieren» → hier einfügen. Obsonare holt Titel, Zutaten und Zeit.</p>
           <p class="label" style="padding:0">Rezept suchen bei <small>öffnet die Seite, dort Link kopieren</small></p>
           <div class="btiles" id="recipeSites"></div>
           <form class="set-inline" id="siteForm" hidden>
@@ -455,12 +483,21 @@
             <button class="btn dark" type="submit">+</button>
           </form>
         </div>
-        <div class="add-ways">
-          <button type="button" id="addTextBtn"><span aria-hidden="true">📋</span>Text<small>aus WhatsApp oder Notiz kopieren und einfügen</small></button>
-          <!-- ausgeblendet, bis «Foto mit KI» kommt (plan.md Schritt 5, App-Prüfung 10.12.) -->
-          <button type="button" id="addPhotoBtn" disabled hidden><span aria-hidden="true">📷</span>Foto mit KI<small>kommt bald</small></button>
-          <button type="button" id="addHandBtn"><span aria-hidden="true">✍️</span>Von Hand<small>Titel, Zutaten, Zeit selbst eintragen</small></button>
-        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Eigenes Rezept lesen (Zutaten für heute, Zubereitung): ohne Webseite gäbe es die Schritte sonst nirgends -->
+  <dialog id="readDialog">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div><h2 id="readTitle"></h2><p id="readSub"></p></div>
+        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
+      </div>
+      <div class="sheet-body">
+        <ul class="read-ing" id="readIng"></ul>
+        <div class="read-steps" id="readSteps"></div>
+        <div class="set-inline"><button class="btn" type="button" id="readEditBtn">✏️ Bearbeiten</button><a class="btn" id="readOrig" target="_blank" rel="noopener">Original ↗</a></div>
       </div>
     </div>
   </dialog>
@@ -469,16 +506,16 @@
   <dialog id="recipeDialog">
     <form class="sheet" id="recipeForm">
       <div class="sheet-head">
-        <div><h2 id="recipeFormTitle">Eigenes Rezept</h2><p>Link einer Rezeptseite einfügen oder von Hand eintragen</p></div>
+        <div><h2 id="recipeFormTitle">Eigenes Rezept</h2><p id="recipeFormSub">Link einer Rezeptseite einfügen oder von Hand eintragen</p></div>
         <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
       </div>
       <div class="sheet-body">
-        <label class="field" for="recipeUrl">Link <small>z.B. Betty Bossi, Swissmilk, Fooby, Migusto, Chefkoch, Blogs – auch geteilter Text geht</small></label>
-        <div class="set-inline">
+        <label class="field link-part" for="recipeUrl">Link <small>z.B. Betty Bossi, Swissmilk, Fooby, Migusto, Chefkoch, Blogs – auch geteilter Text geht</small></label>
+        <div class="set-inline link-part">
           <input type="text" inputmode="url" autocomplete="off" id="recipeUrl" placeholder="https://… einfügen">
           <button class="btn" type="button" id="recipeFetchBtn">Holen</button>
         </div>
-        <p class="hint" id="recipeLinkHint" style="padding:0">Klappt der Link nicht: auf der Rezeptseite die Zutaten markieren, kopieren und unten einfügen.</p>
+        <p class="hint link-part" id="recipeLinkHint" style="padding:0">Klappt der Link nicht: auf der Rezeptseite die Zutaten markieren, kopieren und unten einfügen.</p>
         <label class="field">Für wie viele Personen sind die Mengen? <small id="recipeServingsHint">Die Zutaten unten gelten für so viele Personen; Obsonare rechnet dann für eure Esser um.</small>
           <input type="number" id="recipeServings" min="1" max="20" value="4" inputmode="numeric">
         </label>
@@ -492,6 +529,12 @@
               <option value="fleisch">Fleisch</option>
               <option value="vegan">Vegan</option>
             </select>
+          </label>
+          <label class="field">Aktiv (Min.)
+            <input type="number" id="recipeActive" min="1" max="600" inputmode="numeric" placeholder="30">
+          </label>
+          <label class="field">Total (Min.)
+            <input type="number" id="recipeTotal" min="1" max="1440" inputmode="numeric" placeholder="30">
           </label>
         </div>
         <label class="field">Zutaten <small>eine pro Zeile: Menge Einheit Name</small>
@@ -714,6 +757,7 @@
   <script src="maerkte_spezial.js"></script>
   <script src="app_hof.js"></script>
   <script src="app_rezepte.js"></script>
+  <script src="app_einlesen.js"></script>
   <script src="app_wahl.js"></script>
   <script src="app_alle.js"></script>
   <script src="app_sync.js"></script>
@@ -722,6 +766,7 @@
   <script src="app_push.js"></script>
   <script src="app_theme.js"></script>
   <script src="app_schritt.js"></script>
+  <script src="app_kochen.js"></script>
   <script src="app_start.js"></script>
 </body>
 </html>

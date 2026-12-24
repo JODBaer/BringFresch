@@ -55,10 +55,13 @@
   // Gast = zusätzliche Person (Joshua 3.12./4.12.): an jedem Tag eintragbar und sichtbar (Issue #42) und zählt immer mit –
   // «G2» = +2 in der Zahl rechts und im Einkauf (offene Tage kaufen trotzdem nichts). Jede neue Woche ohne Gäste (resetGuests).
   const guestsOf = day => (day && day.extra_guests) || 0;
-  // Plan aus der Vorwoche bleibt stehen, die Gäste nicht: auf 0, Rückgabe = ob sich etwas geändert hat
+  // Plan aus der Vorwoche bleibt stehen, Gäste und «gekocht» nicht: zurücksetzen, Rückgabe = ob sich etwas geändert hat
   function resetGuests(plan) {
     let changed = false;
-    (plan || []).forEach(d => { if (d && d.extra_guests) { d.extra_guests = 0; changed = true; } });
+    (plan || []).forEach(d => {
+      if (d && d.extra_guests) { d.extra_guests = 0; changed = true; }
+      if (d && d.cooked) { delete d.cooked; changed = true; }
+    });
     return changed;
   }
   function portionsFor(day) {
@@ -249,6 +252,44 @@
     });
   }
 
+  // Was pro Tag zur gemeinsamen Basis dazukommt («Alles für alle»): Proteine je anwesendem Esser und Salat.
+  // Einkaufsliste und Kochseite rechnen damit gleich. who = für wen («3 mit Fleisch»), leer = für alle.
+  function dayExtras(day, members) {
+    const portions = portionsFor(day);
+    if (portions === 0 || day.is_leftovers || day.empty) return [];
+    const out = [];
+    const add = (name, unit, amount, cat, who) => out.push({ name, unit, amount, cat, who });
+    const present = members.filter(m => day.eaters.includes(m.id));
+    const count = diet => present.filter(m => m.diet === diet).length;
+    const meat = count("fleisch"), vegi = count("vegi"), vegan = count("vegan");
+    const forMeat = `${meat} mit Fleisch`, forVegi = `${vegi} vegi`;
+    const meatSwap = day.meat_swap; // Grundrezepte: z.B. Pouletschenkel aufs Blech statt Speck/Steak
+    if (meat > 0 && day.diet !== "fleisch" && meatSwap) add(meatSwap.name, meatSwap.unit, meatSwap.amount * meat, meatSwap.bring_cat, forMeat);
+    else if (meat > 0 && day.diet !== "fleisch" && !day.no_addons) add("Schweizer Speckwürfeli / Rindssteak", "g", 150 * meat, "Fleisch & Fisch", forMeat);
+    const swap = day.vegi_swap; // z.B. Vegi-Nuggets statt Grillkäse
+    if (vegi > 0 && swap) add(swap.name, swap.unit, swap.amount * vegi, swap.bring_cat, forVegi);
+    else if (vegi > 0 && !day.no_addons) add("Schweizer Grillkäse / Halloumi", "g", 100 * vegi, "Milch & Käse", forVegi);
+    if (vegan > 0) add("Tofu / veganer Reibkäse", "Portion", vegan, "Milch & Käse", `${vegan} vegan`);
+    // Frische Beilage (nicht zu Müesli, Café complet, Fondue …: no_salad)
+    if (!day.no_salad) add("Nüsslisalat / Saisonsalat", "g", 50 * portions, "Obst & Gemüse", "");
+    return out;
+  }
+
+  // Anleitung in Schritte teilen (Kochseite): eigene Zeilen bleiben, sonst ein Schritt pro Satz.
+  // «10 Min. Kompott», «ca. 5», «z.B. Lauch» sind kein Satzende – lieber ein längerer Schritt als ein zerrissener.
+  function cookSteps(text) {
+    return String(text || "").split(/\r?\n/).flatMap(line => {
+      const parts = [];
+      line.split(/\s+/).filter(Boolean).forEach(word => {
+        const last = parts[parts.length - 1];
+        const ends = last && /[.!?]\)?$/.test(last) && !/(^|[\s(.])(\d+|min|std|sek|ca|evtl|bzw|usw|inkl|z\.b|b|tl|el|st|stk)\.$/i.test(last);
+        if (!last || (ends && /^[A-ZÄÖÜ]/.test(word))) parts.push(word);
+        else parts[parts.length - 1] = `${last} ${word}`;
+      });
+      return parts;
+    }).map(s => s.replace(/^(\d+[.)]|[-•*])\s+/, "").trim()).filter(s => s && !/^\d+[.)]?$/.test(s));
+  }
+
   // «Sonst noch auf Bring!»: was auf der Liste steht, aber weder zu den gezeigten Plan-Artikeln noch zum Grundvorrat gehört
   // names = Bring!-Liste · items = gezeigte Artikel aus shoppingList · stapleNames = Bring!-Namen des Grundvorrats
   function otherOnBring(names, items, stapleNames) {
@@ -325,21 +366,8 @@
         add(ing.name.trim(), (ing.unit || "").trim(), parseFloat(ing.amount || "1") * scale, ing.bring_cat, day.title);
       });
 
-      // 2. Individuelle Proteine je anwesendem Esser
-      const present = state.members.filter(m => day.eaters.includes(m.id));
-      const meat = present.filter(m => m.diet === "fleisch").length;
-      const vegi = present.filter(m => m.diet === "vegi").length;
-      const vegan = present.filter(m => m.diet === "vegan").length;
-      const meatSwap = day.meat_swap; // Grundrezepte: z.B. Pouletschenkel aufs Blech statt Speck/Steak
-      if (meat > 0 && day.diet !== "fleisch" && meatSwap) add(meatSwap.name, meatSwap.unit, meatSwap.amount * meat, meatSwap.bring_cat, day.title);
-      else if (meat > 0 && day.diet !== "fleisch" && !day.no_addons) add("Schweizer Speckwürfeli / Rindssteak", "g", 150 * meat, "Fleisch & Fisch", day.title);
-      const swap = day.vegi_swap; // z.B. Vegi-Nuggets statt Grillkäse
-      if (vegi > 0 && swap) add(swap.name, swap.unit, swap.amount * vegi, swap.bring_cat, day.title);
-      else if (vegi > 0 && !day.no_addons) add("Schweizer Grillkäse / Halloumi", "g", 100 * vegi, "Milch & Käse", day.title);
-      if (vegan > 0) add("Tofu / veganer Reibkäse", "Portion", vegan, "Milch & Käse", day.title);
-
-      // 3. Frische Beilage (nicht zu Müesli, Café complet, Fondue …: no_salad)
-      if (!day.no_salad) add("Nüsslisalat / Saisonsalat", "g", 50 * portions, "Obst & Gemüse", day.title);
+      // 2. Proteine pro Esser und Salat
+      dayExtras(day, state.members).forEach(x => add(x.name, x.unit, x.amount, x.cat, day.title));
     });
 
     // Leerer oder knapper Grundvorrat kommt NICHT von selbst auf die Liste (Variante C): er steht beim Einkauf unter
@@ -1564,8 +1592,118 @@
   const AI_URLS = { chatgpt: "https://chatgpt.com/?q=", claude: "https://claude.ai/new?q=", gemini: "https://gemini.google.com/app" };
   const aiUrl = (ai, prompt) => { const u = AI_URLS[ai]; return !u ? null : u.endsWith("=") ? u + encodeURIComponent(prompt) : u; };
 
+  // «Foto mit KI» (plan.md Schritt 5): Obsonare kopiert diesen Prompt, die Lieblings-KI liest Foto/Screenshot und antwortet im
+  // festen Format; die kopierte Antwort liest parseRecipeText. Kein API-Schlüssel, kein Bild über unseren Server.
+  const AI_HEAD = "OBSONARE-REZEPT";
+  function photoPrompt() {
+    return [
+      "Lies das Rezept auf meinem Foto oder Screenshot (Kochbuch, Zettel, Instagram). Mehrere Bilder gehören zum selben Rezept.",
+      "Ist noch kein Bild dabei, antworte nur: Schick mir das Foto.",
+      "Sonst antworte nur mit einem Codeblock genau in diesem Format, auf Deutsch, ohne Text davor oder danach:",
+      "",
+      AI_HEAD,
+      "Titel: …",
+      "Portionen: 4",
+      "Zeit aktiv: 20 Min.",
+      "Zeit total: 45 Min.",
+      "Ernährung: Vegi, Vegan oder Fleisch (auch bei Fisch)",
+      "Zutaten:",
+      "200 g Lauch",
+      "2 EL Öl",
+      "Salz",
+      "Schritte:",
+      "1. …",
+      "",
+      "Eine Zutat pro Zeile: Menge, Einheit, Name. Einheiten nur g, kg, ml, dl, l, EL, TL, Stk, Bund, Prise, Dose, Packung.",
+      "Mengen und Portionen wie im Original, nichts erfinden; Unlesbares mit ? markieren.",
+      "Zeigt das Bild nur ein fertiges Gericht ohne Rezept: schlag ein einfaches Rezept für 4 Personen vor und schreib unter den Titel die Zeile «Hinweis: geschätzt».",
+    ].join("\n");
+  }
+
+  // Zutaten-Zeile aus fremdem Text in die Form, die der Rezept-Import versteht («½ TL Salz» → «0.5 TL Salz», «Mehl: 200g» → «200 g Mehl»)
+  const FRACTIONS = { "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 0.33, "⅔": 0.67, "⅛": 0.13 };
+  const UNIT_WORDS = [
+    [/^(gramm|gr)$/i, "g"], [/^(kilo|kilogramm)$/i, "kg"], [/^liter$/i, "l"], [/^deziliter$/i, "dl"], [/^milliliter$/i, "ml"],
+    [/^(esslöffel|essl|tbsp)$/i, "EL"], [/^(teelöffel|kaffeelöffel|tsp)$/i, "TL"], [/^(stücke?|st|stk)$/i, "Stk"], [/^(dosen|büchsen?)$/i, "Dose"],
+    [/^(päckchen|päckli|pack|packungen|pkg|pck|beutel)$/i, "Packung"], [/^prisen$/i, "Prise"], [/^gläser$/i, "Glas"], [/^bünde$/i, "Bund"],
+    [/^(scheiben?|tranche)$/i, "Tranchen"],
+  ];
+  const UNITS = "kg|g|gramm|gr|kilo|kilogramm|dl|deziliter|ml|milliliter|cl|l|liter|el|tl|esslöffel|essl|teelöffel|kaffeelöffel|tbsp|tsp|stk|st|stücke?|bund|bünde|prisen?|glas|gläser|dosen?|büchsen?|becher|päckchen|päckli|pack|packung|packungen|pkg|pck|beutel|tranchen?|scheiben?|zehen?";
+  const cleanLine = l => String(l).replace(/\*\*|__|`/g, "").replace(/^\s*#{1,6}\s+/, "").replace(/^\s*[-–•*·▪◦☐✓]+\s+/, "").replace(/[\u200b\ufe0f]/g, "").replace(/\s+/g, " ").trim();
+  function ingredientLine(line) {
+    let s = cleanLine(line).replace(/^(ca\.?|circa|etwa|ungefähr)\s+(?=[\d½¼¾⅓⅔⅛])/i, "");
+    const back = s.match(new RegExp(`^([^\\d½¼¾⅓⅔⅛]+?)[:,]?\\s+((?:\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔⅛])\\s*(?:${UNITS})\\.?)$`, "i")); // «Mehl 200 g»
+    if (back) s = `${back[2]} ${back[1].trim()}`;
+    s = s.replace(/^(\d+)\s*([½¼¾⅓⅔⅛])/, (_, a, f) => String(+a + FRACTIONS[f]))
+      .replace(/^[½¼¾⅓⅔⅛]/, f => String(FRACTIONS[f]))
+      .replace(/^(?:(\d+)\s+)?([1-9])\/([2-9])(?!\d)/, (_, a, x, y) => String(Math.round(((+a || 0) + x / y) * 100) / 100))
+      .replace(/^\d+(?:[.,]\d+)?\s*(?:-|–|bis)\s*(?=\d)/, ""); // «2–3 Rüebli» → 3 (lieber genug)
+    const m = s.match(new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(${UNITS})\\b\\.?\\s+(.+)$`, "i"));
+    if (!m) return s;
+    const u = UNIT_WORDS.find(([re]) => re.test(m[2]));
+    return `${m[1]} ${u ? u[1] : m[2]} ${m[3]}`;
+  }
+  const minutesIn = t => {
+    const s = String(t || "").replace(",", ".");
+    const h = s.match(/(\d+(?:\.\d+)?)\s*(?:h\b|std|stunde)/i), m = s.match(/(\d+)\s*(?:m\b|min|')/i);
+    const n = Math.round((h ? h[1] * 60 : 0) + (m ? +m[1] : 0)) || (/^\s*\d+\s*$/.test(s) ? +s : 0);
+    return n > 0 && n <= 1440 ? n : null;
+  };
+  const isSocialLink = url => /^https?:\/\/([\w-]+\.)*(instagram\.com|tiktok\.com|facebook\.com|fb\.watch)(\/|$)/i.test(String(url || ""));
+
+  // Rezept aus Text: Antwort der KI (OBSONARE-REZEPT) oder freier Text (WhatsApp, Notiz, Instagram-Beschreibung).
+  // → { title, servings, active, total, diet, ingredients: ["200 g Lauch"], steps, url, estimated } oder null (nichts Brauchbares)
+  function parseRecipeText(text) {
+    let raw = String(text || "").replace(/\r\n?/g, "\n");
+    if (raw.includes("Lies das Rezept auf meinem Foto")) { // die eigene Anweisung (oder das ganze Gespräch kopiert): nur was danach kommt
+      raw = raw.slice(raw.lastIndexOf("«Hinweis: geschätzt»") + "«Hinweis: geschätzt»".length);
+      if (!raw.includes(AI_HEAD)) return null;
+    }
+    const at = raw.lastIndexOf(AI_HEAD);
+    const ai = at >= 0;
+    if (ai) raw = raw.slice(at + AI_HEAD.length).split("```")[0];
+    const url = (raw.match(/https?:\/\/[^\s<>"']+/) || [""])[0].replace(/[),.!?]+$/, "");
+    const lines = raw.split("\n").map(l => cleanLine(l.replace(/https?:\/\/\S+/g, ""))).filter(l => l && !/^(#[\wäöü]+\s*)+$/i.test(l));
+    const out = { title: "", servings: null, active: null, total: null, diet: "", ingredients: [], steps: "", url, estimated: false };
+    const steps = [];
+    let part = "";
+    const amount = new RegExp(`^(ca\\.?\\s+)?(\\d+([.,]\\d+)?|[½¼¾⅓⅔⅛])(?!\\s*[.)]\\s)(?!\\s*(min|std|stunde|h\\b|°|grad|personen|portionen))`, "i");
+    for (const l of lines) {
+      const serv = l.match(/(?:^(?:portionen|personen|für)\s*:?\s*(?:ca\.?\s*)?(\d+))|(?:(\d+)\s*(?:portionen|personen|pers\b))/i);
+      const kv = l.match(/^(titel|rezept|zeit aktiv|aktive zeit|arbeitszeit|zubereitungszeit|zeit total|gesamtzeit|zeit|ernährung|hinweis)\s*:\s*(.*)$/i);
+      const head = l.match(/^(?:(?:die|das|unsere)\s+)?(zutaten(?:liste)?|ingredients|einkaufsliste|schritte|zubereitung|anleitung|so geht'?s|instructions|method|directions|du brauchst|ihr braucht)\b([^:]*):?\s*(.*)$/i);
+      if (kv && part !== "steps") {
+        const k = kv[1].toLowerCase(), v = kv[2].trim();
+        if (/^(titel|rezept)$/.test(k)) out.title = v;
+        else if (/aktiv|arbeitszeit/.test(k)) out.active = minutesIn(v);
+        else if (k === "ernährung") out.diet = /fleisch|fisch/i.test(v) ? "fleisch" : /vegan/i.test(v) ? "vegan" : /veg/i.test(v) ? "vegi" : "";
+        else if (k === "hinweis") out.estimated = /geschätzt/i.test(v);
+        else out.total = minutesIn(v);
+        continue;
+      }
+      if (head && head[2].length < 30 && (l.includes(":") || l.length < 35)) {
+        part = /zutaten|ingredients|einkaufsliste|braucht|brauchst/i.test(head[1]) ? "ing" : "steps";
+        if (serv && !out.servings) out.servings = +(serv[1] || serv[2]);
+        if (head[3]) (part === "ing" ? out.ingredients.push(...head[3].split(/,\s+/).map(ingredientLine)) : steps.push(head[3]));
+        continue;
+      }
+      if (part !== "steps" && serv && l.length < 40) { if (!out.servings) out.servings = +(serv[1] || serv[2]); continue; }
+      if (part === "ing") { if (!/:$/.test(l)) out.ingredients.push(ingredientLine(l)); continue; } // «Für die Sauce:» = Zwischentitel
+      if (part === "steps") { steps.push(l); continue; }
+      if (!out.title && !amount.test(l)) { out.title = l; continue; }
+      if (amount.test(l) && l.length <= 60) out.ingredients.push(ingredientLine(l));
+      else if (out.ingredients.length || /^\d+\s*[.)]/.test(l)) steps.push(l);
+    }
+    out.title = out.title.replace(/^[\p{Extended_Pictographic}\s]+|[\p{Extended_Pictographic}\s]+$/gu, "").replace(/[:!]+$/, "").slice(0, 80).trim();
+    if (/^…?$/.test(out.title)) out.title = "";
+    if (!(out.servings >= 1 && out.servings <= 20)) out.servings = null;
+    out.ingredients = out.ingredients.filter(Boolean).slice(0, 60);
+    out.steps = steps.join("\n").slice(0, 4000);
+    return out.ingredients.length ? out : null;
+  }
+
   root.BF_CORE = {
-    partPayload, partOnBring, nextStep, leftoverPrompt, aiUrl, dayKey,
+    partPayload, partOnBring, nextStep, leftoverPrompt, photoPrompt, parseRecipeText, isSocialLink, aiUrl, dayKey,
     inviteLink, parseJoin,
     wallClock, isQuiet, QUIET_FROM, QUIET_TO, voteMessage, openDays, marketDue, bringReminder, searchFarms,
     parseHours, openState, hoursText, distKm, farmKey, farmPlaces, farmGroups, nearestFarm, favFarm, routeUrl, seasonVeg, kmlLayers, specialWhen, nthWeekday, specialDays, specialUpcoming,
@@ -1574,7 +1712,7 @@
     emptyWeeks, oftLeer, monthsSince, isOld, qtyText, packText, qtyLevels,
     effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
     DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, guestsOf, resetGuests,
-    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, otherOnBring,
+    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, otherOnBring, dayExtras, cookSteps,
     nutrientOf, nutritionFor, cleanNutrition, nutritionTag, GOAL_WORD, goalsOf, toggleGoal
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);
