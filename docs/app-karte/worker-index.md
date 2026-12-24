@@ -2,7 +2,7 @@
 
 *Obsonare Worker: kleine Brücke zwischen der Handy-App und Bring! + gemeinsamer WG-Speicher.*
 
-`worker/src/index.js` · 208 Zeilen
+`worker/src/index.js` · 210 Zeilen
 
 ## Importiert
 
@@ -25,11 +25,12 @@
 ## Endpunkte
 
 - `/backup` ← keine App-Datei (Kurzbefehl, Kalender, Werkzeug oder Test-Server)
-- `/bring/list` ← [app_vorrat.js](app_vorrat.md), [app_sync.js](app_sync.md), [app_einstellungen.js](app_einstellungen.md)
+- `/bring/list` ← [app_einkauf.js](app_einkauf.md), [app_vorrat.js](app_vorrat.md), [app_sync.js](app_sync.md), [app_einstellungen.js](app_einstellungen.md)
 - `/bring/lists` ← [app_einstellungen.js](app_einstellungen.md), [app_einladen.js](app_einladen.md)
-- `/bring/remove` ← [app_vorrat.js](app_vorrat.md), [app_sync.js](app_sync.md)
-- `/bring/sync` ← [app_vorrat.js](app_vorrat.md), [app_sync.js](app_sync.md)
+- `/bring/remove` ← [app_einkauf.js](app_einkauf.md), [app_vorrat.js](app_vorrat.md), [app_sync.js](app_sync.md)
+- `/bring/sync` ← [app_einkauf.js](app_einkauf.md), [app_vorrat.js](app_vorrat.md), [app_sync.js](app_sync.md)
 - `/bring/target` ← [app_einstellungen.js](app_einstellungen.md), [app_einladen.js](app_einladen.md)
+- `/bring/unbuy` ← [app_einkauf.js](app_einkauf.md)
 - `/cal` ← keine App-Datei (Kurzbefehl, Kalender, Werkzeug oder Test-Server)
 - `/cal-link` ← [app_einstellungen.js](app_einstellungen.md)
 - `/erinnerung` ← [app_push.js](app_push.md)

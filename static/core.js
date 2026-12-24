@@ -237,7 +237,8 @@
     for (const it of list) {
       const target = it.bring || it.name;
       const k = target.toLowerCase();
-      const g = groups.get(k) || { name: target, amounts: new Map(), extra: new Set(), from: new Set() };
+      const g = groups.get(k) || { name: target, amounts: new Map(), extra: new Set(), from: new Set(), rows: [] };
+      g.rows.push({ name: it.name, unit: it.unit || "", amount: it.amount });
       (it.from || []).forEach(f => g.from.add(f));
       const [base, f] = UNIT_BASE[(it.unit || "").toLowerCase()] || [it.unit || "", 1];
       g.amounts.set(base, (g.amounts.get(base) || 0) + it.amount * f);
@@ -248,7 +249,7 @@
     return [...groups.values()].map(g => {
       const parts = [...g.amounts].map(([u, a]) =>
         u === "g" && a >= 1000 ? formatAmount(a / 1000, "kg") : u === "dl" && a >= 10 ? formatAmount(a / 10, "l") : formatAmount(a, u)).filter(Boolean); // ohne Einheit = nach Bedarf, keine Zahl
-      return { name: g.name, spec: [parts.join(" + "), ...g.extra].filter(Boolean).join(", "), from: [...g.from] };
+      return { name: g.name, spec: [parts.join(" + "), ...g.extra].filter(Boolean).join(", "), from: [...g.from], rows: g.rows };
     });
   }
 
@@ -319,7 +320,30 @@
     return group;
   }
 
+  // Zeile der Einkaufsliste wiedererkennen: gleicher Name, gleiche Einheit
+  const rowKey = r => `${String(r.name).toLowerCase()}__${String(r.unit || "").toLowerCase()}`;
+  // Reicht, was schon da ist? Gewogenes darf 10 % fehlen (380 g statt 400 g lohnt keinen zweiten Einkauf), Stück nicht
+  function enough(have, need, unit) {
+    if (formatAmount(have, unit) === formatAmount(need, unit)) return true;
+    return need <= have * (/^(g|kg|ml|dl|l)$/i.test(unit || "") ? 1.1 : 1);
+  }
+  // In Bring! abgehakt = gekauft. weeks = vom Worker: { "2026-W46": { "<Sendung>": [{ name, unit, amount }] } } -> { Zeile: Menge }
+  function boughtOf(weeks, week) {
+    const out = {};
+    Object.values((weeks || {})[week] || {}).flat().forEach(r => { out[rowKey(r)] = (out[rowKey(r)] || 0) + r.amount; });
+    return out;
+  }
+  // Für diese Woche vom Bot gesetzt, aber der Plan braucht es nicht mehr (Gericht gewechselt) -> Bring!-Namen
+  function noLongerNeeded(sentInfo, week, bringItems, shopping) {
+    const need = new Set(bringPayload(shopping.filter(it => !it.isStaple && !it.isBought)).map(p => p.name.toLowerCase()));
+    const on = new Set(bringItems.map(n => n.toLowerCase()));
+    return Object.entries(sentInfo || {}).filter(([k, o]) => o.w === week && (o.rows || []).length && on.has(k) && !need.has(k)).map(([, o]) => o.name);
+  }
+
   // Einkaufsliste der Woche aus Plan, Mitbewohnern, Grundvorrat und dem Stand auf Bring!
+  // Optional: week, bought (boughtOf), sentInfo { name (klein): { w, rows } } = was der Bot für welche Woche gesendet hat.
+  //  isBought = in Bring! abgehakt; braucht der Plan danach mehr, steht nur der Rest da
+  //  now = steht mit dieser (zu kleinen) Menge auf Bring!, der Plan braucht mehr -> wieder unter «Kaufen»
   // state = { plan, members, staples, bringItems, sentSpecs } -> [{ name, bring, unit, amount, cat, isStaple, isOnBring, from, spec }]
   function shoppingList(state) {
     const stapleKeywords = [];
@@ -376,7 +400,10 @@
 
     const list = Object.values(agg).map(({ notes, from, ...it }) => {
       const info = [...new Set([...notes].join(", ").split(", "))].filter(Boolean).join(", ");
-      return { ...it, from: [...from], spec: [formatAmount(it.amount, it.unit), info].filter(Boolean).join(", ") };
+      const have = it.isStaple ? 0 : (state.bought || {})[rowKey(it)] || 0;
+      const isBought = have > 0 && enough(have, it.amount, it.unit);
+      const amount = have > 0 && !isBought ? it.amount - have : it.amount;
+      return { ...it, amount, isBought, isOnBring: it.isOnBring && !isBought, from: [...from], spec: [formatAmount(amount, it.unit), info].filter(Boolean).join(", ") };
     });
     // Erst ein Teil eines Bring!-Artikels geschickt: der Rest bleibt unter «Kaufen» (sonst geht er vergessen)
     const groups = new Map();
@@ -387,6 +414,16 @@
     for (const [k, rows] of groups) {
       const sent = (state.sentSpecs || {})[k];
       if (sent === undefined) continue; // von jemand anderem eingetragen
+      const info = (state.sentInfo || {})[k];
+      if (info && info.w && info.w === state.week && (info.rows || []).length) { // genau bekannt, welche Zeile mit wie viel drauf ist
+        const got = new Map(info.rows.map(r => [rowKey(r), r.amount]));
+        rows.forEach(it => {
+          const have = got.get(rowKey(it));
+          it.isOnBring = have !== undefined && enough(have, it.amount, it.unit);
+          if (have !== undefined && !it.isOnBring) it.now = formatAmount(have, it.unit);
+        });
+        continue;
+      }
       const on = partOnBring(rows, sent);
       rows.forEach(it => { it.isOnBring = on.includes(it); });
     }
@@ -1714,7 +1751,7 @@
     emptyWeeks, oftLeer, monthsSince, isOld, qtyText, packText, qtyLevels,
     effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
     DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, guestsOf, resetGuests,
-    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, otherOnBring, dayExtras, cookSteps,
+    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, boughtOf, noLongerNeeded, otherOnBring, dayExtras, cookSteps,
     nutrientOf, nutritionFor, cleanNutrition, nutritionTag, GOAL_WORD, goalsOf, toggleGoal
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);

@@ -2,15 +2,16 @@
 
 *Einkauf: Liste (zu kaufen / auf Bring! / Grundvorrat), kopieren, Bring! füllen per Teilen/Kopieren.*
 
-`static/app_einkauf.js` · 168 Zeilen · Platz 9 von 26 in der Ladereihenfolge
+`static/app_einkauf.js` · 212 Zeilen · Platz 9 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
-- [app.js](app.md) (17): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `isOpenWeek`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `state`, `toBuyItems`, `toast`, `zoomed`
+- [app.js](app.md) (19): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `foldOpen`, `isOpenWeek`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `shownWeek`, `state`, `toBuyItems`, `toast`, `zoomed`
 - [app_vorrat.js](app_vorrat.md) (7): `cookSwHtml`, `knappShopHtml`, `onBringVorratHtml`, `renderTray`, `stapleTarget`, `toggleOnBring`, `vorratShopHtml`
-- [app_sync.js](app_sync.md) (3): `connected`, `reloadBring`, `syncToBring`
-- [core.js](core.md) (6): `bringPayload`, `groupByCategory`, `groupByDish`, `isoWeek`, `otherOnBring`, `plusWeek`
+- [app_sync.js](app_sync.md) (6): `api`, `connected`, `reloadBring`, `sentBefore`, `setBringList`, `syncToBring`
+- [core.js](core.md) (7): `bringPayload`, `groupByCategory`, `groupByDish`, `isoWeek`, `noLongerNeeded`, `otherOnBring`, `plusWeek`
 - [store.js](store.md): `SHOP_SORT_KEY`
+- WG-Server: `/bring/list` → [worker/index.js](worker-index.md) · `/bring/remove` → [worker/index.js](worker-index.md) · `/bring/sync` → [worker/index.js](worker-index.md) · `/bring/unbuy` → [worker/index.js](worker-index.md)
 
 ## Wird benutzt von
 

@@ -432,6 +432,8 @@
     state.bringMine = (data && data.mine) || [];
     state.bringSpecs = Object.fromEntries(((data && data.details) || []).map(d => [d.name.toLowerCase(), d.spec || ""]));
     state.sentSpecs = Object.fromEntries(((data && data.mineDetails) || []).map(d => [d.name.toLowerCase(), d.spec || ""]));
+    state.sentInfo = Object.fromEntries(((data && data.mineDetails) || []).map(d => [d.name.toLowerCase(), d]));
+    state.boughtWeeks = (data && data.bought) || {};
     const on = new Set(state.bringItems.map(n => n.toLowerCase()));
     let changed = false;
     state.staples.forEach(st => {
@@ -466,7 +468,7 @@
   //  changed  = vom Bot, aber der Plan braucht jetzt mehr/anders (z.B. zweites Rezept mit Rahm) -> nachfragen, vorausgewählt
   //  foreign  = hat jemand anderes eingetragen -> nachfragen, nicht vorausgewählt (Menge wird ergänzt)
   function bringDiff() {
-    const wanted = bringPayload(state.shopping.filter(it => !it.isStaple));
+    const wanted = bringPayload(state.shopping.filter(it => !it.isStaple && !it.isBought));
     const res = { missing: [], changed: [], foreign: [] };
     for (const d of wanted) {
       const k = d.name.toLowerCase();
@@ -498,13 +500,18 @@
       $("dupSendBtn").onclick = () => {
         const picked = [...$("dupList").querySelectorAll("[data-dup]")].filter(c => c.checked).map(c => rows[+c.dataset.dup]);
         // vom Bot: neue Gesamtmenge · fremd: Menge ergänzen, ihre Angabe bleibt stehen
-        done(picked.map(r => ({ name: r.d.name, spec: r.kind === "foreign" && r.d.now ? `${r.d.now} + ${r.d.spec}` : r.d.spec })));
+        done(picked.map(r => ({ name: r.d.name, spec: r.kind === "foreign" && r.d.now ? `${r.d.now} + ${r.d.spec}` : r.d.spec, rows: r.d.rows })));
       };
       $("dupCancelBtn").onclick = () => done(null);
       dlg.showModal();
     });
   }
 
+  // So stand der Artikel auf Bring!, samt Woche und Zeilen – für «Rückgängig»
+  function sentBefore(name) {
+    const k = name.toLowerCase(), o = state.sentInfo[k] || {};
+    return { name, spec: state.bringSpecs[k] || "", rows: o.rows, w: o.w };
+  }
   async function undoBring({ remove, restore }) {
     try {
       for (let i = 0; i < remove.length; i += 40) {
@@ -531,12 +538,12 @@
         extra = await askReview(diff);
         if (extra === null) return;
       }
-      const items = [...diff.missing, ...extra].map(({ name, spec }) => ({ name, spec }));
+      const items = [...diff.missing, ...extra].map(({ name, spec, rows }) => ({ name, spec, rows, w: app.shownWeek() }));
       if (!items.length) return toast("Alles schon auf Bring! ✓");
       // Für «Rückgängig»: neue Artikel wieder weg, bestehende auf die alte Menge zurück
       const undo = {
         remove: diff.missing.map(d => d.name),
-        restore: extra.map(x => ({ name: x.name, spec: state.bringSpecs[x.name.toLowerCase()] || "" })),
+        restore: extra.map(x => sentBefore(x.name)),
       };
       let pushed = 0;
       for (let i = 0; i < items.length; i += 40) {
@@ -569,5 +576,5 @@
 
   Object.assign(app, { connected, api, setSyncStatus, setBase, pushPlanNow, pushNextNow, pushVorratNow,
     scheduleNextPush, schedulePlanPush, syncNow, runPullSync, wgSettings, settingsChanged, pushSettingsNow,
-    applySettings, pullShared, setBringList, reloadBring, bringDiff, syncToBring, undoBring, forgetWgStand });
+    applySettings, pullShared, setBringList, sentBefore, reloadBring, bringDiff, syncToBring, undoBring, forgetWgStand });
 })();

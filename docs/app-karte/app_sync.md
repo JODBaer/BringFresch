@@ -2,11 +2,11 @@
 
 *Abgleich mit dem WG-Server (Cloudflare Worker): Verbindung, Plan / nächste Woche / Vorrat / Einstellungen*
 
-`static/app_sync.js` · 574 Zeilen · Platz 19 von 26 in der Ladereihenfolge
+`static/app_sync.js` · 581 Zeilen · Platz 19 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
-- [app.js](app.md) (33): `CORE`, `DEFAULT_MEMBERS`, `DEFAULT_SYNC_URL`, `DINNER_KEY`, `KEYS`, `NEXT_KEY`, `PLAN_UPDATED_KEY`, `SETTINGS_UPDATED_KEY`, `SITES_KEY`, `STORE`, `SYNC_KEY`, `VORRAT_UPDATED_KEY`, `baseKey`, `bringPayload`, `canPlanNext`, `canViewNext`, `currentPlan`, `esc`, `importer`, `isOpenWeek`, `load`, `nextWeekKey`, `normalizeWeek`, `otherPlan`, `refresh`, `remove`, `save`, `saveStaples`, `setCurrentPlan`, `state`, `toast`, `weekKey`, `zoomed`
+- [app.js](app.md) (34): `CORE`, `DEFAULT_MEMBERS`, `DEFAULT_SYNC_URL`, `DINNER_KEY`, `KEYS`, `NEXT_KEY`, `PLAN_UPDATED_KEY`, `SETTINGS_UPDATED_KEY`, `SITES_KEY`, `STORE`, `SYNC_KEY`, `VORRAT_UPDATED_KEY`, `baseKey`, `bringPayload`, `canPlanNext`, `canViewNext`, `currentPlan`, `esc`, `importer`, `isOpenWeek`, `load`, `nextWeekKey`, `normalizeWeek`, `otherPlan`, `refresh`, `remove`, `save`, `saveStaples`, `setCurrentPlan`, `shownWeek`, `state`, `toast`, `weekKey`, `zoomed`
 - [app_plan.js](app_plan.md) (8): `dragging`, `justDragged`, `renderCta`, `renderHeader`, `scroller`, `setChip`, `swiping`, `tapStart`
 - [app_rezepte.js](app_rezepte.md) (3): `renderCatalog`, `renderMyRecipes`, `renderSites`
 - [app_vorrat.js](app_vorrat.md) (3): `nowYm`, `onBringNow`, `stapleTarget`
@@ -22,9 +22,9 @@
 ## Wird benutzt von
 
 - [app_einstellungen.js](app_einstellungen.md) (16): `api`, `applySettings`, `connected`, `forgetWgStand`, `pullShared`, `pushNextNow`, `pushPlanNow`, `pushSettingsNow`, `runPullSync`, `schedulePlanPush`, `setBase`, `setBringList`, `setSyncStatus`, `settingsChanged`, `syncNow`, `wgSettings`
+- [app_einkauf.js](app_einkauf.md) (6): `api`, `connected`, `reloadBring`, `sentBefore`, `setBringList`, `syncToBring`
 - [app.js](app.md) (5): `connected`, `pushVorratNow`, `scheduleNextPush`, `schedulePlanPush`, `setSyncStatus`
-- [app_vorrat.js](app_vorrat.md) (4): `api`, `connected`, `setBringList`, `undoBring`
-- [app_einkauf.js](app_einkauf.md) (3): `connected`, `reloadBring`, `syncToBring`
+- [app_vorrat.js](app_vorrat.md) (5): `api`, `connected`, `sentBefore`, `setBringList`, `undoBring`
 - [app_rezepte.js](app_rezepte.md) (3): `api`, `connected`, `settingsChanged`
 - [app_wahl.js](app_wahl.md) (3): `api`, `connected`, `setSyncStatus`
 - [app_start.js](app_start.md) (3): `connected`, `pullShared`, `reloadBring`
@@ -37,7 +37,7 @@
 
 ## Bietet an (BF_APP)
 
-`connected`, `api`, `setSyncStatus`, `setBase`, `pushPlanNow`, `pushNextNow`, `pushVorratNow`, `scheduleNextPush`, `schedulePlanPush`, `syncNow`, `runPullSync`, `wgSettings`, `settingsChanged`, `pushSettingsNow`, `applySettings`, `pullShared`, `setBringList`, `reloadBring`, `bringDiff`, `syncToBring`, `undoBring`, `forgetWgStand`
+`connected`, `api`, `setSyncStatus`, `setBase`, `pushPlanNow`, `pushNextNow`, `pushVorratNow`, `scheduleNextPush`, `schedulePlanPush`, `syncNow`, `runPullSync`, `wgSettings`, `settingsChanged`, `pushSettingsNow`, `applySettings`, `pullShared`, `setBringList`, `sentBefore`, `reloadBring`, `bringDiff`, `syncToBring`, `undoBring`, `forgetWgStand`
 
 ---
 Zurück: [App-Karte](../app-karte.md)

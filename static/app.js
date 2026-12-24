@@ -89,6 +89,8 @@
     bringMine: [], // vom Bot gesetzt -> darf er wieder wegnehmen
     bringSpecs: {}, // name (klein) -> Mengenangabe auf Bring!
     sentSpecs: {}, // name (klein) -> was der Bot zuletzt gesendet hat
+    sentInfo: {}, // name (klein) -> { name, spec, w: Woche, rows } – für welche Woche und welche Zeilen
+    boughtWeeks: {}, // Woche -> in Bring! abgehakt (vom Worker, CORE.boughtOf)
     shopFilter: "toBuy",
     hof: { ref: null, km: 60, open: {} }, // Hofläden & Märkte: Standort nur im Speicher (nie gespeichert/gesendet), Umkreis, aufgeklappte Abschnitte
     catalogDay: 0,
@@ -334,10 +336,11 @@
   // Einkaufsliste: die Regeln (Mengen, Namen, Bring!-Katalog, Grundvorrat) stehen in core.js
   // ---------------------------------------------------------------------------
   function computeShopping() {
-    state.shopping = CORE.shoppingList(state);
+    const week = shownWeek();
+    state.shopping = CORE.shoppingList({ ...state, week, bought: CORE.boughtOf(state.boughtWeeks, week) });
   }
 
-  const toBuyItems = () => state.shopping.filter(it => !it.isStaple && !it.isOnBring);
+  const toBuyItems = () => state.shopping.filter(it => !it.isStaple && !it.isOnBring && !it.isBought);
   const listLine = it => `${it.name} (${it.spec})`;
 
   // Ernährung (Beschriftung für Mitbewohner, Katalog, Wochenwahl)
