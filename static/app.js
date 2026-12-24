@@ -383,6 +383,16 @@
     if (state.nextDoc && state.nextDoc.week === nextWeekKey() && Array.isArray(state.nextDoc.plan) && state.nextDoc.plan.length === 7) return normalizeWeek(state.nextDoc.plan);
     return DAYS.map((_, i) => emptyDay(i));
   }
+  // Neue Woche ohne Plan (Issue #96): alle Tage offen, wer an welchem Tag isst und die Reste bleiben. Der alte Plan wird nur auf
+  // diesem Handy gemerkt («Letzte Woche übernehmen»). Jedes Handy macht aus dem gleichen alten Plan die gleiche leere Woche.
+  function openWeekFrom(plan, week) {
+    const last = load(STORE.KEYS.LAST_PLAN_KEY, null);
+    if (!isOpenWeek(plan) && (!last || last.week <= week)) save(STORE.KEYS.LAST_PLAN_KEY, { week, plan });
+    return DAYS.map((_, i) => {
+      const d = (plan || [])[i] || {};
+      return { ...emptyDay(i), ...(Array.isArray(d.eaters) ? { eaters: d.eaters } : {}), ...(d.leftover_buffer != null ? { leftover_buffer: d.leftover_buffer } : {}) };
+    });
+  }
   function setCurrentPlan(plan) {
     if (state.viewNext) state.curPlan = plan;
     else state.plan = plan;
@@ -441,5 +451,5 @@
     saveMembers, saveStaples, $, searchKey, searchName, recipeLinkLabel, recipeHref, hasSteps, guessMeat, esc, currentMonth, todayIndex, initialsMap,
     toast, copyText, allRecipes, allRecipesFull, recipeByLink, popularCounts, effectiveDiet, fitsDiet, inSeason, pickRecipe, makeDay, generateWeek, normalizePlan,
     normalizeWeek, subscribe, notify, toBuyItems, listLine, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext, canViewNext,
-    shownWeek, isOpenWeek, nextPlan, setCurrentPlan });
+    shownWeek, isOpenWeek, openWeekFrom, nextPlan, setCurrentPlan });
 })();
