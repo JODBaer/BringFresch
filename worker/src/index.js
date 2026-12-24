@@ -10,7 +10,8 @@
 // Endpunkte (alle ausser /health und /cal brauchen den Header X-WG-PIN):
 //   GET  /health                      -> { ok: true }
 //   GET  /bring/list                  -> { items: ["Rüebli", ...] }  (was schon auf der Bring!-Liste steht)
-//   POST /bring/sync  {items:[{name,spec}]} -> { ok, pushed, errors }
+//   POST /bring/sync  {items:[{name,spec,w?,rows?}]} -> { ok, pushed, errors }  (w = Woche, rows = Zeilen: abgehakt = gekauft)
+//   POST /bring/unbuy {week,name,unit} -> { ok, bought }  (doch nicht gekauft)
 //   GET  /week/:week                  -> { candidates, votes }      (Wochenwahl, week = "2026-W46")
 //   PUT  /week/:week/candidates {candidates:[ids]}
 //   PUT  /week/:week/vote/:member {likes:[ids], days:{id:dayIdx}}
@@ -46,7 +47,7 @@ import { createInvite, joinInvite } from "./einladung.js";
 import { body, corsHeaders, httpError, json } from "./http.js";
 import { requireWg, scoped } from "./auth.js";
 import { backup, countWeek, getPopular, getWeek, putDoc } from "./speicher.js";
-import { bringList, bringLists, bringRemove, bringSetTarget, bringSync } from "./bring.js";
+import { bringList, bringLists, bringRemove, bringSetTarget, bringSync, bringUnbuy } from "./bring.js";
 import { calendar } from "./kalender.js";
 import { importRecipe, recipeImage, storeSmallImage } from "./rezept.js";
 import { getShared, publishShared } from "./geteilt.js";
@@ -109,6 +110,7 @@ async function route(request, env, url) {
   if (path === "/bring/lists" && method === "GET") return json(await bringLists(env));
   if (path === "/bring/target" && method === "PUT") return json(await bringSetTarget(env, await body(request)));
   if (path === "/bring/remove" && method === "POST") return json(await bringRemove(env, await body(request)));
+  if (path === "/bring/unbuy" && method === "POST") return json(await bringUnbuy(env, await body(request)));
   if (path === "/bring/sync" && method === "POST") return json(await bringSync(env, await body(request)));
 
   const week = path.match(/^\/week\/(\d{4}-W\d{2})(?:\/(candidates|vote)(?:\/([\w-]+))?)?$/);

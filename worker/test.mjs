@@ -542,6 +542,33 @@ check(r.status === 204, `normale Weiterleitung wird gefolgt, Seite ohne Bild = 2
   check(r.notMine.includes("Seen1") && has("Seen1"), "gekauft und neu eingetragen: gehört Lukas, Bot lässt es stehen");
   bringList.splice(bringList.findIndex(x => x.name === "Seen1"), 1);
 }
+// In Bring! abgehakt = gekauft (Issue #93): pro Woche gemerkt, nie doppelt, Wegnehmen durch den Bot zählt nicht
+{
+  const rows = [{ name: "Freilandeier", unit: "Stk", amount: 6 }], W = "2026-W46";
+  const key = [...store.keys()].find(k => k.startsWith("bot:")), older = () => { const o = JSON.parse(store.get(key)); Object.values(o).forEach(x => { x.t -= 2 * 60000; }); store.set(key, JSON.stringify(o)); };
+  const send = (name, more = {}) => call("/bring/sync", { method: "POST", body: { items: [{ name, spec: "6 Stk", w: W, rows, ...more }] } });
+  const tick = name => bringList.splice(bringList.findIndex(x => x.name === name), 1);
+  const get = async () => (await call("/bring/list")).json();
+  const sum = l => Object.values((l.bought || {})[W] || {}).flat().reduce((n, x) => n + x.amount, 0);
+  await send("Kauf1");
+  let l = await get();
+  check(l.mineDetails.some(x => x.name === "Kauf1" && x.w === W && x.rows[0].amount === 6) && sum(l) === 0, "gesendet: Woche und Zeilen gemerkt, noch nichts gekauft");
+  tick("Kauf1");
+  check(sum(await get()) === 0, "eben gesendet und nicht auf der Liste: Bring! liest noch alt, gilt nicht als gekauft");
+  older();
+  const before = store.get(key);
+  check(sum(await get()) === 6, "abgehakt = gekauft");
+  store.set(key, before); // zweites Handy sah gleichzeitig nach
+  check(sum(await get()) === 6, "zwei Handys gleichzeitig: nur einmal gezählt");
+  await send("Kauf1"); older(); tick("Kauf1"); await send("Kauf1");
+  check(sum(await get()) === 12, "abgehakt und gleich neu gesendet: das Alte ist gekauft");
+  await call("/bring/remove", { method: "POST", body: { names: ["Kauf1"] } });
+  check(sum(await get()) === 12, "vom Bot weggenommen ist nicht gekauft");
+  await send("Kauf2", { w: "quatsch" }); older(); tick("Kauf2");
+  check(sum(await get()) === 12, "ohne gültige Woche (Vorrat, altes Handy): wie bisher nur vergessen");
+  r = await (await call("/bring/unbuy", { method: "POST", body: { week: W, name: "freilandeier", unit: "Stk" } })).json();
+  check(r.ok && sum(r) === 0 && sum(await get()) === 0, "doch nicht gekauft: Zeile wieder frei");
+}
 const b3 = await backup(env, new Date("2026-11-12T03:00:00Z"));
 const snap3 = JSON.parse(store.get("backup:2026-11-12")).keys;
 check(snap3["w:sonnenhof:plan"] && !snap3["lock:sonnenhof"], `Sicherung enthält die zweite WG, keine Sperren (${b3.count})`);

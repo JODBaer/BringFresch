@@ -14,11 +14,50 @@
 
   // «Auf Bring!» zeigt die ganze Liste: was jemand direkt in Bring! eingetragen hat, steht unten nur zum Anschauen –
   // abgehakt und eingekauft wird in der Bring!-App (Joshua 24.12.)
-  function otherHtml(onBring) {
-    const other = CORE.otherOnBring(state.bringItems, onBring, state.staples.map(app.stapleTarget));
+  function otherHtml(onBring, unneeded) {
+    const skip = new Set(unneeded);
+    const other = CORE.otherOnBring(state.bringItems, onBring, state.staples.map(app.stapleTarget)).filter(n => !skip.has(n));
     if (!other.length) return "";
     return `<section class="vsec other"><h3><span>Sonst noch auf Bring!</span><small>${other.length}</small></h3>${other.map(n =>
       `<div class="vrow ro" data-other="${esc(n)}"><span class="l">${esc((window.BRING_CATALOG || {})[n] || n)}</span><span class="r">${esc((state.bringSpecs || {})[n.toLowerCase()] || "")}</span></div>`).join("")}</section>`;
+  }
+
+  const catName = n => (window.BRING_CATALOG || {})[n] || n;
+  // Gericht nach dem Senden gewechselt (Issue #95): was der Plan nicht mehr braucht, auf Wunsch von Bring! nehmen
+  const unneededNow = () => CORE.noLongerNeeded(state.sentInfo, app.shownWeek(), state.bringItems, state.shopping);
+  function unneededHtml(list) {
+    if (!list.length) return "";
+    return `<section class="vsec unneeded"><h3><span>Auf Bring!, aber nicht mehr im Plan</span><small>${list.length}</small></h3>
+      <div class="vrow ro"><span class="l">${esc(list.map(catName).join(", "))}</span><button type="button" class="btn" data-unneeded="1">Wegnehmen</button></div></section>`;
+  }
+  async function takeUnneeded() {
+    const list = unneededNow(), before = list.map(app.sentBefore);
+    try {
+      await app.api("/bring/remove", { method: "POST", body: { names: list.slice(0, 40) } });
+      app.setBringList(await app.api("/bring/list"));
+      refresh();
+      toast(`${list.length} von Bring! genommen`, { label: "Rückgängig", run: async () => {
+        await app.api("/bring/sync", { method: "POST", body: { items: before } });
+        app.setBringList(await app.api("/bring/list"));
+        refresh();
+      } });
+    } catch (e) { toast(`Bring!: ${e.message}`); }
+  }
+  // In Bring! abgehakt = gekauft (Issue #93), für die ganze WG. Doch nicht gekauft? Antippen = wieder unter «Kaufen»
+  function boughtHtml() {
+    const list = state.shopping.filter(it => it.isBought);
+    if (!list.length) return "";
+    const open = app.foldOpen("bought");
+    return `<div class="vall"><button type="button" class="fold vall-sum" data-fold="bought" aria-expanded="${open}">Gekauft <small>${list.length}</small></button><div${open ? "" : " hidden"}>${list.map(it =>
+      `<button type="button" class="vrow" data-unbuy="${esc(it.name)}" data-unit="${esc(it.unit)}" aria-label="${esc(it.name)}: doch noch kaufen"><span class="l">${esc(it.name)}</span><span class="r">${esc(it.spec)}</span></button>`).join("")}<p class="hint vfoot">In Bring! abgehakt. Antippen = doch noch kaufen.</p></div></div>`;
+  }
+  async function unbuy(name, unit) {
+    try {
+      const r = await app.api("/bring/unbuy", { method: "POST", body: { week: app.shownWeek(), name, unit } });
+      state.boughtWeeks = r.bought || {};
+      refresh();
+      toast(`${name} steht wieder unter «Kaufen»`);
+    } catch (e) { toast(`Bring!: ${e.message}`); }
   }
 
   // ---------------------------------------------------------------------------
@@ -27,7 +66,8 @@
   // Drei Bereiche wie bisher: «Kaufen» (aus dem Plan + knapper Vorrat), «Auf Bring!», «Vorrat» (Liste aus app_vorrat.js)
   function renderShop() {
     const toBuy = toBuyItems();
-    const onBring = state.shopping.filter(it => it.isOnBring && !it.isStaple);
+    const onBring = state.shopping.filter(it => (it.isOnBring || it.now) && !it.isStaple).map(it => (it.now ? { ...it, isOnBring: true, spec: it.now } : it));
+    const unneeded = unneededNow();
     const knapp = app.knappShopHtml();
     const vorrat = app.vorratShopHtml();
     const vorratOnBring = app.onBringVorratHtml(); // Vorrat, der schon auf Bring! steht (Issue #37)
@@ -46,15 +86,16 @@
       return;
     }
     const items = state.shopFilter === "toBuy" ? toBuy : onBring;
-    const extra = state.shopFilter === "toBuy" ? knapp.html : vorratOnBring.html + otherHtml(onBring);
+    const toBuyTab = state.shopFilter === "toBuy", bought = toBuyTab ? boughtHtml() : "";
+    const extra = unneededHtml(unneeded) + (toBuyTab ? knapp.html : vorratOnBring.html + otherHtml(onBring, unneeded));
     if (items.length === 0) {
       // Woche noch leer: nicht «Nichts mehr zu kaufen», sondern zum Plan (App-Prüfung 10.12.)
       if (state.shopFilter === "toBuy" && isOpenWeek(state.plan)) {
-        $("shopList").innerHTML = `<div class="empty" id="shopNoPlan">Noch nichts geplant – der Einkauf kommt aus dem Plan.<br><button type="button" class="btn" data-goplan="1" style="margin-top:10px">Zum Plan</button></div>` + extra;
+        $("shopList").innerHTML = `<div class="empty" id="shopNoPlan">Noch nichts geplant – der Einkauf kommt aus dem Plan.<br><button type="button" class="btn" data-goplan="1" style="margin-top:10px">Zum Plan</button></div>` + extra + bought;
         return;
       }
       const msg = state.shopFilter === "toBuy" ? "Nichts mehr zu kaufen. 🎉" : "Auf Bring! steht noch nichts.";
-      $("shopList").innerHTML = (extra ? "" : `<div class="empty">${msg}</div>`) + extra;
+      $("shopList").innerHTML = (extra ? "" : `<div class="empty">${msg}</div>`) + extra + bought;
       return;
     }
     // nach Gericht (Reihenfolge des Plans) oder nach Kategorie (wie in Bring!); Gemeinsames unter «Für mehrere Gerichte»
@@ -63,8 +104,8 @@
     $("shopList").innerHTML = (extra ? `<h3 class="vplan">Aus dem Plan</h3>` : "") + groups.map(g => `
       <div class="aisle dish">
         <h3>${g.several || g.cat || g.title === "Sonstiges" ? esc(g.title) : `<span class="dd-day">${esc(daysOf(g.title))}</span> ${esc(g.title)}`}</h3>
-        ${g.items.map(it => { const mk = state.shopFilter === "toBuy" && marked.has(it.name); return `<button type="button" class="item tap-item${it.isOnBring ? " on" : ""}${mk ? " marked" : ""}" data-shop="${esc(it.name)}" aria-pressed="${it.isOnBring || mk}"><span>${esc(it.name)}${g.several ? `<small class="from">${esc((it.from || []).length)} Gerichte</small>` : ""}</span><span class="amt">${esc(it.spec)}</span></button>`; }).join("")}
-      </div>`).join("") + extra;
+        ${g.items.map(it => { const mk = state.shopFilter === "toBuy" && marked.has(it.name); return `<button type="button" class="item tap-item${it.isOnBring ? " on" : ""}${mk ? " marked" : ""}" data-shop="${esc(it.name)}" aria-pressed="${it.isOnBring || mk}"><span>${esc(it.name)}${g.several ? `<small class="from">${esc((it.from || []).length)} Gerichte</small>` : ""}</span><span class="amt">${esc(it.spec)}${it.now && state.shopFilter === "toBuy" ? `<small class="from">auf Bring! erst ${esc(it.now)}</small>` : ""}</span></button>`; }).join("")}
+      </div>`).join("") + extra + bought;
   }
 
   // ---------------------------------------------------------------------------
@@ -110,6 +151,9 @@
   };
 
   $("shopList").addEventListener("click", async e => {
+    if (e.target.closest("[data-unneeded]")) { e.target.closest("button").disabled = true; return takeUnneeded(); }
+    const ub = e.target.closest("[data-unbuy]");
+    if (ub) { ub.disabled = true; return unbuy(ub.dataset.unbuy, ub.dataset.unit); }
     const b = e.target.closest("[data-shop]");
     if (!b || b.disabled) return;
     const it = state.shopping.find(x => x.name === b.dataset.shop);
@@ -124,7 +168,7 @@
     if (!app.connected()) return toast("Ohne WG-Server: «Bring! füllen» → Teilen/Kopieren");
     b.disabled = true;
     const [payload] = bringPayload([it]);
-    await app.toggleOnBring(payload.name, payload.spec);
+    await app.toggleOnBring(payload.name, payload.spec, payload.rows);
     refresh();
   });
 

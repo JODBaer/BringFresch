@@ -222,7 +222,7 @@
   function compareRows() {
     // Vorgemerkte Zeilen zählen allein: teilen sich zwei Zeilen einen Bring!-Namen (Grillkäse + Gruyère = «Käse»),
     // geht nur die Menge der vorgemerkten mit
-    const own = state.shopping.filter(it => !it.isStaple);
+    const own = state.shopping.filter(it => !it.isStaple && !it.isBought);
     const mkSet = app.shopMarked || new Set(), mkB = app.markedBring ? app.markedBring() : new Set();
     const nameOf = it => bringPayload([it])[0].name;
     const src = mkSet.size ? own.filter(it => mkSet.has(it.name) || !mkB.has(nameOf(it))) : own;
@@ -231,9 +231,12 @@
       const add = src.filter(it => nameOf(it) === d.name && !it.isOnBring);
       if (!add.length) return { key: "p:" + d.name, name: d.name, spec: d.spec, on: onBringNow(d.name) };
       // Ein Teil steht schon auf Bring! (z.B. Appenzeller): der Rest kommt dazu, «Rückgängig» stellt die alte Menge zurück
-      const { spec } = CORE.partPayload(group.filter(it => on.includes(it) || add.includes(it)), group);
-      const old = on.length ? (state.bringSpecs || {})[d.name.toLowerCase()] || "" : null;
-      return { key: "p:" + d.name, name: d.name, spec, old, sub: on.length ? `${spec} · kommt dazu: ${add.map(it => it.name).join(", ")}` : "", on: false };
+      // oder zu wenig (Plan nach dem Senden geändert, Issue #94): neue Menge, die alte steht dabei
+      const { spec, rows } = CORE.partPayload(group.filter(it => on.includes(it) || add.includes(it)), group);
+      const old = onBringNow(d.name) ? app.sentBefore(d.name) : null;
+      const more = add.filter(it => it.now), fresh = add.filter(it => !it.now);
+      const sub = [spec, more.length ? `bisher ${more.map(it => it.now).join(" + ")}` : "", old && fresh.length ? `kommt dazu: ${fresh.map(it => it.name).join(", ")}` : ""].filter(Boolean).join(" · ");
+      return { key: "p:" + d.name, name: d.name, spec, rows, old, sub: old ? sub : "", on: false };
     });
     const seen = new Set();
     const vor = state.staples.map((st, i) => ({ st, i })).filter(({ st, i }) => isKnapp(st) || oftLeer(st, thisWeek()) || markedV.has(i))
@@ -246,6 +249,7 @@
     const { plan, vor } = compareRows();
     const mk = app.markedBring ? app.markedBring() : new Set(); // in «Kaufen» vorgemerkt? dann genau das vorwählen (Plan und Vorrat)
     const pre = anyMarked() ? [...plan.filter(p => mk.has(p.name)), ...vor.filter(v => markedV.has(v.i))] : [...plan, ...vor.filter(v => v.knapp)];
+    plan.sort((a, b) => a.on - b.on); // zuerst, was noch fehlt; «schon auf Bring!» darunter
     cmp = { plan, vor, sel: new Set(pre.filter(x => !x.on).map(x => x.key)) };
     renderCompare();
     $("compareDialog").showModal();
@@ -278,7 +282,7 @@
   $("compareSendBtn").onclick = async () => {
     const picked = [...cmp.plan, ...cmp.vor].filter(x => !x.on && cmp.sel.has(x.key));
     if (!picked.length) return;
-    const items = picked.map(x => ({ name: x.name, spec: x.spec }));
+    const items = picked.map(x => ({ name: x.name, spec: x.spec, rows: x.rows, w: x.rows && app.shownWeek() }));
     const btn = $("compareSendBtn");
     if (!app.connected()) {
       const ok = await copyText(items.map(x => `${x.name} (${x.spec})`).join("\n"));
@@ -307,7 +311,7 @@
         sent.forEach(st => { st.sent = false; });
         if (sent.length) saveStaples();
         const more = picked.filter(x => x.old != null); // stand schon drauf, nur die Menge wurde grösser
-        await app.undoBring({ remove: picked.filter(x => x.old == null).map(x => x.name), restore: more.map(x => ({ name: x.name, spec: x.old })) });
+        await app.undoBring({ remove: picked.filter(x => x.old == null).map(x => x.name), restore: more.map(x => x.old) });
       };
       const undoOnce = async () => { clearInterval(undoTimer); undoLeft = 0; undoRun = null; renderTray(); await undo(); }; // nur einmal (Hinweis oder Knopf)
       toast(`${pushed || items.length} auf Bring! ✓`, { label: "Rückgängig", run: undoOnce });
@@ -588,7 +592,7 @@
 
   // Bring! füllen per Knopf (alte Bedienung, z.B. Einkaufszeile antippen) – jederzeit, auch nach «Bring! füllen».
   // Wegnehmen nur, was der Bot selbst gesetzt hat. Rückgabe: "on", "off", "foreign" oder null (Fehler).
-  async function toggleOnBring(target, spec) {
+  async function toggleOnBring(target, spec, rows) {
     try {
       let result;
       if (onBringNow(target)) {
@@ -601,7 +605,7 @@
           result = "off";
         }
       } else {
-        await app.api("/bring/sync", { method: "POST", body: { items: [{ name: target, spec: spec || "" }] } });
+        await app.api("/bring/sync", { method: "POST", body: { items: [{ name: target, spec: spec || "", rows, w: rows && app.shownWeek() }] } });
         toast(`${target} auf Bring! ✓`);
         result = "on";
       }
