@@ -34,7 +34,6 @@
     $("cntToBuy").textContent = toBuy.length + knapp.count;
     $("cntOnBring").textContent = state.bringItems.length; // Einträge auf Bring!, nicht Zeilen (Lauch für 2 Gerichte = 1)
     $("cntStaples").textContent = vorrat.count;
-    $("shopSummary").textContent = state.viewNext ? `Nächste Woche (KW ${isoWeek(plusWeek())})` : "";
     document.querySelectorAll("#shopSort [data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === sortMode())));
     $("shopTool").innerHTML = state.shopFilter === "staples" ? app.cookSwHtml() : ""; // «Woche gekocht» oben, nur im Vorrat
     $("hofBtn").hidden = state.shopFilter === "staples"; // Hofläden & Märkte nur bei Kaufen / Auf Bring!

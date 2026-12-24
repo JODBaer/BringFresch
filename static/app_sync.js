@@ -454,8 +454,10 @@
     try {
       const data = await api("/bring/list");
       if (seq !== bringSeq) return;
+      const stand = () => JSON.stringify([state.bringItems, state.bringMine, state.bringSpecs, state.sentSpecs]);
+      const before = stand();
       setBringList(data);
-      refresh();
+      if (stand() !== before) refresh(); // gleicher Stand: nicht neu zeichnen, sonst zuckt die Liste kurz (Issue #85)
     } catch (e) { /* offline: der letzte Stand bleibt stehen */ }
   }
 

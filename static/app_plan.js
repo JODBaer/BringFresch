@@ -391,7 +391,7 @@
   window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitDensity, 150); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDensity);
 
-  // App-Leiste (Google): Ton wechselt beim Scrollen
+  // App-Leiste: beim Scrollen klein (Issue #82), bei Google wechselt auch der Ton
   scroller.addEventListener("scroll", () => $("appbar").classList.toggle("scrolled", scroller.scrollTop > 4), { passive: true });
 
   // ---------------------------------------------------------------------------
@@ -880,6 +880,28 @@
     bar.addEventListener("pointerup", end);
     bar.addEventListener("pointercancel", end);
     update(false);
+  })();
+
+  // Woche wechseln auch neben den Tagen: Titel, Überschrift, freie Fläche darunter (Issue #90). Die Tage selbst: weekSwipe
+  (function pageSwipe() {
+    let x0 = null, y0 = 0;
+    const start = e => {
+      const free = !$("tab-plan").hidden && canViewNext() && e.touches.length === 1 && !e.target.closest("#days");
+      x0 = free ? e.touches[0].clientX : null;
+      y0 = free ? e.touches[0].clientY : 0;
+    };
+    const end = e => {
+      if (x0 === null) return;
+      const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      x0 = null;
+      if (app.zoomed() || app.dragging || document.querySelector("dialog[open]")) return;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 40) setWeekView(dx < 0);
+    };
+    [scroller, $("appbar")].forEach(el => {
+      el.addEventListener("touchstart", start, { passive: true });
+      el.addEventListener("touchend", end, { passive: true });
+      el.addEventListener("touchcancel", () => { x0 = null; }, { passive: true });
+    });
   })();
 
   app.subscribe(renderHeader);
