@@ -1,6 +1,7 @@
 # Obsonare – Kontext für Claude
 
 WG-Menüplaner (Schweizer Saisongemüse) mit Bring!-Anbindung. **Nur für die eigene WG**, kein Produkt.
+**Name** (Joshua 24.12., Issue #71): sichtbar überall «BringFresh» (Anker), klein daneben «FerObsonia hebdomadis» (Latein: «Bring die Einkäufe der Woche!»), erklärt im Willkommen und unter «Über BringFresh». «Obsonare» bleibt nur in Code, Doku und Adresse; Speicherschlüssel `bringfrisch_*` und `OBSONARE-REZEPT` nicht ändern. Neue Texte in der App: «BringFresh».
 Leitsatz: *einfach zu benutzen, einfach zu bekommen.* Neue Features erst nach dem Praxistest mit der WG.
 
 WG: Joshua, Lukas, Leonie = Fleisch · Jo = Vegi (keine Veganer).
@@ -29,7 +30,7 @@ Ohne Worker: alles lokal, Bring! via Teilen/Kopieren.
 
 **Mehrere WGs** (ein Worker): Header `X-WG` (Name) + `X-WG-PIN`. Erste WG = `MAIN_WG` (`wrangler.toml`, «allmen,wg1»: erster Name gilt, weitere = Aliasse, Secret `WG_PIN`, Daten ohne Präfix); weitere WGs `wgs:<name>` in KV (PIN-Hash, `node tools/new_wg.mjs "Name"`), Daten unter `w:<name>:…`. Gleicher Bring!-Bot; jede weitere WG muss ihre Liste selbst wählen, Listen anderer WGs sind nicht wählbar (`listowner:<uuid>`). 10 falsche PINs = 15 Min. Sperre pro WG und Absender (IP), auch für die erste WG; unbekannte WG-Namen schreiben nichts in KV.
 **Geteilte Rezepte**: alle WGs greifen auf denselben Rezept-Bestand zu. Eigene Rezepte sind standardmässig geteilt (`shared !== false`, im Formular «Mit allen WGs teilen»); der Worker legt sie beim Speichern von `/settings` unter `shared:<wg>` ab (gemeinsamer Speicher, Liste `shared:index`, `worker/src/geteilt.js`), `GET /recipes/shared` liefert die der anderen WGs (Ids `x-<wg>-<id>`, `shared_from: true`; Herkunft wird nicht gezeigt, nur «geteilt»). Die App speichert sie zwischen (`bringfrisch_shared_recipes`) und nimmt sie in `allRecipes()` auf (Katalog-Filter «Andere WGs», Wochenwahl). Stimmen/Rangliste bleiben pro WG. Fremde Rezepte nur «Anpassen» (eigene Kopie).
-**Erster Start** (nicht verbunden, `app_einladen.js`): **Einladungslink** `…/#join=<wg>.<code>` (Einstellungen → «Mitbewohner einladen»; das Handy verschlüsselt den PIN mit einem Schlüssel aus dem Code, der Worker speichert nur `inv:<sha256>` = Box, 7 Tage, `GET /join/:id` ohne PIN) oder WG-Name + PIN (= Zustimmung zu `static/rechtliches.html`, gespeichert in `bringfrisch_terms`), dann «Wer bist du?» als Kacheln (leere WG: sich selbst eintragen), «Bring! verbinden» nur solange die WG keine Liste hat (wählt nur eine Liste, die der Bot neu sieht), «Hoi …» mit der ersten Woche. «Ohne WG ausprobieren» = lokal.
+**Erster Start** (nicht verbunden, `app_einladen.js`): **Einladungslink** `…/#join=<wg>.<code>` (Einstellungen → «Mitbewohner einladen»; das Handy verschlüsselt den PIN mit einem Schlüssel aus dem Code, der Worker speichert nur `inv:<sha256>` = Box, 7 Tage, `GET /join/:id` ohne PIN) oder WG-Name + PIN (= Zustimmung zu `static/rechtliches.html`, gespeichert in `bringfrisch_terms`), dann «Wer bist du?» als Kacheln (leere WG: sich selbst eintragen), «Bring! verbinden» nur solange die WG keine Liste hat (wählt nur eine Liste, die der Bot neu sieht), «Hoi …» mit der ersten Woche. «Ohne WG ausprobieren» = lokal, fragt nur den eigenen Namen (keine Namen unserer WG, Issue #72; Einstellungs-Stempel 0, gilt nie als neuerer WG-Stand).
 
 ## Fachregeln
 

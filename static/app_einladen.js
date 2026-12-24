@@ -41,7 +41,7 @@
     await app.api("/invite", { method: "POST", body: { id, iv: b64u(iv), box: b64u(box) } });
     return CORE.inviteLink(location.href, state.sync.wg || "", code);
   }
-  const inviteText = () => `Komm in unsere WG bei Obsonare 🥕 ${inviteUrl}`;
+  const inviteText = () => `Komm in unsere WG bei BringFresh 🥕 ${inviteUrl}`;
   async function openInvite() {
     if (!app.connected()) return toast("Zuerst mit dem WG-Server verbinden");
     inviteUrl = "";
@@ -60,7 +60,7 @@
   }
   $("inviteBtn").onclick = openInvite;
   $("inviteCopy").onclick = async () => { if (inviteUrl && await copyText(inviteUrl)) toast("Link kopiert – gilt 7 Tage"); };
-  $("inviteShare").onclick = () => { if (inviteUrl && navigator.share) navigator.share({ title: "Obsonare", text: "Komm in unsere WG bei Obsonare 🥕", url: inviteUrl }).catch(() => {}); };
+  $("inviteShare").onclick = () => { if (inviteUrl && navigator.share) navigator.share({ title: "BringFresh", text: "Komm in unsere WG bei BringFresh 🥕", url: inviteUrl }).catch(() => {}); };
 
   // ---------------------------------------------------------------------------
   // Link öffnen: Einladung holen, PIN entschlüsseln, verbinden → «Wer bist du?»
@@ -124,7 +124,7 @@
   function showBring() {
     showStep("bring");
     known = null;
-    $("welcomeBringState").innerHTML = `<span class="wspin" aria-hidden="true"></span>Obsonare sucht eure Liste …`;
+    $("welcomeBringState").innerHTML = `<span class="wspin" aria-hidden="true"></span>BringFresh sucht eure Liste …`;
     $("welcomeBringPick").innerHTML = "";
     $("welcomeBringNext").disabled = true;
     const check = async () => {

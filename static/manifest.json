@@ -1,6 +1,6 @@
 {
-  "name": "Obsonare",
-  "short_name": "Obsonare",
+  "name": "BringFresh",
+  "short_name": "BringFresh",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
