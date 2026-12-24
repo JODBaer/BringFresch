@@ -2456,6 +2456,25 @@ await step(C2, "Montag: die geplante KW 47 ist jetzt die laufende Woche", async 
   expect(C2.errors.length === 0 && C2.blocked.length === 0, [...C2.errors, ...C2.blocked].join(" | "));
 });
 
+// Neue Woche ohne Plan (Issue #96), ohne WG: offene Tage, «Letzte Woche übernehmen», Rückgängig
+const W = await phone({ name: "W-iphone-leere-woche", os: "ios", scheme: "light", now: "2026-11-16T12:00:00", preset: {
+  bringfrisch_plan_week: JSON.stringify("2026-W46"),
+  bringfrisch_current_plan: JSON.stringify(w47.map(title => ({ id: null, title, ingredients: [{ name: "Lauch", amount: 1, unit: "Stk" }] }))),
+} });
+await step(W, "Montag ohne Plan: alle Tage offen, «Letzte Woche übernehmen» holt die Gerichte, Rückgängig", async () => {
+  expect((await titles(W)).every(t => t === "noch offen"), (await titles(W)).join());
+  expect(await W.page.$eval("#openWeek", e => !e.hidden), "Knöpfe der offenen Woche fehlen");
+  await shot(W, "01-leere-woche");
+  await tap(W, "#openWeekLast");
+  expect((await titles(W)).join() === w47.join() && await W.page.$eval("#openWeek", e => e.hidden), "letzte Woche nicht übernommen");
+  await tap(W, ".toast button");
+  expect((await titles(W)).every(t => t === "noch offen"), "Rückgängig wirkt nicht");
+  await tap(W, "#openWeekVote");
+  await until(W, () => document.getElementById("voteDialog").open, "Wochenwahl öffnet nicht");
+  expect(W.errors.length === 0, W.errors.join(" | "));
+});
+await W.page.close();
+
 // ---------------------------------------------------------------------------------------------
 // Ablauf D: iPhone, dunkel, ganz neues Handy – Willkommen (WG-Name + PIN), «Wer bist du?», Rechtliches
 // ---------------------------------------------------------------------------------------------

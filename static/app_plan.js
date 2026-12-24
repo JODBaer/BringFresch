@@ -8,7 +8,7 @@
   const { DATA, isoWeek, plusWeek, portionsFor, formatAmount, formatCookAmount, cleanIngredient, importer, DAYS, MONTHS,
     DEFAULT_SERVINGS, load, save, DINNER_KEY, ME_KEY, COUNTS_KEY, state, savePlan, $, recipeHref, recipeLinkLabel, esc, currentMonth,
     todayIndex, initialsMap, toast, copyText, allRecipes, inSeason, makeDay, generateWeek, refresh, canViewNext,
-    nextPlan } = app;
+    nextPlan, isOpenWeek, normalizeWeek, STORE } = app;
 
   // ---------------------------------------------------------------------------
   // Rendering: Plan
@@ -22,13 +22,31 @@
     // Niemand hat gewählt, die App hat die Woche selbst gefüllt: das steht darüber (App-Test 24.12.)
     const auto = !!(state.plan && state.plan.length) && state.plan.every(d => d && d.auto);
     $("secTitle").textContent = auto ? "Vorschlag" : state.viewNext ? "Nächste Woche" : "Wochenplan";
-    $("secHint").textContent = auto ? "zufällig, noch nicht gewählt" : state.viewNext || (state.plan || []).some(d => d.cooked)
+    const open = !state.viewNext && isOpenWeek(state.plan), last = open && load(STORE.KEYS.LAST_PLAN_KEY, null);
+    const moved = $("openWeek").hidden === open;
+    $("openWeek").hidden = !open;
+    $("openWeekLast").hidden = !last;
+    $("secHint").textContent = open ? "noch nichts geplant" : auto ? "zufällig, noch nicht gewählt" : state.viewNext || (state.plan || []).some(d => d.cooked)
       ? "Tag antippen = Zutaten, wechseln" : "Nach rechts wischen = gekocht"; // bis es jemand diese Woche getan hat
     const chip = $("weekChip");
     chip.hidden = !canViewNext();
     chip.textContent = state.viewNext ? `← KW ${kwNow}` : `KW ${kwNext} →`;
     chip.setAttribute("aria-label", state.viewNext ? `Zurück zu dieser Woche (KW ${kwNow})` : `Nächste Woche planen (KW ${kwNext})`);
+    return moved; // Knöpfe der offenen Woche kamen oder gingen: Platz für die Tage neu rechnen
   }
+
+  app.subscribe(() => { if (renderHeader()) fitDensity(); }); // Gericht gewählt: «Vorschlag»/offene Woche oben gleich nachführen
+
+  $("openWeekVote").onclick = () => app.openVoteFor();
+  $("openWeekLast").onclick = () => { // der gemerkte Plan der Vorwoche, ohne Gäste und «gekocht»
+    const last = load(STORE.KEYS.LAST_PLAN_KEY, null), before = state.plan;
+    if (!last) return;
+    const plan = normalizeWeek(last.plan);
+    app.CORE.resetGuests(plan);
+    const put = p => { if (state.viewNext) setWeekView(false); state.plan = p; savePlan(); refresh(); fitDensity(); };
+    put(plan);
+    toast("Letzte Woche übernommen", { label: "Rückgängig", run: () => put(before) });
+  };
 
   function renderSeasonHint() {
     const m = currentMonth();

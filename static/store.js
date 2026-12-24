@@ -29,6 +29,7 @@
     WELCOME_KEY: "bringfrisch_welcome",            // Willkommen gesehen
     TERMS_KEY: "bringfrisch_terms",                // wann Nutzungsbedingungen/Datenschutz akzeptiert
     COUNTS_KEY: "bringfrisch_dish_counts",         // wie oft welches Gericht gewählt wurde
+    LAST_PLAN_KEY: "bringfrisch_last_plan",        // { week, plan } – letzter Plan, für «Letzte Woche übernehmen» (Issue #96)
     VOTE_KEY: "bringfrisch_week_vote",             // alte Wochenwahl (vor «pro Woche»), wird beim Start umgezogen
     OS_KEY: "bf-os",                               // Stil iPhone / Android (auch in index.html gelesen)
     THEME_KEY: "bf-theme",                         // Farben
@@ -87,13 +88,14 @@
   }
 
   // Alle Migrationen an einer Stelle (einmal beim Start, vor dem ersten Lesen): Altlasten entfernen, alte Wochenwahl umziehen,
-  // Wochenwahlen vergangener Wochen aufräumen. thisWeek = «2026-W46». Ohne Speicher passiert nichts.
-  function migrate(thisWeek) {
+  // Wochenwahlen vergangener Wochen aufräumen. thisWeek = «2026-W46». Die Vorwoche (lastWeek) bleibt noch: ihre übrigen Gerichte
+  // kommen in die neue Wahl, auch wenn man erst am Montag wählt (Issue #97). Ohne Speicher passiert nichts.
+  function migrate(thisWeek, lastWeek = thisWeek) {
     LEGACY_KEYS.forEach(remove);
     try {
       allKeys().forEach(k => {
         const m = /^bringfrisch_(?:week_vote_|wahl_)(\d{4}-W\d{2})$/.exec(k);
-        if (m && m[1] < thisWeek) remove(k);
+        if (m && m[1] < lastWeek) remove(k);
       });
       const old = load(PHONE.VOTE_KEY, null); // alte Wochenwahl (vor «pro Woche»)
       const perWeek = old && `${PHONE.VOTE_KEY}_${old.week}`;

@@ -102,11 +102,16 @@
       refresh();
     }
   }
-  // Plan vom WG-Server: stammt er aus einer älteren Woche, beginnt diese Woche ohne Gäste (Issue #42, wie app_start.js)
+  // Plan vom WG-Server: stammt er aus einer älteren Woche, ist diese Woche noch offen (Issue #96, wie app_start.js)
   function weekPlanOf(remote) {
     const plan = normalizeWeek(remote.plan);
-    if (remote.week && remote.week < weekKey()) app.CORE.resetGuests(plan);
-    return plan;
+    return remote.week && remote.week < weekKey() ? app.openWeekFrom(plan, remote.week) : plan;
+  }
+  // Wochenwechsel auf diesem Handy: die leere Woche ist der neue gemeinsame Stand, keine eigene Änderung – sonst überschriebe
+  // sie beim Zusammenführen, was ein anderes Handy schon geplant hat
+  function rebasePlan() {
+    const b = baseOf("plan");
+    if (b) setBase("plan", b.updated, planViews(currentPlan()));
   }
   function mergePlan(remote) {
     if (!newer("plan", remote)) return;
@@ -574,7 +579,7 @@
     remove(STORE.KEYS.POPULAR_KEY);
   }
 
-  Object.assign(app, { connected, api, setSyncStatus, setBase, pushPlanNow, pushNextNow, pushVorratNow,
+  Object.assign(app, { connected, api, rebasePlan, setSyncStatus, setBase, pushPlanNow, pushNextNow, pushVorratNow,
     scheduleNextPush, schedulePlanPush, syncNow, runPullSync, wgSettings, settingsChanged, pushSettingsNow,
     applySettings, pullShared, setBringList, sentBefore, reloadBring, bringDiff, syncToBring, undoBring, forgetWgStand });
 })();

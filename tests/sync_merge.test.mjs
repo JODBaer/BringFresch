@@ -186,6 +186,38 @@ check(serverPlan()[3].leftover_buffer === 1 && serverPlan()[0].leftover_buffer =
 const svEnd = JSON.parse(store.get("vorrat")).staples;
 check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s => /Honig/.test(s.name)).in_stock === false, "Server kennt beide Vorrat-Meldungen");
 
+// 7. Montag, nichts geplant (Issue #96): beide Handys beginnen offen, keines schickt den alten Plan oder überschreibt das andere
+{
+  const old = JSON.parse(store.get("plan"));
+  const preset = { bringfrisch_current_plan: old.plan, bringfrisch_plan_updated: old.updated, bringfrisch_plan_week: "2026-W45",
+    bringfrisch_base_plan: JSON.parse(A.localStorage.getItem("bringfrisch_base_plan")), bringfrisch_members: JSON.parse(A.localStorage.getItem("bringfrisch_members")) };
+  store.set("plan", JSON.stringify({ ...old, week: "2026-W45" }));
+  const M1 = phone("joshua", { preset }), M2 = phone("jo", { preset });
+  const N = phone("leonie"); // neues Handy ohne gemerkten Stand
+  await wait(700);
+  check([M1, M2, N].every(w => localPlan(w).every(d => d.empty)), "Montag: alle drei Handys zeigen eine offene Woche");
+  check(JSON.parse(store.get("plan")).week === "2026-W45", "Montag: Öffnen allein schreibt nichts auf den Server");
+  const dish = (w, i) => { const p = w.BF_APP.state.plan; p[i] = w.BF_APP.makeDay(w.BF_APP.allRecipes()[i], i); w.BF_APP.savePlan(); w.BF_APP.refresh(); };
+  dish(M1, 0);
+  dish(M2, 2);
+  await wait(2600);
+  pull(M1); pull(N);
+  await wait(1200);
+  const now = JSON.parse(store.get("plan"));
+  const open = p => p.map((d, i) => (d.empty ? "" : i)).join("");
+  check(now.week === "2026-W46" && open(now.plan) === "02", `Montag: beide neuen Gerichte beim Server, der Rest offen (${open(now.plan)})`);
+  check([M1, M2, N].every(w => open(localPlan(w)) === "02"), `Montag: alle Handys gleich (${[M1, M2, N].map(w => open(localPlan(w))).join(" / ")})`);
+  // «Letzte Woche übernehmen» gilt für alle
+  store.set("plan", JSON.stringify({ ...old, week: "2026-W45" }));
+  const L1 = phone("joshua", { preset }), L2 = phone("jo", { preset });
+  await wait(600);
+  L1.document.getElementById("openWeekLast").click();
+  await wait(1900);
+  pull(L2);
+  await wait(900);
+  check(localPlan(L2).map(d => d.title).join() === old.plan.map(d => d.title).join() && L2.document.getElementById("openWeek").hidden, "«Letzte Woche übernehmen» auf einem Handy gilt auch auf dem anderen");
+}
+
 check(errors.length === 0, "keine JS-Fehler " + errors.join(" | "));
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
 globalThis.fetch = realFetch;

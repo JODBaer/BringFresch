@@ -461,13 +461,23 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   check(gd.querySelectorAll("#days .av.guest").length === 1, "Kreis «G» nur am Tag mit Gast");
   check(gd.querySelectorAll("#attendance [data-guests]").length === 7, "Gäste-Feld an allen 7 Tagen (Issue #42)");
 }
-{ // Neue Woche ohne geplante nächste Woche: Plan bleibt stehen, Gäste auf 0 (Issue #42)
+{ // Neue Woche ohne geplante nächste Woche: alle Tage offen, Gäste auf 0 (Issues #42, #96)
   const old = JSON.parse(JSON.stringify(gp));
   (Array.isArray(old) ? old : old.plan).forEach(d => { d.extra_guests = 2; });
   const od = boot({ bringfrisch_current_plan: old, bringfrisch_plan_week: "2026-W45" }).window;
   const p = od.BF_APP.state.plan;
   check(p.every(d => (d.extra_guests || 0) === 0) && !od.document.querySelector("#days .av.guest"), "neue Woche: alle Gäste wieder 0, kein Kreis «G»");
-  check(p.some(d => !d.empty && d.title === (Array.isArray(old) ? old : old.plan).find(x => !x.empty).title), "neue Woche: der Plan selbst bleibt stehen");
+  const was = (Array.isArray(old) ? old : old.plan), $o = id => od.document.getElementById(id);
+  check(p.length === 7 && p.every(d => d.empty) && was.every((d, i) => d.eaters.join() === p[i].eaters.join() && d.leftover_buffer === p[i].leftover_buffer), "neue Woche: alle Tage offen, Esser und Reste bleiben (Issue #96)");
+  check(od.BF_APP.toBuyItems().length === 0 && !$o("openWeek").hidden && !$o("openWeekLast").hidden, "offene Woche: nichts zu kaufen, Knöpfe «Wochenwahl» und «Letzte Woche übernehmen»");
+  $o("openWeekLast").click();
+  const again = od.BF_APP.state.plan;
+  check(was.every((d, i) => d.title === again[i].title) && again.every(d => !d.extra_guests && !d.cooked) && $o("openWeek").hidden, "«Letzte Woche übernehmen»: gleiche Gerichte, ohne Gäste");
+}
+{ // Übrige Gerichte der letzten Wahl: die Vorwoche bleibt am Montag gespeichert, Älteres geht (Issue #97)
+  const v = w => ({ week: w, candidates: [], votes: {} });
+  const vw = boot({ bringfrisch_plan_week: "2026-W45", "bringfrisch_week_vote_2026-W45": v("2026-W45"), "bringfrisch_week_vote_2026-W44": v("2026-W44") }).window;
+  check(vw.localStorage.getItem("bringfrisch_week_vote_2026-W45") && !vw.localStorage.getItem("bringfrisch_week_vote_2026-W44"), "Wochenwahl der Vorwoche bleibt, ältere werden aufgeräumt");
 }
 
 { // Ein Zustand: alles Geteilte liegt in state; Abonnenten werden nach refresh() gerufen
