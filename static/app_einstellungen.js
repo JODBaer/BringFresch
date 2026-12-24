@@ -288,9 +288,12 @@
     renderWelcomeWho();
     app.showWelcomeStep("who");
   }
-  let welcomeFresh = false;
+  let welcomeFresh = false, trial = false;
   // «Wer bist du?» = Kacheln mit den Namen der WG (ein Tipp), «Ich bin neu» = Name + Vegi/Fleisch
   function renderWelcomeWho() {
+    trial = false;
+    $("welcomeNameL").textContent = "Nicht dabei? Dein Name";
+    $("welcomeName").placeholder = "";
     const name = (state.sync.wg || "").replace(/^./, c => c.toUpperCase());
     $("welcomeWhoTitle").textContent = name ? `Willkommen in der WG «${name}»` : "Willkommen in eurer WG";
     $("welcomeWhoText").textContent = welcomeFresh
@@ -311,23 +314,40 @@
   });
   $("welcomeAdd").addEventListener("submit", async e => {
     e.preventDefault();
-    const name = $("welcomeName").value.trim();
+    const name = $("welcomeName").value.trim() || (trial ? "Du" : "");
     if (!name) return $("welcomeName").focus();
     const id = name.toLowerCase().replace(/[^a-z0-9äöü]+/g, "-") + "-" + Date.now().toString(36);
     const me = setDiet({ id, name }, $("welcomeDiet").value);
     // neue WG: nur ich (die Beispiel-WG fällt weg); bestehende WG: ich komme dazu
-    const members = welcomeFresh ? [me] : [...state.members, me];
+    const alone = welcomeFresh || trial;
+    const members = alone ? [me] : [...state.members, me];
     app.applySettings({ members });
-    if (welcomeFresh) [state.plan, otherPlan()].filter(Boolean).forEach(p => p.forEach(d => { d.eaters = d.empty ? [] : [id]; }));
+    if (alone) [state.plan, otherPlan()].filter(Boolean).forEach(p => p.forEach(d => { d.eaters = d.empty ? [] : [id]; }));
     save(ME_KEY, id);
     saveMembers();
+    if (trial) { // nur dieses Handy: gilt nie als neuerer Stand, wenn man sich später mit einer WG verbindet
+      save(SETTINGS_UPDATED_KEY, 0);
+      save(app.KEYS.plan, state.plan);
+      return app.afterWho();
+    }
     save(SETTINGS_UPDATED_KEY, Date.now());
     await app.pushSettingsNow();
     savePlan();
     app.afterWho();
     app.pullShared();
   });
-  $("welcomeSkip").onclick = () => closeWelcome();
+  // «Ohne WG ausprobieren» (Issue #72): mit dem eigenen Namen, nicht mit den Mitbewohnern unserer WG
+  $("welcomeSkip").onclick = () => {
+    trial = true;
+    $("welcomeOk").textContent = "";
+    $("welcomeWhoTitle").textContent = "Wie heisst du?";
+    $("welcomeWhoText").textContent = "Du probierst BringFresh nur auf diesem Handy aus. Mitbewohner kannst du später unter Einstellungen dazunehmen.";
+    $("welcomeNameL").textContent = "Dein Name";
+    $("welcomeName").placeholder = "Du";
+    $("welcomeMembers").innerHTML = "";
+    $("welcomeAdd").hidden = false;
+    app.showWelcomeStep("who");
+  };
 
   // Welche Bring!-Liste? Auswahl gilt für die ganze WG (im Worker gespeichert).
   async function loadBringLists() {

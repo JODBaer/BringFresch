@@ -443,6 +443,7 @@ main::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .appbar { position: fixed; z-index: 20; display: flex; align-items: center; gap: 6px; }
 .appbar h1 { margin: 0; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .appbar .brand { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 850; }
+.appbar .latin { margin-left: auto; text-align: right; font: 500 italic 11px/1.25 var(--font); color: var(--fg2); }
 .appbar .brand em { font-style: normal; color: var(--brand); }
 .appbar .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acts { display: flex; align-items: center; gap: 6px; }
@@ -514,6 +515,9 @@ html.dark.glass .pday { background: rgba(255,255,255,.12); }
 .dish { min-width: 0; padding-top: calc((var(--dayh) - 36px) / 2); }
 .dish .t { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: var(--fg); font: 650 15.5px/1.2 var(--font); font-stretch: 96%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dish .t:active { opacity: .55; }
+/* lange Namen: zwei Zeilen, solange genug Platz ist (nicht in den dichten Stufen d2, d3) */
+html:not(.d2):not(.d3) .dish .t { font-size: 14.5px; line-height: 1.12; } /* offen und zu gleich gross: beim Aufklappen springt nichts */
+html:not(.d2):not(.d3) .prow:not(.open) .dish .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .prow.open .dish .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .meta { display: block; font-size: 12px; color: var(--fg2); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -570,6 +574,7 @@ html.dark .av.off { background: rgba(255,255,255,.1) !important; color: rgba(255
 /* knappste Dichte (kleines Handy): keine eigene Zeile, sondern kurz in der Kopfzeile des offenen Tags («· 640 kcal · 32 g P») */
 .mnut { display: none; } .mnut .b { font-weight: 750; color: var(--fg); }
 html.d3 .nutri { display: none; }
+.saison .legend { display: block; margin-bottom: 4px; }
 html.d3 .prow.open .mnut { display: inline; }
 .vcard .vbm .ntag, .vcard .vm .ntag { color: inherit; font-weight: 800; font-style: normal; }
 .links { display: flex; gap: 6px; margin-top: 10px; }
@@ -617,11 +622,10 @@ dialog:not(.full) .sheet { max-height: calc(88vh - var(--kb, 0px)); }
 .glass .bnav button .icon { width: 22px; height: 22px; }
 .glass .bnav button[aria-current="page"] { opacity: 1; background: rgba(255,255,255,.45); color: var(--primary); box-shadow: inset 0 1px 1px var(--rim), 0 1px 4px rgba(0,0,0,.08); }
 html.dark.glass .bnav button[aria-current="page"] { background: rgba(255,255,255,.12); }
-.m3 .bnav { left: 0; right: 0; bottom: 0; height: calc(72px + var(--sab)); padding: 12px 10px calc(12px + var(--sab)); gap: 4px; background: var(--s2); color: var(--fg2); }
-.m3 .bnav button { gap: 8px; border-radius: 24px; font: 700 14px var(--font); }
-.m3 .bnav button span { display: none; }
-.m3 .bnav button[aria-current="page"] { flex: 1.9; background: var(--sec-c); color: var(--on-sec-c); }
-.m3 .bnav button[aria-current="page"] span { display: inline; }
+.m3 .bnav { left: 0; right: 0; bottom: 0; height: calc(72px + var(--sab)); padding: 10px 10px calc(10px + var(--sab)); gap: 4px; background: var(--s2); color: var(--fg2); }
+/* alle vier Reiter beschriftet (Issue #75) */
+.m3 .bnav button { flex-direction: column; gap: 2px; border-radius: 20px; font: 650 11.5px var(--font); }
+.m3 .bnav button[aria-current="page"] { background: var(--sec-c); color: var(--on-sec-c); font-weight: 750; }
 
 /* Animierte Symbole (beim Antippen) */
 .bnav .icon { overflow: visible; }
@@ -1199,6 +1203,7 @@ button.push-kb-sum { width: 100%; display: flex; justify-content: space-between;
 .wweek small { color: var(--muted); }
 .invite-link { word-break: break-all; font-size: 13.5px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; margin: 0; }
 .invite-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.welcome .wname { font-size: 13px; margin-top: -8px; }
 .invite-actions .btn { text-align: center; text-decoration: none; }
 
 /* «Nächster Schritt» oben im Plan (Schritt 2, Entwurf docs/design/naechster-schritt-entwurf.html): eine Zeile + ein Knopf,

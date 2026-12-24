@@ -1399,8 +1399,8 @@
       { key: "automat", name: "Hofautomaten", icon: "blu-circle", list: items.filter(i => i.k === "automat"), desc: i => placeDesc(i, now) }
     ];
     return defs.filter(d => d.list.length).map(d => ({
-      key: d.key, name: d.name, count: d.list.length, file: `Obsonare – ${d.name}.kml`,
-      kml: `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xmlEsc("Obsonare – " + d.name)}</name><Style id="s"><IconStyle><scale>1.1</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/${d.icon}.png</href></Icon></IconStyle></Style>${d.list.map(i => kmlPm(i.n, d.desc(i), i, "s")).join("")}</Document></kml>\n`
+      key: d.key, name: d.name, count: d.list.length, file: `BringFresh – ${d.name}.kml`,
+      kml: `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xmlEsc("BringFresh – " + d.name)}</name><Style id="s"><IconStyle><scale>1.1</scale><Icon><href>https://maps.google.com/mapfiles/kml/paddle/${d.icon}.png</href></Icon></IconStyle></Style>${d.list.map(i => kmlPm(i.n, d.desc(i), i, "s")).join("")}</Document></kml>\n`
     }));
   }
   // n-ter Wochentag eines Monats (month 1–12, wd Mo=0, n 1–5); n = -1: der letzte
