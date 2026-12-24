@@ -2,12 +2,12 @@
 
 *Abgleich mit dem WG-Server (Cloudflare Worker): Verbindung, Plan / nächste Woche / Vorrat / Einstellungen*
 
-`static/app_sync.js` · 572 Zeilen · Platz 19 von 26 in der Ladereihenfolge
+`static/app_sync.js` · 574 Zeilen · Platz 19 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
 - [app.js](app.md) (33): `CORE`, `DEFAULT_MEMBERS`, `DEFAULT_SYNC_URL`, `DINNER_KEY`, `KEYS`, `NEXT_KEY`, `PLAN_UPDATED_KEY`, `SETTINGS_UPDATED_KEY`, `SITES_KEY`, `STORE`, `SYNC_KEY`, `VORRAT_UPDATED_KEY`, `baseKey`, `bringPayload`, `canPlanNext`, `canViewNext`, `currentPlan`, `esc`, `importer`, `isOpenWeek`, `load`, `nextWeekKey`, `normalizeWeek`, `otherPlan`, `refresh`, `remove`, `save`, `saveStaples`, `setCurrentPlan`, `state`, `toast`, `weekKey`, `zoomed`
-- [app_plan.js](app_plan.md) (7): `dragging`, `justDragged`, `renderCta`, `renderHeader`, `scroller`, `setChip`, `tapStart`
+- [app_plan.js](app_plan.md) (8): `dragging`, `justDragged`, `renderCta`, `renderHeader`, `scroller`, `setChip`, `swiping`, `tapStart`
 - [app_rezepte.js](app_rezepte.md) (3): `renderCatalog`, `renderMyRecipes`, `renderSites`
 - [app_vorrat.js](app_vorrat.md) (3): `nowYm`, `onBringNow`, `stapleTarget`
 - [app_wahl.js](app_wahl.md) (2): `markWahl`, `pullVote`

@@ -230,7 +230,7 @@
     const reset = () => { ptr.style.transition = "transform .2s, opacity .2s"; ptr.style.transform = ""; ptr.style.opacity = "0"; setTimeout(() => { ptr.style.transition = ""; }, 220); };
     window.addEventListener("touchmove", e => {
       if (startY === null) return;
-      if (app.dragging) { startY = null; dist = 0; return reset(); } // Plan verschieben nach unten ist kein Herunterziehen (Issue #29)
+      if (app.dragging || app.swiping) { startY = null; dist = 0; return reset(); } // Plan verschieben nach unten ist kein Herunterziehen (Issue #29)
       dist = Math.max(0, e.touches[0].clientY - startY);
       if (dist > 8 && app.tapStart) app.tapStart.moved = true;
       ptr.style.transform = `translateY(${Math.min(dist, 120) * 0.8 - 48}px) scale(${Math.min(1, 0.6 + dist / 200)}) rotate(${dist * 3}deg)`;
@@ -454,8 +454,10 @@
     try {
       const data = await api("/bring/list");
       if (seq !== bringSeq) return;
+      const stand = () => JSON.stringify([state.bringItems, state.bringMine, state.bringSpecs, state.sentSpecs]);
+      const before = stand();
       setBringList(data);
-      refresh();
+      if (stand() !== before) refresh(); // gleicher Stand: nicht neu zeichnen, sonst zuckt die Liste kurz (Issue #85)
     } catch (e) { /* offline: der letzte Stand bleibt stehen */ }
   }
 

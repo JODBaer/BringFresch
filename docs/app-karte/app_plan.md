@@ -2,7 +2,7 @@
 
 *Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3,*
 
-`static/app_plan.js` · 837 Zeilen · Platz 8 von 26 in der Ladereihenfolge
+`static/app_plan.js` · 912 Zeilen · Platz 8 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -18,7 +18,7 @@
 
 ## Wird benutzt von
 
-- [app_sync.js](app_sync.md) (7): `dragging`, `justDragged`, `renderCta`, `renderHeader`, `scroller`, `setChip`, `tapStart`
+- [app_sync.js](app_sync.md) (8): `dragging`, `justDragged`, `renderCta`, `renderHeader`, `scroller`, `setChip`, `swiping`, `tapStart`
 - [app_wahl.js](app_wahl.md) (4): `countDish`, `planRandomWeek`, `renderDays`, `setWeekView`
 - [app_start.js](app_start.md) (4): `fitDensity`, `importPlanFromHash`, `renderHeader`, `renderSeasonHint`
 - [app.js](app.md) (2): `renderCta`, `renderDays`
@@ -31,7 +31,7 @@
 
 ## Bietet an (BF_APP)
 
-`dayIngredients`, `openMenuSheet`, `renderHeader`, `renderSeasonHint`, `renderCta`, `toggleEater`, `planRandomWeek`, `setWeekView`, `importPlanFromHash`, `renderDays`, `scroller`, `fitDensity`, `countDish`, `setChip`, `tapStart`, `dragging`, `justDragged`
+`dayIngredients`, `openMenuSheet`, `renderHeader`, `renderSeasonHint`, `renderCta`, `toggleEater`, `planRandomWeek`, `setWeekView`, `importPlanFromHash`, `renderDays`, `scroller`, `fitDensity`, `countDish`, `setChip`, `tapStart`, `dragging`, `justDragged`, `swiping`
 
 Von keiner anderen Datei benutzt: `openMenuSheet`
 

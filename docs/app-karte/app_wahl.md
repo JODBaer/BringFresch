@@ -2,7 +2,7 @@
 
 *Wochenwahl (Memory): 14 Saison-Gerichte, Stimmen der WG, Bilder, Top 7 -> Plan, Pop-up beim Start.*
 
-`static/app_wahl.js` · 631 Zeilen · Platz 16 von 26 in der Ladereihenfolge
+`static/app_wahl.js` · 608 Zeilen · Platz 16 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
