@@ -511,14 +511,33 @@
     </div>
   </dialog>
 
+  <!-- Kamera in der App (Android, app_foto.js): die Kamera-App wirft BringFresh sonst oft aus dem Speicher, das Foto ist dann weg -->
+  <dialog id="camDialog" class="full" aria-label="Foto aufnehmen">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div><h2>Foto aufnehmen</h2></div>
+        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
+      </div>
+      <div class="cam-body">
+        <video id="camVideo" playsinline muted></video>
+        <button type="button" class="cam-shot" id="camShot" aria-label="Auslösen" disabled></button>
+        <div class="cam-err" id="camErr" hidden>
+          <p id="camErrText"></p>
+          <button type="button" class="btn primary" id="camNative">Kamera-App öffnen</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Eigenes Foto zu einem Gericht, nach dem Kochen (app_foto.js) -->
   <dialog id="fotoDialog" aria-labelledby="fotoTitle">
     <div class="sheet">
       <div class="sheet-head">
-        <div><h2 id="fotoTitle"></h2><p>Euer Foto erscheint auf der Rezeptkarte</p></div>
+        <div><h2 id="fotoTitle"></h2><p id="fotoSub"></p></div>
         <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
       </div>
-      <div class="sheet-body"><div class="foto-box" id="fotoBox"></div></div>
+      <div class="sheet-body"><div class="foto-box" id="fotoBox"></div>
+        <div class="foto-foot" id="fotoFoot" hidden><button type="button" class="btn" data-close>Nein danke</button><button type="button" class="btn" id="fotoUndo">Doch nicht gekocht</button></div></div>
     </div>
   </dialog>
 

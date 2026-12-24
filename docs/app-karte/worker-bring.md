@@ -2,7 +2,7 @@
 
 *Bring!: Anmeldung (gemerkt), Listen, Artikel setzen und wegnehmen – der Bot nimmt nur Eigenes weg*
 
-`worker/src/bring.js` · 272 Zeilen
+`worker/src/bring.js` · 315 Zeilen
 
 ## Importiert
 

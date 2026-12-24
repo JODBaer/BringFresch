@@ -21,9 +21,10 @@
 - [app_plan.js](app_plan.md) (5): `linkIn`, `openCatalog`, `openRecipeForm`, `renderSites`, `useRecipe`
 - [app_sync.js](app_sync.md) (3): `renderCatalog`, `renderMyRecipes`, `renderSites`
 - [app_einlesen.js](app_einlesen.md) (2): `openRecipeForm`, `renderSites`
+- [app_alle.js](app_alle.md) (2): `openRecipeForm`, `renderSites`
 - [app_hof.js](app_hof.md) (1): `vegLook`
 - [app_wahl.js](app_wahl.md) (1): `openRecipeForm`
-- [app_alle.js](app_alle.md) (1): `renderSites`
+- [app_kochen.js](app_kochen.md) (1): `openRecipeForm`
 - [app_start.js](app_start.md) (1): `setupSeason`
 
 ## Bietet an (BF_APP)

@@ -2,12 +2,12 @@
 
 *Speicher auf dem Handy (localStorage) an einer Stelle: alle Schlüssel, Lesen, Schreiben, Löschen.*
 
-`static/store.js` · 107 Zeilen · Platz 5 von 26 in der Ladereihenfolge
+`static/store.js` · 109 Zeilen · Platz 5 von 26 in der Ladereihenfolge
 
 ## Benutzt von
 
-- [app.js](app.md): `COUNTS_KEY`, `DINNER_KEY`, `MEMBERS_KEY`, `ME_KEY`, `MODE_KEY`, `NEXT_KEY`, `OS_KEY`, `PLAN_KEY`, `PLAN_UPDATED_KEY`, `PLAN_WEEK_KEY`, `POPULAR_KEY`, `SEARCH_SITE_KEY`, `SETTINGS_UPDATED_KEY`, `SHARED_RECIPES_KEY`, `SITES_KEY`, `STAPLES_KEY`, `SYNC_KEY`, `TERMS_KEY`, `THEME_KEY`, `VORRAT_UPDATED_KEY`, `VOTE_KEY`, `WELCOME_KEY`
-- [app_plan.js](app_plan.md): `COUNTS_KEY`, `DINNER_KEY`, `ME_KEY`, `RECIPE_SORT_KEY`
+- [app.js](app.md): `COUNTS_KEY`, `DINNER_KEY`, `LAST_PLAN_KEY`, `MEMBERS_KEY`, `ME_KEY`, `MODE_KEY`, `NEXT_KEY`, `OS_KEY`, `PLAN_KEY`, `PLAN_UPDATED_KEY`, `PLAN_WEEK_KEY`, `POPULAR_KEY`, `SEARCH_SITE_KEY`, `SETTINGS_UPDATED_KEY`, `SHARED_RECIPES_KEY`, `SITES_KEY`, `STAPLES_KEY`, `SYNC_KEY`, `TERMS_KEY`, `THEME_KEY`, `VORRAT_UPDATED_KEY`, `VOTE_KEY`, `WELCOME_KEY`
+- [app_plan.js](app_plan.md): `COUNTS_KEY`, `DINNER_KEY`, `LAST_PLAN_KEY`, `ME_KEY`, `RECIPE_SORT_KEY`
 - [app_einkauf.js](app_einkauf.md): `SHOP_SORT_KEY`
 - [app_vorrat.js](app_vorrat.md): `SHOP_SORT_KEY`
 - [app_hof.js](app_hof.md): `FAV_KEY`, `HOF_GEO_KEY`, `MAPS_URL_KEY`

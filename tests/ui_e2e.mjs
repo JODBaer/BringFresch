@@ -178,7 +178,7 @@ function expect(cond, msg) { if (!cond) throw new Error(msg); }
 
 // ---------------------------------------------------------------------------------------------
 // Ein «Handy»: eigener Browser-Kontext (eigener Speicher), feste Uhr, Touch, WG-Server abgefangen
-const launchArgs = ["--no-first-run", "--no-default-browser-check", "--disable-gpu", ...(process.env.CI || process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : [])];
+const launchArgs = ["--no-first-run", "--no-default-browser-check", "--disable-gpu", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", ...(process.env.CI || process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : [])];
 const browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: launchArgs, protocolTimeout: 30000 });
 
 async function phone({ name, os, scheme, now, preset = {}, context, url }) {
@@ -1103,6 +1103,8 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   await choose(A, "#recipeSort", "herkunft");
   await until(A, () => document.querySelector("#allList .asec-h")?.firstChild.textContent.trim() === "Einfach im November", "zurück zu Herkunft klappt nicht");
   // Rezept ohne eigenen Link (Grundrezept): «Rezept» sucht den Titel direkt bei Google (Joshua 27.11.)
+  await shot(A, "10-karte-bleistift");
+  expect(await A.page.$eval('#allList .acard[data-id="b-hoernli"] .vback .ab-edit', b => /anpassen/.test(b.getAttribute("aria-label"))), "Bleistift auf der Rückseite fehlt");
   expect(/^https:\/\/www\.google\.com\/search\?q=H%C3%B6rnli/.test(await A.page.$eval('#allList .acard[data-id="b-hoernli"] .ab-go', a => a.href)), "Rezept ohne Link sucht nicht bei Google");
   // feiner filtern: «vegi» + Hauptgemüse, mit jeder Ordnung kombinierbar
   const n0 = parseInt(await text(A, "#allCount"), 10);
@@ -1185,6 +1187,10 @@ await step(A, "Foto mit KI: Anweisung kopiert, Antwort eingefügt, geprüft, ges
   await A.page.$eval('#allList [data-img^="foto:custom-"]', e => e.scrollIntoView({ block: "center" })); // Bilder laden erst, wenn sie sichtbar sind
   await until(A, () => [...document.querySelectorAll('#allList [data-img^="foto:custom-"]')].some(e => e.classList.contains("ok") && /blob:/.test(e.style.backgroundImage)), "Foto fehlt auf der Rezeptkarte");
   await shot(A, "10h3-foto-karte");
+  // Bleistift unten am Rand der eigenen Karte
+  await tap(A, '#allList .vfront [data-edit^="custom-"]');
+  await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeTitle").value === "Grosis Rösti" && document.getElementById("recipeFormTitle").textContent === "Rezept bearbeiten", "Bleistift öffnet das Rezept nicht");
+  await closeDialog(A, "recipeDialog");
   await A.page.$eval("#allSearch", e => { e.value = ""; e.dispatchEvent(new Event("input")); });
   expect(await A.page.evaluate(() => JSON.parse(localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Grosis Rösti").source_url === "https://example.org/roesti"), "Link zum Original nicht gespeichert");
   await A.page.evaluate(() => { const a = document.createElement("a"); a.href = "#rezept=" + JSON.parse(localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Grosis Rösti").id; document.body.append(a); a.click(); a.remove(); });
@@ -2291,16 +2297,32 @@ await step(B, "Kochseite: Zutaten abhaken, Link; heute nach rechts wischen = gek
   await t.touchEnd();
   await until(B, s => !document.querySelector(".swfield") && !document.querySelector(s).classList.contains("cooked"), "abgebrochenes Wischen räumt nicht auf", row);
   await swipe(B, 90, y, 230, y);
-  await until(B, s => document.querySelector(s).classList.contains("cooked"), "nach rechts wischen setzt nicht gekocht", row);
-  await toastIs(B, /gekocht/);
-  // Foto nach dem Kochen: freiwillig im Hinweis, erscheint danach auf der Karte
-  await shot(B, "kochen-gekocht-foto");
-  await B.page.evaluate(() => [...document.querySelectorAll(".toast button")].find(b => /Foto/.test(b.textContent)).click());
-  await until(B, () => document.getElementById("fotoDialog").open, "Foto-Blatt geht nicht auf");
+  await until(B, s => document.querySelector(s).classList.contains("cooked"), "durchstreichen hakt nicht ab", row);
+  // Foto nach dem Kochen: Pop-up, freiwillig, erscheint danach auf der Karte
+  const popup = () => until(B, () => document.getElementById("fotoDialog").open && /Gekocht/.test(document.getElementById("fotoTitle").textContent), "Pop-up «Foto dazu?» fehlt");
+  await popup();
+  await tap(B, "#fotoUndo");
+  await until(B, s => !document.querySelector(s).classList.contains("cooked"), "«Doch nicht gekocht» nimmt es nicht zurück", row);
+  await clearToasts(B);
+  await swipe(B, 90, y, 230, y);
+  await popup();
   await shot(B, "kochen-foto-blatt");
   await dialogNoHScroll(B, "fotoDialog");
-  await (await B.page.$("#fotoBox input:not([capture])")).uploadFile(path.join(here, "..", "static", "icon-512.png"));
+  // Kamera nicht erlaubt: sagen warum, Kamera-App als zweiter Weg
+  await B.page.evaluate(() => { const m = navigator.mediaDevices; window.__gum = m.getUserMedia; m.getUserMedia = async () => { throw new DOMException("nein", "NotAllowedError"); }; });
+  await tap(B, "#fotoBox label:has([capture])");
+  await until(B, () => document.getElementById("camDialog").open && /nicht erlaubt/.test(document.getElementById("camErrText").textContent) && !!document.getElementById("camNative").offsetParent, "Hinweis bei gesperrter Kamera fehlt");
+  await shot(B, "kochen-kamera-gesperrt");
+  const [chooser] = await Promise.all([B.page.waitForFileChooser({ timeout: 4000 }), tap(B, "#camNative")]);
+  await chooser.cancel();
+  await B.page.evaluate(() => { navigator.mediaDevices.getUserMedia = window.__gum; });
+  // Kamera in der App (Bild von Chromes Testkamera)
+  await tap(B, "#fotoBox label:has([capture])");
+  await until(B, () => !document.getElementById("camShot").disabled && document.getElementById("camVideo").videoWidth > 0, "Kamera startet nicht");
+  await shot(B, "kochen-kamera");
+  await tap(B, "#camShot");
   await toastIs(B, /Foto gespeichert/);
+  expect(await B.page.evaluate(() => !document.getElementById("camDialog").open && !document.getElementById("camVideo").srcObject), "Kamera bleibt an");
   const cookedId = await B.page.evaluate(i => String(window.BF_APP.state.plan[i].id), today);
   await waitFor(() => kv.has("foto:" + cookedId), "Foto vom Gericht nicht auf dem WG-Server");
   expect(await B.page.evaluate(i => /data-img="foto:/.test(window.BF_APP.imgSpan(window.BF_APP.state.plan[i])), today), "eigenes Foto geht dem Bild der Rezeptseite nicht vor");

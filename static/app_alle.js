@@ -74,6 +74,14 @@
   const sortOptions = mode => CORE.RECIPE_SORTS.map(([k, l]) => `<option value="${k}"${k === mode ? " selected" : ""}>${l}</option>`).join("");
   const sortLabel = mode => (CORE.RECIPE_SORTS.find(([k]) => k === mode) || [, ""])[1];
 
+  // Bleistift unten am Rand (Joshua 24.12.): eigene Rezepte schon vorne, alle anderen umgedreht (dort eigene Kopie)
+  const isOwn = r => !!r.is_custom || String(r.id).startsWith("custom-");
+  const editBtn = r => `<button type="button" class="ab-edit" data-edit="${esc(r.id)}" aria-label="${esc(r.title)} ${isOwn(r) ? "bearbeiten" : "anpassen (eigene Kopie)"}">✏️</button>`;
+  function editRecipe(r) {
+    state.catalogMode = "save";
+    app.openRecipeForm(null, isOwn(r) ? { edit: r } : { copyOf: r });
+  }
+
   function card(r, month) {
     const id = String(r.id);
     const on = daysOf(id);
@@ -88,13 +96,14 @@
             ${img}
             <span class="vshade" aria-hidden="true"></span>
             <span class="vband"><span class="vbt">${esc(r.title)}</span><span class="vbm">${meta}</span></span>
+            ${isOwn(r) ? editBtn(r) : ""}
             ${on.length ? `<span class="vwish">${on.map(i => DAYS[i].slice(0, 2)).join(" ")}</span>` : ""}
           </div>
           <div class="vback" role="group" aria-label="${esc(r.title)}">
             <span class="ab-t">${esc(r.title)}</span>
             ${s ? `<button type="button" class="ab-addon" data-season="${esc(id)}" title="Gemüse vom Monat wechseln">🥬 + ${esc(s.season_label)}</button>` : ""}
             <span class="days-pick" role="group" aria-label="Einplanen für">${DAYS.map((d, i) =>
-              `<button type="button" data-plan="${esc(id)}" data-day="${i}" aria-pressed="${on.includes(i)}"${state.plan[i] && !state.plan[i].empty && String(state.plan[i].id) !== id ? ` title="ersetzt ${esc(state.plan[i].title)}"` : ""}>${d.slice(0, 2)}</button>`).join("")}</span>
+              `<button type="button" data-plan="${esc(id)}" data-day="${i}" aria-pressed="${on.includes(i)}"${state.plan[i] && !state.plan[i].empty && String(state.plan[i].id) !== id ? ` title="ersetzt ${esc(state.plan[i].title)}"` : ""}>${d.slice(0, 2)}</button>`).join("")}${editBtn(r)}</span>
             ${href ? `<a class="ab-go" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(recipeLinkLabel(r))}">🌐 Rezept</a>` : ""}
           </div>
         </div>
@@ -173,6 +182,8 @@
     if (sec) { const k = sec.dataset.sec; closed.has(k) ? closed.delete(k) : closed.add(k); return render(); }
     const mo = e.target.closest("[data-more]");
     if (mo) { more.add(mo.dataset.more); return render(); }
+    const ed = e.target.closest("[data-edit]");
+    if (ed) { const r = allRecipes().find(x => String(x.id) === ed.dataset.edit); return r && editRecipe(r); }
     const add = e.target.closest("[data-season]");
     if (add) { // Add-on «Saison»: nächstes Gemüse, das jetzt Saison hat
       const r = allRecipes().find(x => String(x.id) === add.dataset.season);
