@@ -134,6 +134,14 @@ await wait(400);
 const planA = JSON.parse(A2.localStorage.getItem("bringfrisch_current_plan"));
 check(planA[2].title === titles[1], "Handy A übernimmt den neueren WG-Plan");
 
+// «Gekocht» (durchgestrichen) steht im Plan und kommt bei den anderen an
+A2.BF_APP.state.plan[0].cooked = true;
+A2.BF_APP.savePlan();
+await wait(1800);
+const cookB = phone("jo");
+await wait(400);
+check(cookB.BF_APP.state.plan[0].cooked === true && !cookB.BF_APP.state.plan[1].cooked && cookB.document.querySelectorAll("#days .prow.cooked").length === 1, "Handy B sieht das durchgestrichene Gericht");
+
 // Kalender
 const ics = await (await worker.fetch(new Request(`${WORKER_URL}/cal/cal-xyz.ics`), env)).text();
 check(ics.includes(`SUMMARY:🍲 ${titles[1].replace(/,/g, "\\,")}`), "Kalender-Abo enthält das gewählte Gericht");

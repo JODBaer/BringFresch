@@ -432,6 +432,17 @@
     </div>
   </dialog>
 
+  <!-- Kochseite (app_kochen.js): Zutaten für heute zum Abhaken, Anleitung oder Link, Bildschirm bleibt an -->
+  <dialog id="cookDialog" class="full" aria-labelledby="cookTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div><h2 id="cookTitle"></h2><p id="cookSub"></p></div>
+        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
+      </div>
+      <div class="sheet-body" id="cookBody"></div>
+    </div>
+  </dialog>
+
   <!-- «+ Einfügen» (Joshua 25.11./23.12.): Foto mit KI, Text, von Hand (app_einlesen.js); darunter Link und Rezeptseiten -->
   <dialog id="addDialog">
     <div class="sheet">
@@ -759,6 +770,7 @@
   <script src="app_push.js"></script>
   <script src="app_theme.js"></script>
   <script src="app_schritt.js"></script>
+  <script src="app_kochen.js"></script>
   <script src="app_start.js"></script>
 </body>
 </html>

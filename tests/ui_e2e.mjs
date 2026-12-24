@@ -2166,6 +2166,28 @@ await step(B, "Plan verschieben: Gericht lange drücken (hebt sich, wackelt), au
   await until(B, () => !document.getElementById("msheet").classList.contains("show"), "✕ schliesst nicht");
 });
 
+await step(B, "Kochseite: Zutaten abhaken, Link; heute durchstreichen = gekocht, nach links = zurück, nach links offen = Menü", async () => {
+  await goTab(B, "plan");
+  const today = await B.page.evaluate(() => (new Date().getDay() + 6) % 7);
+  const row = `.prow[data-i="${today}"]`;
+  if (!(await B.page.$eval(row, r => r.classList.contains("open")))) await tap(B, `${row} .pday`);
+  await tap(B, `${row} .cook`);
+  await until(B, () => document.getElementById("cookDialog").open, "Kochseite geht nicht auf");
+  await tap(B, ".cook-i");
+  expect((await B.page.$eval(".cook-i", b => b.getAttribute("aria-pressed"))) === "true", "Zutat nicht abgehakt");
+  await tap(B, "#cookDialog [data-close]");
+  await until(B, () => !document.getElementById("cookDialog").open, "Kochseite schliesst nicht");
+  await tap(B, `${row} .pday`); // zu: heute geht es auch zugeklappt
+  await settle(B);
+  const y = await B.page.$eval(`${row} .t`, t => { const b = t.getBoundingClientRect(); return b.top + b.height / 2; });
+  await swipe(B, 90, y, 230, y);
+  await until(B, s => document.querySelector(s).classList.contains("cooked"), "durchstreichen hakt nicht ab", row);
+  await toastIs(B, /gekocht/);
+  await swipe(B, 230, y, 90, y);
+  await until(B, s => !document.querySelector(s).classList.contains("cooked"), "nach links nimmt es nicht zurück", row);
+  expect((await text(B, "#secTitle")) === "Wochenplan", "Woche hat gewechselt");
+});
+
 await step(B, "Menü tauschen (Blatt «Tauschen mit»), Einkauf nach Gericht, Katalog nach Beliebtheit", async () => {
   await goTab(B, "plan");
   const t0 = await text(B, '.prow[data-i="0"] .t'), t1 = await text(B, '.prow[data-i="1"] .t');
