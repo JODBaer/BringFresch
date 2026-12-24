@@ -2,6 +2,7 @@
 
 export const ALLOWED_ORIGINS = [
   /^https:\/\/jodbaer\.github\.io$/,
+  /^https:\/\/obsonare\.pages\.dev$/, // neue kurze Adresse (Cloudflare Pages, docs/umzug-obsonare.md)
   /^https:\/\/bringfrisch-test\.bringfrisch-worker\.workers\.dev$/, // Test-Seite (tools/build_stage.mjs)
   /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];

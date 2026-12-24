@@ -74,6 +74,44 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: curl -fsS --retry 3 --retry-delay 5 https://bringfrisch.bringfrisch-worker.workers.dev/health
 
+  # Neue kurze Adresse https://obsonare.pages.dev (Cloudflare Pages), zusätzlich zu GitHub Pages: gleiche App, liegt dort
+  # direkt im Hauptordner (ohne /static/). Ein Fehler hier hält den Release der bisherigen Adresse nicht auf.
+  # Braucht im Cloudflare-Token auch «Cloudflare Pages: Edit». Umzug: docs/umzug-obsonare.md
+  neue-adresse:
+    needs: [test, worker]
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      V: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+      - name: Skip notice
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::warning::Secret CLOUDFLARE_API_TOKEN fehlt – obsonare.pages.dev NICHT aktualisiert."
+      - name: App auf obsonare.pages.dev
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          node tools/build_site.mjs _site "${V#v}"
+          # Beim ersten Mal das Projekt anlegen; gibt es das schon, scheitert nur diese Zeile
+          npx --yes wrangler@4.159.0 pages project create obsonare --production-branch main || true
+          npx --yes wrangler@4.159.0 pages deploy _site/static --project-name obsonare --branch main --commit-dirty=true
+      # War der Name schon vergeben, hängt Cloudflare etwas an (obsonare-abc.pages.dev): dann zeigt die Adresse nicht unsere App
+      - name: Adresse prüfen (gleiche app.js)
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          for i in 1 2 3 4 5 6; do
+            curl -fsS https://obsonare.pages.dev/app.js -o live.js && cmp -s live.js _site/static/app.js && exit 0
+            sleep 10
+          done
+          echo "::error::https://obsonare.pages.dev zeigt nicht diese Version der App"
+          exit 1
+
   # Bauen + Hochladen in einem eigenen Job: deploy-pages direkt nach dem Hochladen im selben Job
   # fand das Artefakt manchmal noch nicht («Found 0 artifact(s)», Release v1.18.0), und ein
   # «Re-run failed jobs» lud dann ein zweites hoch («Multiple artifacts»). Getrennt sieht deploy
