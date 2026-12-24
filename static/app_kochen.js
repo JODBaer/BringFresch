@@ -17,6 +17,7 @@
     const own = app.hasSteps(day);
     return { own, href: own ? day.source_url || "" : recipeHref(day) };
   }
+  const ownRecipe = day => app.importer.customRecipes.find(r => String(r.id) === String(day.id));
   const canCook = day => !day.empty && !day.is_leftovers && !!((day.ingredients || []).length || day.instructions);
 
   // ---------------------------------------------------------------------------
@@ -72,7 +73,8 @@
       ${steps.length ? `<p class="label">Anleitung</p><ol class="cook-steps">${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
       ${other && (steps.length || day.source_url) ? `<p class="hint cook-note">Mengen ${steps.length ? "in der Anleitung" : "auf der Rezeptseite"} gelten für ${servings} Portionen, die Liste oben für ${portions}.</p>` : ""}
       ${href ? `<a class="btn${steps.length ? "" : " primary"} cook-link" href="${esc(href)}" target="_blank" rel="noopener">${own ? "Original ↗" : esc(recipeLinkLabel(day))}</a>` : ""}
-      <button type="button" class="btn cook-link" data-cook-foto>📷 Foto vom Gericht</button>`;
+      <button type="button" class="btn cook-link" data-cook-foto>📷 Foto vom Gericht</button>
+      ${ownRecipe(day) ? `<button type="button" class="btn cook-link" data-cook-edit>✏️ Rezept bearbeiten</button>` : ""}`;
     dialog.showModal();
     $("cookBody").scrollTop = 0;
     stayAwake();
@@ -80,6 +82,12 @@
 
   $("cookBody").addEventListener("click", e => {
     if (e.target.closest("[data-cook-foto]")) return app.openFoto(dish);
+    if (e.target.closest("[data-cook-edit]")) {
+      const r = ownRecipe(dish);
+      dialog.close();
+      state.catalogMode = "save";
+      return app.openRecipeForm(null, { edit: r });
+    }
     const b = e.target.closest("[data-i]");
     if (!b) return;
     const id = b.dataset.i, on = !cooking.done.includes(id);

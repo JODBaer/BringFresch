@@ -2,7 +2,7 @@
 
 *eigene Fotos zu Gerichten (Joshua 24.12.): aufnehmen oder aus der Galerie, im Rezept-Formular und nach «gekocht».*
 
-`static/app_foto.js` · 206 Zeilen · Platz 17 von 26 in der Ladereihenfolge
+`static/app_foto.js` · 273 Zeilen · Platz 17 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -15,7 +15,7 @@
 
 - [app_rezepte.js](app_rezepte.md) (3): `dropFoto`, `openFormFoto`, `saveFormFoto`
 - [app_wahl.js](app_wahl.md) (3): `fotoKey`, `isFotoKey`, `loadFoto`
-- [app_plan.js](app_plan.md) (1): `openFoto`
+- [app_plan.js](app_plan.md) (2): `fotoKey`, `openFoto`
 - [app_sync.js](app_sync.md) (1): `pullFotos`
 - [app_kochen.js](app_kochen.md) (1): `openFoto`
 

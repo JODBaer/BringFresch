@@ -130,6 +130,58 @@
   const dropFoto = id => { if (fotoKey(id)) setFoto(id, null); };
 
   // ---------------------------------------------------------------------------
+  // Kamera in der App (nur Android): kein Wechsel in die Kamera-App, bei dem Android BringFresh aus dem Speicher wirft.
+  // Geht sie nicht (nicht erlaubt, belegt), steht dort warum, und die Kamera-App bleibt als zweiter Weg.
+  // ---------------------------------------------------------------------------
+  const inAppCamera = () => /Android/i.test(navigator.userAgent) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const cam = $("camDialog"), video = $("camVideo");
+  let stream = null, camTurn = 0, onShot = null, onNative = null;
+  function stopCamera() {
+    camTurn++;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = video.srcObject = null;
+    onShot = onNative = null;
+  }
+  async function openCamera(shot, native) {
+    stopCamera();
+    const mine = camTurn;
+    onShot = shot;
+    onNative = native;
+    $("camErr").hidden = true;
+    $("camShot").disabled = true;
+    cam.showModal();
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } } });
+      if (mine !== camTurn) return s.getTracks().forEach(t => t.stop()); // inzwischen geschlossen
+      stream = s;
+      video.srcObject = s;
+      await video.play();
+      if (mine === camTurn) $("camShot").disabled = false;
+    } catch (e) {
+      if (mine !== camTurn) return;
+      $("camErrText").textContent = e.name === "NotAllowedError"
+        ? "Die Kamera ist für BringFresh nicht erlaubt. Erlauben: Handy-Einstellungen → Apps → BringFresh oder Chrome → Berechtigungen → Kamera."
+        : "Die Kamera lässt sich hier nicht öffnen.";
+      $("camErr").hidden = false;
+    }
+  }
+  $("camShot").onclick = async () => {
+    const done = onShot;
+    if (!done || !video.videoWidth) return;
+    $("camShot").disabled = true;
+    const c = document.createElement("canvas");
+    c.width = video.videoWidth;
+    c.height = video.videoHeight;
+    c.getContext("2d").drawImage(video, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+    cam.close();
+    done(blob);
+  };
+  $("camNative").onclick = () => { const f = onNative; cam.close(); if (f) f(); };
+  cam.addEventListener("close", stopCamera);
+  document.addEventListener("visibilitychange", () => { if (document.hidden && cam.open && stream) cam.close(); });
+
+  // ---------------------------------------------------------------------------
   // Auswahl «Aufnehmen / Aus Galerie» (zwei Felder: Android zeigt bei der Galerie keine Kamera)
   // ---------------------------------------------------------------------------
   const pickerHTML = `
@@ -154,14 +206,24 @@
       const input = e.target.closest("[data-foto-in]");
       const file = input && input.files && input.files[0];
       if (!file) return;
-      const mine = ++turn;
-      const blob = await app.shrinkFoto(file);
+      await take(file);
       input.value = "";
+    });
+    const native = box.querySelector("[capture]");
+    let direct = false; // Kamera-App gewünscht: der nächste Klick geht ans Feld
+    native.addEventListener("click", e => {
+      if (direct || !inAppCamera()) { direct = false; return; }
+      e.preventDefault();
+      openCamera(take, () => { direct = true; native.click(); });
+    });
+    async function take(file) {
+      const mine = ++turn;
+      const blob = file && await app.shrinkFoto(file);
       if (mine !== turn) return;
       if (!blob) return toast("Dieses Bild lässt sich nicht lesen");
       show(blob);
       onChange(blob);
-    });
+    }
     del.onclick = () => { turn++; show(null); onChange(null); };
     return {
       async open(id) { // vorhandenes Foto zeigen
@@ -185,21 +247,26 @@
   }
 
   // Nach dem Kochen (Hinweis «gekocht ✓», offener Tag, Kochseite): gleich speichern
-  let target = null;
+  let target = null, undoCooked = null;
   const sheetPicker = picker($("fotoBox"), blob => {
     if (!target) return;
     setFoto(target, blob);
     $("fotoDialog").close();
     toast(blob ? (app.connected() ? "Foto gespeichert, eure WG sieht es auch" : "Foto auf diesem Handy gespeichert") : "Foto entfernt");
   });
-  function openFoto(recipe) {
+  // undo: Pop-up gleich nach «gekocht» (Joshua 24.12.), mit «Nein danke» und Rückgängig
+  function openFoto(recipe, undo) {
     if (!recipe || !recipe.id) return;
     target = String(recipe.id);
-    $("fotoTitle").textContent = recipe.title;
+    undoCooked = undo || null;
+    $("fotoTitle").textContent = undo ? "Gekocht ✓ Foto dazu?" : recipe.title;
+    $("fotoSub").textContent = undo ? recipe.title : "Euer Foto erscheint auf der Rezeptkarte";
+    $("fotoFoot").hidden = !undo;
     sheetPicker.open(target);
     $("fotoDialog").showModal();
   }
-  $("fotoDialog").addEventListener("close", () => { target = null; });
+  $("fotoUndo").onclick = () => { const undo = undoCooked; $("fotoDialog").close(); if (undo) undo(); };
+  $("fotoDialog").addEventListener("close", () => { target = undoCooked = null; });
 
   Object.assign(app, { fotoKey, isFotoKey, loadFoto, pullFotos, setFoto, dropFoto, openFormFoto, saveFormFoto, openFoto, shrinkFoto: shrink });
 })();

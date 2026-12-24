@@ -2,7 +2,7 @@
 
 *Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3,*
 
-`static/app_plan.js` · 836 Zeilen · Platz 8 von 26 in der Ladereihenfolge
+`static/app_plan.js` · 837 Zeilen · Platz 8 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -11,7 +11,7 @@
 - [app_wahl.js](app_wahl.md) (3): `markWahl`, `renderVote`, `watchImages`
 - [app_kochen.js](app_kochen.md) (3): `canCook`, `openCook`, `webLink`
 - [app_sync.js](app_sync.md) (2): `bringDiff`, `settingsChanged`
-- [app_foto.js](app_foto.md) (1): `openFoto`
+- [app_foto.js](app_foto.md) (2): `fotoKey`, `openFoto`
 - [app_alle.js](app_alle.md) (1): `recipeCards`
 - [core.js](core.md) (17): `DEFAULT_SERVINGS`, `cleanIngredient`, `formatAmount`, `formatCookAmount`, `guestsOf`, `inSeason`, `isoWeek`, `plusWeek`, `portionsFor`, `recipeFilter`, `recipeGroups`, `recipeMatches`, `seasonChoices`, `swapDishes`, `timeText`, `toggleSeasonKey`, `withSeason`
 - [store.js](store.md): `COUNTS_KEY`, `DINNER_KEY`, `ME_KEY`, `RECIPE_SORT_KEY`

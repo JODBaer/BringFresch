@@ -25,7 +25,7 @@
 - [app_start.js](app_start.md) (20): `APP_VERSION`, `CORE`, `KEYS`, `NEXT_KEY`, `PLAN_WEEK_KEY`, `REPO_URL`, `STORE`, `VOTE_KEY`, `WELCOME_KEY`, `isOpenWeek`, `load`, `normalizePlan`, `refresh`, `remove`, `save`, `saveMembers`, `savePlan`, `state`, `toast`, `weekKey`
 - [app_vorrat.js](app_vorrat.md) (19): `CORE`, `DAYS`, `MONTHS`, `STORE`, `bringItemId`, `bringPayload`, `cleanIngredient`, `copyText`, `esc`, `foldOpen`, `hasWord`, `load`, `refresh`, `saveStaples`, `shownWeek`, `state`, `subscribe`, `toast`, `weekKey`
 - [app_einkauf.js](app_einkauf.md) (17): `CORE`, `DAYS`, `STORE`, `bringPayload`, `copyText`, `esc`, `isOpenWeek`, `isoWeek`, `listLine`, `load`, `plusWeek`, `refresh`, `save`, `state`, `toBuyItems`, `toast`, `zoomed`
-- [app_kochen.js](app_kochen.md) (14): `CORE`, `DAYS`, `DEFAULT_SERVINGS`, `STORE`, `esc`, `hasSteps`, `load`, `nextWeekKey`, `portionsFor`, `recipeHref`, `recipeLinkLabel`, `save`, `state`, `weekKey`
+- [app_kochen.js](app_kochen.md) (15): `CORE`, `DAYS`, `DEFAULT_SERVINGS`, `STORE`, `esc`, `hasSteps`, `importer`, `load`, `nextWeekKey`, `portionsFor`, `recipeHref`, `recipeLinkLabel`, `save`, `state`, `weekKey`
 - [app_einlesen.js](app_einlesen.md) (11): `CORE`, `DEFAULT_SERVINGS`, `STORE`, `allRecipes`, `copyText`, `esc`, `importer`, `load`, `save`, `state`, `toast`
 - [app_hof.js](app_hof.md) (10): `CORE`, `DATA`, `STORE`, `esc`, `foldOpen`, `load`, `save`, `state`, `subscribe`, `toast`
 - [app_push.js](app_push.md) (10): `CORE`, `ME_KEY`, `STORE`, `copyText`, `esc`, `load`, `save`, `state`, `subscribe`, `toast`

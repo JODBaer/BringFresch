@@ -300,7 +300,8 @@
     savePlan();
     refresh();
     const undo = { label: "Rückgängig", run: () => setCooked(idx, !on) };
-    const day = state.plan[idx]; // Foto ist freiwillig: nur ein Angebot im Hinweis und im offenen Tag
+    const day = state.plan[idx];
+    if (on && !day.is_leftovers && !app.fotoKey(day.id)) return app.openFoto(day, undo.run); // noch kein eigenes Foto: Pop-up, freiwillig
     toast(`${DAYS[idx].slice(0, 2)}: ${on ? "gekocht ✓" : "doch nicht gekocht"}`, on && !day.is_leftovers ? [{ label: "📷 Foto", run: () => app.openFoto(day) }, undo] : undo);
   }
   const canStrike = idx => idx >= 0 && !state.viewNext && !!state.plan[idx] && !state.plan[idx].empty && (idx === todayIndex() || idx === openIdx);
