@@ -1623,6 +1623,14 @@ await step(B, "Titelbalken der Wochenwahl: hinunterscrollen = weg, etwas hinauf 
   await until(B, () => document.querySelector("#voteDialog .sheet-head").getBoundingClientRect().top >= -1, "Titelbalken kommt beim Hochscrollen nicht wieder");
   expect((await bottom()) > 40, "Titelbalken ohne Höhe");
   expect(await B.page.evaluate(() => { const r = document.querySelector("#voteDialog [data-close]").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && !!e.closest("[data-close]"); }), "✕ ist verdeckt");
+  // Kopf «Rezepte» klebt ohne Lücke am oberen Rand bzw. am Titelbalken
+  const gap = () => B.page.evaluate(() => document.getElementById("voteRzHead").getBoundingClientRect().top - Math.max(0, document.querySelector("#voteDialog .sheet-head").getBoundingClientRect().bottom));
+  await B.page.evaluate(() => { document.querySelector("#voteDialog .sheet-body").scrollTop = document.getElementById("voteMore").offsetTop + 300; });
+  await sleep(400);
+  expect(Math.abs(await gap()) <= 1, `Lücke über «Rezepte» beim Hinunterscrollen: ${await gap()} px`);
+  await scrollBy(-60);
+  await sleep(400);
+  expect(Math.abs(await gap()) <= 1, `Lücke zwischen Titelbalken und «Rezepte» beim Hochscrollen: ${await gap()} px`);
   await scrollBy(-5000);
 });
 
