@@ -296,7 +296,7 @@ Ziel: Wer Obsonare zum ersten Mal öffnet, muss **nichts suchen und nichts erkl�
   - **Von Hand korrigieren**: im Einkauf ein Reiter/Abschnitt «Im Kühlschrank», Zeile antippen = «weg / aufgebraucht»
   - **Stufe 2 – Kassenzettel** (nur für Ungeplantes, falls Stufe 1 nicht reicht): einfacher als ein Foto lesen sind die **digitalen Kassenzettel** von Migros (Cumulus-App) und Coop (Supercard-App) als PDF teilen → Worker liest den Text, ordnet Zeilen dem Bring!-Katalog zu, zeigt eine Liste zum Bestätigen («ins Vorrat» / «in den Kühlschrank» / ignorieren). Foto mit Texterkennung erst, wenn das nicht reicht (Kassenzettel-Abkürzungen wie «M-CL RAHM 2.5DL» brauchen eine Zuordnungstabelle)
   - Offen: Bring! meldet nur «abgehakt», nicht wie viel gekauft wurde → Menge aus der Mengenangabe annehmen; wer etwas anderes gekauft hat, korrigiert im Kühlschrank
-- [ ] **Praxistest**: eine echte Woche mit Lukas, Leonie und Jo planen, einkaufen, Feedback sammeln
+- [ ] **Praxistest**: eine echte Woche mit Lukas, Leonie und Jo planen, einkaufen, Feedback sammeln **→ Stand 24.12.: vorher die Funde aus dem Wochentest beheben (Issues #93 bis #97, zuerst #93 und #94).**
 - [ ] Danach entscheiden: Mengen der Protein-Zusätze (150 g Fleisch / 100 g Käse pro Person), Rezeptauswahl, evtl. Koch-Zuteilung
 
 ## Von Paprika lernen (Analyse 23.11.2026) – erst nach dem Praxistest, je einzeln

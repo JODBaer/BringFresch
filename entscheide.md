@@ -32,6 +32,9 @@
 | 28 | Karte «Nächster Schritt» und Bring!-Chip oben im Plan wieder weg, Wochenwahl als kleiner Knopf unten links (Joshua 16.12.2026) | Die Wochenübersicht soll oben aufgeräumt sein |
 | 29 | Geplant wird in Obsonare, eingekauft und abgehakt direkt in der Bring!-App (Joshua 24.12.2026) | Keine zweite Einkaufsliste zum Abhaken |
 | 30 | Keine Rangliste, wer plant oder kocht (Joshua 24.12.2026) | Zuerst Bestehendes testen und brauchbar machen |
+| 31 | Name in der App «BringFresh», klein «FerObsonia hebdomadis»; «Obsonare» bleibt in Code, Doku und Adresse (Joshua 24.12.2026) | «BringFresh» versteht man ohne Erklärung, auch international |
+| 32 | Kurze Adresse `obsonare.pages.dev`, zuerst zusätzlich zur alten; Repo nicht umbenennen (Joshua 24.12.2026) | Gratis und kurz; die alte Adresse läuft weiter, bis Joshua umstellt |
+| 33 | «Gekocht» = Gericht im Plan nach rechts wischen, kein Knopf (Joshua 24.12.2026) | Schnell und wie beim Mail-Archivieren |
 
 ---
 

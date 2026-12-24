@@ -1,4 +1,6 @@
-# 🥬 Obsonare
+# 🥬 BringFresh
+
+(«Obsonare» heisst die App noch in Code, Doku und der künftigen Adresse.)
 
 WG-Menüplaner mit Schweizer Saisongemüse. Die WG wählt gemeinsam 7 Znacht für die Woche, die App rechnet die Mengen für alle Anwesenden (plus Reste fürs Zmittag) und schreibt die Einkaufsliste direkt in **Bring!**.
 
@@ -26,6 +28,9 @@ Unsere WG: Name **`Allmen`** + bisheriger PIN (`wg1` geht auch; schon verbundene
 - **Rezepte**: Webseiten zum Stöbern (eigene hinzufügbar), Link einfügen → Zutaten werden geholt (jede Rezeptseite, auch geteilter Text), Personenzahl gleich angeben; eigene Rezepte bearbeiten, Katalog-Rezepte «Anpassen» (eigene Kopie, z.B. andere Personenzahl).
 - iPhone bekommt den Glas-Stil, Android Material 3 – automatisch. Design-Vorgabe: [docs/design/](docs/design/).
 
+- **Kochen**: Tag aufklappen → «Kochen» = Zutaten zum Abhaken, der Bildschirm bleibt an. Gericht nach rechts wischen = gekocht, nach links zurück.
+- **Foto mit KI**: Rezepte → «+ Einfügen» → Foto oder Screenshot in der eigenen KI-App lesen lassen, Antwort einfügen.
+
 ## So funktioniert's
 
 1. **🃏 Wochenwahl**: 14 Gerichte – 12 saisonale (halb vegi, halb Fleisch) + 2 schnelle/Reste (⚡ Pizza, Nuggets, Gnocchi … · ♻️ Resteessen). Alle tippen auf dem eigenen Handy ihre Favoriten an, optional mit Wunschtag. «Neu mischeln» tauscht Gerichte ohne Stimme aus.
@@ -38,7 +43,7 @@ Unsere WG: Name **`Allmen`** + bisheriger PIN (`wg1` geht auch; schon verbundene
 5. **Herunterziehen** = sofort synchronisieren (eigene Änderungen hoch, Stand der anderen holen).
 6. **📅 Kalender**: Alle Znacht als Abo im iPhone-, Google- oder Outlook-Kalender.
 
-**Wer hat recht?** Bring! für «was steht auf der Liste» (Obsonare fragt immer neu nach). Obsonare (WG-Server) für Plan, Stimmen und Grundvorrat. Der Bot nimmt nur weg, was er selbst gesetzt hat.
+**Wer hat recht?** Bring! für «was steht auf der Liste» (BringFresh fragt immer neu nach). BringFresh (WG-Server) für Plan, Stimmen und Grundvorrat. Der Bot nimmt nur weg, was er selbst gesetzt hat.
 
 Rezepte (Stand 24.12.2026): 9 Grundrezepte mit Saisongemüse + 45 Klassiker, Schnelle und Reste + 180 importierte von Schweizer Rezeptseiten (verlinkt aufs Original, monatlich abgeglichen) + eigene Rezepte.
 
