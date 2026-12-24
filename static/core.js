@@ -1607,6 +1607,7 @@
       "Zeit aktiv: 20 Min.",
       "Zeit total: 45 Min.",
       "Ernährung: Vegi, Vegan oder Fleisch (auch bei Fisch)",
+      "Link: https://… (nur wenn auf dem Bild sichtbar, sonst Zeile weglassen)",
       "Zutaten:",
       "200 g Lauch",
       "2 EL Öl",
@@ -1662,8 +1663,9 @@
     const at = raw.lastIndexOf(AI_HEAD);
     const ai = at >= 0;
     if (ai) raw = raw.slice(at + AI_HEAD.length).split("```")[0];
-    const url = (raw.match(/https?:\/\/[^\s<>"']+/) || [""])[0].replace(/[),.!?]+$/, "");
-    const lines = raw.split("\n").map(l => cleanLine(l.replace(/https?:\/\/\S+/g, ""))).filter(l => l && !/^(#[\wäöü]+\s*)+$/i.test(l));
+    raw = raw.replace(/^(\W*(?:link|quelle|original)\s*:\s*)((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?)\s*$/im, "$1https://$2"); // «Quelle: www.fooby.ch/…»
+    const url = (raw.match(/https?:\/\/[\w-]+\.[^\s<>"']+/) || [""])[0].replace(/[),.!?]+$/, "");
+    const lines = raw.split("\n").map(l => cleanLine(l.replace(/https?:\/\/\S+/g, ""))).filter(l => l && !/^(link|quelle|original)\s*:\s*(\W*|\(nur wenn.*)$/i.test(l) && !/^(#[\wäöü]+\s*)+$/i.test(l));
     const out = { title: "", servings: null, active: null, total: null, diet: "", ingredients: [], steps: "", url, estimated: false };
     const steps = [];
     let part = "";

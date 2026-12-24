@@ -2,7 +2,7 @@
 
 *Obsonare: Vollständige Standalone-Daten für alle 12 Monate & Rezepte*
 
-`static/standalone_data.js` · 1238 Zeilen · Platz 1 von 24 in der Ladereihenfolge
+`static/standalone_data.js` · 1238 Zeilen · Platz 1 von 26 in der Ladereihenfolge
 
 Daten / Hilfsdatei, global geladen (siehe Kopf der Datei).
 

@@ -192,6 +192,13 @@ async function phone({ name, os, scheme, now, preset = {}, context, url }) {
     : "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
   await page.emulateTimezone("Europe/Zurich");
+  await page.evaluateOnNewDocument(() => {
+    const send = window.fetch;
+    window.fetch = async (url, init) => {
+      if (init && init.body instanceof Blob) window.__blob = btoa(String.fromCharCode(...new Uint8Array(await init.body.arrayBuffer())));
+      return send(url, init);
+    };
+  });
   await page.evaluateOnNewDocument((nowIso, preset) => {
     // Kalendertag fest; Date.now() läuft echt weiter (der WG-Server vergleicht Zeitstempel: neuerer Stand gewinnt)
     const Real = Date, fixed = new Real(nowIso).getTime();
@@ -238,7 +245,11 @@ async function handle(P, req) {
     if (P.offline) return req.abort("internetdisconnected");
     try {
       const init = { method: req.method(), headers: req.headers() };
-      if (!["GET", "HEAD", "OPTIONS"].includes(req.method())) init.body = req.postData() || "";
+      if (!["GET", "HEAD", "OPTIONS"].includes(req.method())) {
+        // Bilder (Blob) gibt Puppeteer beim Abfangen nicht heraus: die Seite hat sie sich vor dem Senden gemerkt
+        const blob = new URL(url).pathname === "/foto" ? await P.page.evaluate(() => window.__blob || "") : "";
+        init.body = blob ? Buffer.from(blob, "base64") : req.postData() || "";
+      }
       const res = await worker.fetch(new Request(url, init), env);
       P.calls.push(`${req.method()} ${new URL(url).pathname}`);
       return req.respond({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
@@ -326,6 +337,11 @@ async function pickNative(P, sel, value) {
   await P.page.$eval(sel, (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }, value);
 }
 
+// Warten auf etwas auf dem WG-Server (Node-Seite, nicht im Browser)
+async function waitFor(fn, msg) {
+  for (let i = 0; i < 100; i++) { if (fn()) return; await new Promise(r => setTimeout(r, 50)); }
+  throw new Error(msg);
+}
 async function until(P, fn, msg, arg, timeout = 6000) {
   try { await P.page.waitForFunction(fn, { timeout, polling: 50 }, arg); }
   catch (e) { throw new Error(`${msg}${e.message && !/Waiting failed|timeout/i.test(e.message) ? " – " + e.message : ""}`); }
@@ -1135,9 +1151,21 @@ await step(A, "Foto mit KI: Anweisung kopiert, Antwort eingefügt, geprüft, ges
   await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeTitle").value === "Grosis Rösti" && document.getElementById("recipeActive").value === "25", "Formular nicht ausgefüllt");
   await shot(A, "10h-foto-pruefen");
   await dialogNoHScroll(A, "recipeDialog");
+  // eigenes Foto und Link zum Original, beides freiwillig
+  await (await A.page.$("#recipeFoto input:not([capture])")).uploadFile(path.join(here, "..", "static", "icon-512.png"));
+  await until(A, () => !document.querySelector("#recipeFoto [data-foto-prev]").hidden, "Vorschau vom Foto fehlt");
+  await typeInto(A, "#recipeUrl", "https://example.org/roesti");
+  await dialogNoHScroll(A, "recipeDialog");
+  await A.page.$eval("#recipeUrl", e => e.scrollIntoView({ block: "end" }));
+  await shot(A, "10h2-foto-link");
   await clearToasts(A);
   await tap(A, "#recipeSubmitBtn");
   await toastIs(A, /Grosis Rösti gespeichert/);
+  // noch ohne WG: das Foto liegt auf dem Handy und zeigt sich auf der Karte (hoch geht es nach dem Verbinden, siehe «WG-PIN»)
+  await until(A, () => !!document.querySelector('#allList [data-img^="foto:custom-"]'), "Karte vom neuen Rezept kennt das Foto nicht");
+  await A.page.$eval('#allList [data-img^="foto:custom-"]', e => e.scrollIntoView({ block: "center" })); // Bilder laden erst, wenn sie sichtbar sind
+  await until(A, () => [...document.querySelectorAll('#allList [data-img^="foto:custom-"]')].some(e => e.classList.contains("ok") && /blob:/.test(e.style.backgroundImage)), "Foto fehlt auf der Rezeptkarte");
+  expect(await A.page.evaluate(() => JSON.parse(localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Grosis Rösti").source_url === "https://example.org/roesti"), "Link zum Original nicht gespeichert");
   await A.page.evaluate(() => { const a = document.createElement("a"); a.href = "#rezept=" + JSON.parse(localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Grosis Rösti").id; document.body.append(a); a.click(); a.remove(); });
   await until(A, () => document.getElementById("readDialog").open && /reiben/.test(document.getElementById("readSteps").textContent), "Zubereitung nicht lesbar");
   await shot(A, "10i-rezept-lesen");
@@ -1367,6 +1395,8 @@ await step(A, "WG-PIN: falscher PIN zeigt Fehler, richtiger PIN verbindet", asyn
   expect(kvJson("plan") && kvJson("plan").dinnerTime === "19:15", "Plan (mit Znacht-Zeit) nicht beim WG-Server");
   expect(kvJson("vorrat") && kvJson("vorrat").staples.some(s => s.name === "Testsenf"), "Grundvorrat nicht beim WG-Server");
   await shot(A, "14-verbunden");
+  await waitFor(() => [...kv.keys()].some(k => k.startsWith("foto:custom-")), "Foto von vorher geht nach dem Verbinden nicht hoch");
+  expect(new Uint8Array([...kv].find(([k]) => k.startsWith("foto:custom-"))[1])[0] === 0xff, "Foto ist kein JPEG");
 });
 
 await step(A, "Bring!-Liste wählen: «Ferien», dann zurück auf «WG»; «Home-test» nicht wählbar", async () => {
@@ -2183,6 +2213,18 @@ await step(B, "Kochseite: Zutaten abhaken, Link; heute durchstreichen = gekocht,
   await swipe(B, 90, y, 230, y);
   await until(B, s => document.querySelector(s).classList.contains("cooked"), "durchstreichen hakt nicht ab", row);
   await toastIs(B, /gekocht/);
+  // Foto nach dem Kochen: freiwillig im Hinweis, erscheint danach auf der Karte
+  await shot(B, "kochen-gekocht-foto");
+  await B.page.evaluate(() => [...document.querySelectorAll(".toast button")].find(b => /Foto/.test(b.textContent)).click());
+  await until(B, () => document.getElementById("fotoDialog").open, "Foto-Blatt geht nicht auf");
+  await shot(B, "kochen-foto-blatt");
+  await dialogNoHScroll(B, "fotoDialog");
+  await (await B.page.$("#fotoBox input:not([capture])")).uploadFile(path.join(here, "..", "static", "icon-512.png"));
+  await toastIs(B, /Foto gespeichert/);
+  const cookedId = await B.page.evaluate(i => String(window.BF_APP.state.plan[i].id), today);
+  await waitFor(() => kv.has("foto:" + cookedId), "Foto vom Gericht nicht auf dem WG-Server");
+  expect(await B.page.evaluate(i => /data-img="foto:/.test(window.BF_APP.imgSpan(window.BF_APP.state.plan[i])), today), "eigenes Foto geht dem Bild der Rezeptseite nicht vor");
+  await clearToasts(B);
   await swipe(B, 230, y, 90, y);
   await until(B, s => !document.querySelector(s).classList.contains("cooked"), "nach links nimmt es nicht zurück", row);
   expect((await text(B, "#secTitle")) === "Wochenplan", "Woche hat gewechselt");

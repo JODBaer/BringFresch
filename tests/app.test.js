@@ -555,6 +555,21 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   sw(0, -100);
   check(menu(), "offen und nicht gekocht nach links = Menü wechseln wie bisher");
 }
+{ // Eigene Fotos (app_foto.js): Verzeichnis, Vorrang vor dem Bild der Rezeptseite, Angebot nach «gekocht»
+  const fw = boot({}).window, fd = fw.document, A = fw.BF_APP;
+  const web = A.allRecipes().find(r => r.source_url && !r.instructions);
+  check(!A.fotoKey(web.id) && !/foto:/.test(A.imgSpan(web)), "ohne Foto kein eigener Schlüssel");
+  A.setFoto(web.id, new fw.Blob(["x"], { type: "image/jpeg" }));
+  A.state.plan[1] = A.makeDay(web, 1, A.state.plan[1]);
+  A.state.plan[1].cooked = true;
+  A.refresh();
+  const row = fd.querySelectorAll("#days .prow")[1];
+  row.querySelector("[data-foto]").click();
+  check(fd.getElementById("fotoDialog").open && fd.getElementById("fotoTitle").textContent === web.title && fd.querySelectorAll("#fotoBox input[type=file]").length === 2 && fd.querySelector("#fotoBox input[capture]"), "gekocht: «📷 Foto» im offenen Tag öffnet Aufnehmen/Galerie");
+  check(!fd.querySelectorAll("#days .prow")[2].querySelector("[data-foto]"), "nicht gekocht: kein Foto-Knopf");
+  A.openRecipeForm(null, { draft: { title: "Rösti", servings: 4, ingredients: ["1 kg Kartoffeln"], steps: "", url: "" } });
+  check(fd.querySelectorAll("#recipeFoto input[type=file]").length === 2 && fd.getElementById("recipeForm").classList.contains("nolink") && /optional/.test(fd.getElementById("recipeLinkSub").textContent), "Kurz prüfen: Foto wählbar, Link freiwillig");
+}
 check(errors.length === 0, `keine JS-Fehler insgesamt ${errors.join(" | ")}`);
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
 process.exit(fails ? 1 : 0);

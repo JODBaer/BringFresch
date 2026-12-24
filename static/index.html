@@ -502,6 +502,17 @@
     </div>
   </dialog>
 
+  <!-- Eigenes Foto zu einem Gericht, nach dem Kochen (app_foto.js) -->
+  <dialog id="fotoDialog" aria-labelledby="fotoTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div><h2 id="fotoTitle"></h2><p>Euer Foto erscheint auf der Rezeptkarte</p></div>
+        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
+      </div>
+      <div class="sheet-body"><div class="foto-box" id="fotoBox"></div></div>
+    </div>
+  </dialog>
+
   <!-- Eigenes Rezept -->
   <dialog id="recipeDialog">
     <form class="sheet" id="recipeForm">
@@ -510,12 +521,12 @@
         <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
       </div>
       <div class="sheet-body">
-        <label class="field link-part" for="recipeUrl">Link <small>z.B. Betty Bossi, Swissmilk, Fooby, Migusto, Chefkoch, Blogs – auch geteilter Text geht</small></label>
+        <label class="field link-part" for="recipeUrl">Link <small id="recipeLinkSub">z.B. Betty Bossi, Swissmilk, Fooby, Migusto, Chefkoch, Blogs – auch geteilter Text geht</small></label>
         <div class="set-inline link-part">
           <input type="text" inputmode="url" autocomplete="off" id="recipeUrl" placeholder="https://… einfügen">
-          <button class="btn" type="button" id="recipeFetchBtn">Holen</button>
+          <button class="btn link-get" type="button" id="recipeFetchBtn">Holen</button>
         </div>
-        <p class="hint link-part" id="recipeLinkHint" style="padding:0">Klappt der Link nicht: auf der Rezeptseite die Zutaten markieren, kopieren und unten einfügen.</p>
+        <p class="hint link-part link-get" id="recipeLinkHint" style="padding:0">Klappt der Link nicht: auf der Rezeptseite die Zutaten markieren, kopieren und unten einfügen.</p>
         <label class="field">Für wie viele Personen sind die Mengen? <small id="recipeServingsHint">Die Zutaten unten gelten für so viele Personen; Obsonare rechnet dann für eure Esser um.</small>
           <input type="number" id="recipeServings" min="1" max="20" value="4" inputmode="numeric">
         </label>
@@ -543,6 +554,9 @@
         <label class="field">Zubereitung <small>optional</small>
           <textarea id="recipeInstructions" style="min-height:70px;font-family:var(--font)"></textarea>
         </label>
+        <div class="field" role="group" aria-label="Foto vom Gericht">Foto vom Gericht <small>optional, sieht nur eure WG</small>
+          <div class="foto-box" id="recipeFoto"></div>
+        </div>
         <label class="share-toggle"><input type="checkbox" id="recipeShared" checked> Mit allen WGs teilen <small>andere WGs sehen Titel, Zutaten und Zubereitung</small></label>
         <button class="btn dark" type="submit" id="recipeSubmitBtn">Speichern &amp; einplanen</button>
       </div>
@@ -759,6 +773,7 @@
   <script src="app_rezepte.js"></script>
   <script src="app_einlesen.js"></script>
   <script src="app_wahl.js"></script>
+  <script src="app_foto.js"></script>
   <script src="app_alle.js"></script>
   <script src="app_sync.js"></script>
   <script src="app_einstellungen.js"></script>

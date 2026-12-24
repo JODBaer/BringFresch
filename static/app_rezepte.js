@@ -211,6 +211,7 @@
         return;
       }
       importer.deleteCustomRecipe(del.dataset.delete);
+      app.dropFoto(del.dataset.delete);
       renderCatalog();
       renderMyRecipes();
       app.settingsChanged();
@@ -265,7 +266,8 @@
     copying = !!copyOf;
     const base = edit || copyOf;
     $("recipeFormTitle").textContent = edit ? "Rezept bearbeiten" : copyOf ? "Rezept anpassen (eigene Kopie)" : draft ? "Kurz prüfen" : "Eigenes Rezept";
-    $("recipeForm").classList.toggle("nolink", !!draft && !draft.url); // eingelesen ohne Link: gleich zu Titel und Zutaten
+    $("recipeForm").classList.toggle("nolink", !!draft); // eingelesen: gleich zu Titel und Zutaten, Link zum Original unten
+    $("recipeLinkSub").textContent = draft ? "zum Original, optional" : "z.B. Betty Bossi, Swissmilk, Fooby, Migusto, Chefkoch, Blogs – auch geteilter Text geht";
     $("recipeFormSub").textContent = draft ? (draft.estimated ? "Von der KI geschätzt, nicht abgelesen – Mengen anpassen" : `${draft.ingredients.length} ${draft.ingredients.length === 1 ? "Zutat" : "Zutaten"} erkannt – stimmen Mengen und Personen?`) : "Link einer Rezeptseite einfügen oder von Hand eintragen";
     $("recipeSubmitBtn").textContent = state.catalogMode === "save" ? "Speichern" : state.catalogMode === "vote" ? "Speichern & zur Wochenwahl" : "Speichern & einplanen";
     $("recipeServingsHint").textContent = "Die Zutaten unten gelten für so viele Personen; Obsonare rechnet dann für eure Esser um.";
@@ -292,6 +294,7 @@
       // Fleisch in den Zutaten schlägt die Angabe der KI: ein Vegi soll nie Fleisch als «Vegi» sehen
       $("recipeDiet").value = guessMeat(`${draft.title}\n${draft.ingredients.join("\n")}`) ? "fleisch" : draft.diet || "vegi";
     }
+    app.openFormFoto(edit && edit.id);
     $("recipeShared").checked = !(edit && edit.shared === false); // Standard: geteilt
     $("recipeDialog").showModal();
     $("catalogDialog").close();
@@ -316,6 +319,7 @@
   let linkNutrition = null; // { url, n } – Nährwerte, die der WG-Server von der Rezeptseite geholt hat
   async function fetchRecipeLink(force) {
     const link = linkIn($("recipeUrl").value);
+    if (!force && $("recipeForm").classList.contains("nolink")) return; // Zutaten sind schon eingelesen, der Link ist nur das Original
     if (!link) { if (force) toast("Kein Link gefunden – bitte https://… einfügen"); return; }
     if (link === lastFetched && !force) return;
     lastFetched = link;
@@ -349,6 +353,7 @@
       const mode0 = state.catalogMode;
       state.catalogMode = "day";
       $("recipeDialog").close();
+      app.saveFormFoto(known.id);
       toast(`Schon da: ${known.title}`);
       if (mode0 === "save") return;
       return useRecipe(known, mode0);
@@ -359,6 +364,7 @@
     editingId = null;
     $("recipeDialog").close();
     if (!recipe) return;
+    app.saveFormFoto(recipe.id);
     // geänderte Rezepte gelten sofort auch in Plan und Einkaufsliste
     let touched = false;
     for (const plan of [state.plan, otherPlan()]) {
@@ -479,6 +485,7 @@
     if (del) {
       if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "Wirklich?"; return; }
       importer.deleteCustomRecipe(del.dataset.myDel);
+      app.dropFoto(del.dataset.myDel);
       renderMyRecipes();
       app.settingsChanged();
       toast("Rezept gelöscht");

@@ -2,7 +2,7 @@
 
 *Einstellungen + Willkommen: Mitbewohner, Anwesenheit, «Du bist», Verbindung (WG + PIN),*
 
-`static/app_einstellungen.js` · 492 Zeilen · Platz 19 von 24 in der Ladereihenfolge
+`static/app_einstellungen.js` · 492 Zeilen · Platz 20 von 26 in der Ladereihenfolge
 
 ## Benutzt
 

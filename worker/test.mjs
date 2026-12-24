@@ -317,6 +317,28 @@ check(r.status === 200 && r.headers.get("Content-Type") === "image/webp" && (awa
 r = await call("/img?url=" + encodeURIComponent(GM));
 check(r.status === 200 && (await r.arrayBuffer()).byteLength === 5 && imgFetches === 5, `gemuese.ch ohne og:image: erstes Foto der Seite, 640×360 – Issue #9 (${r.status}, ${imgFetches})`);
 await backup(env, new Date("2026-11-10T03:00:00Z"));
+// Eigene Fotos der WG (Joshua 24.12.): pro Rezept eines, nur mit PIN, nicht in der Sicherung
+{
+  const foto = (q, bytes, { pin = "1234", type = "image/jpeg", wg } = {}) => worker.fetch(new Request("https://bf.example.workers.dev/foto?" + q, {
+    method: bytes === undefined ? "GET" : "PUT", headers: { Origin: ORIGIN, "Content-Type": type, "X-WG-PIN": pin, ...(wg ? { "X-WG": wg } : {}) }, ...(bytes ? { body: new Uint8Array(bytes) } : {}) }), env);
+  const JPG = [255, 216, 255, 1, 2], T = 1000;
+  const before = [...store.keys()];
+  check((await foto(`id=custom-1&t=${T}`, JPG, { pin: "falsch" })).status === 401, "Foto nur mit PIN");
+  check((await foto(`id=custom-1&t=${T}`, [60, 104, 116, 109, 108])).status === 400 && (await foto(`id=custom-1&t=${T}`, [255, 216, 255, ...Array(250_001).fill(0)])).status === 400, "Foto: nur echte Bilder bis 250 kB");
+  check((await foto(`id=__proto__&t=${T}`, JPG)).status === 400 && (await foto("id=custom-1&t=abc", JPG)).status === 400, "Foto: ungültige Id oder Stempel abgelehnt");
+  check((await foto(`id=custom-1&t=${T}`, JPG)).status === 200 && (await (await call("/fotos")).json()).fotos["custom-1"] === T, "Foto gespeichert und im Verzeichnis");
+  const back = await foto("id=custom-1");
+  check(back.status === 200 && back.headers.get("Content-Type") === "image/jpeg" && (await back.arrayBuffer()).byteLength === 5, "Foto kommt zurück");
+  check((await foto("id=custom-9")).status === 204, "kein Foto = 204");
+  await foto(`id=custom-1&t=${T - 1}`, [255, 216, 255, 9, 9, 9, 9]);
+  check((await (await foto("id=custom-1")).arrayBuffer()).byteLength === 5, "älteres, nachgereichtes Foto überschreibt das neuere nicht");
+  store.set("w:andere:foto:custom-1", new Uint8Array(JPG));
+  await backup(env, new Date("2026-11-09T03:00:00Z"));
+  const keys = Object.keys(JSON.parse(store.get("backup:2026-11-09")).keys);
+  check(keys.includes("fotos") && !keys.some(k => /foto:/.test(k)), "Sicherung ohne Bilder (auch nicht von weiteren WGs)");
+  check((await foto(`id=custom-1&t=${T + 1}&weg=1`, null)).status === 200 && !store.has("foto:custom-1") && !("custom-1" in (await (await call("/fotos")).json()).fotos), "Foto entfernt");
+  for (const k of [...store.keys()]) if (!before.includes(k)) store.delete(k);
+}
 // Verkleinerte Fassung vom Handy (Joshua 19.11.: komprimiert auf Cloudflare): ersetzt nur ein vorhandenes, grösseres Original
 const putImg = (link, bytes, type = "image/jpeg", pin = "1234") => worker.fetch(new Request("https://bf.example.workers.dev/img?url=" + encodeURIComponent(link), {
   method: "PUT", headers: { Origin: ORIGIN, "Content-Type": type, ...(pin ? { "X-WG-PIN": pin } : {}) }, body: new Uint8Array(bytes) }), env);

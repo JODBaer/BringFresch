@@ -2,12 +2,13 @@
 
 *Rezepte & Saison: Saisonliste, Rezeptsuche, Katalog (Gericht wählen), eigenes Rezept, Webseiten,*
 
-`static/app_rezepte.js` · 518 Zeilen · Platz 14 von 24 in der Ladereihenfolge
+`static/app_rezepte.js` · 525 Zeilen · Platz 14 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
 - [app.js](app.md) (33): `CORE`, `DATA`, `DAYS`, `DEFAULT_SERVINGS`, `DIET_LABEL`, `MONTHS`, `SEARCH_SITE_KEY`, `SITES_KEY`, `allRecipes`, `copyText`, `currentMonth`, `effectiveDiet`, `esc`, `fitsDiet`, `guessMeat`, `importer`, `inSeason`, `load`, `makeDay`, `meMember`, `nutritionHTML`, `otherPlan`, `pickRecipe`, `popularCounts`, `recipeByLink`, `recipeHref`, `refresh`, `save`, `savePlan`, `searchKey`, `searchName`, `state`, `toast`
 - [app_wahl.js](app_wahl.md) (5): `imgSpan`, `pushCandidates`, `renderVote`, `saveVote`, `watchImages`
+- [app_foto.js](app_foto.md) (3): `dropFoto`, `openFormFoto`, `saveFormFoto`
 - [app_sync.js](app_sync.md) (3): `api`, `connected`, `settingsChanged`
 - [app_plan.js](app_plan.md) (2): `countDish`, `renderDays`
 - [app_einlesen.js](app_einlesen.md) (1): `photoForLink`

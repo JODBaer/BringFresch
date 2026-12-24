@@ -13,6 +13,7 @@
 - [worker/auth.js](worker-auth.md)
 - [worker/bring.js](worker-bring.md)
 - [worker/einladung.js](worker-einladung.md)
+- [worker/fotos.js](worker-fotos.md)
 - [worker/freigabe.js](worker-freigabe.md)
 - [worker/index.js](worker-index.md)
 - [worker/push.js](worker-push.md)

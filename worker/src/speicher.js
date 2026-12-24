@@ -7,7 +7,7 @@ export async function backup(env, now = new Date()) {
   let cursor;
   do {
     const page = await env.WG.list({ cursor });
-    for (const k of page.keys) if (!/^(backup|fail|lock|img):|^bringtoken$/.test(k.name)) keys[k.name] = await env.WG.get(k.name);
+    for (const k of page.keys) if (!/^(backup|fail|lock|img):|^bringtoken$|^(w:[^:]+:)?foto:/.test(k.name)) keys[k.name] = await env.WG.get(k.name);
     cursor = page.list_complete === false ? page.cursor : undefined;
   } while (cursor);
   await env.WG.put("backup:" + day, JSON.stringify({ day, keys }), { expirationTtl: 30 * 86400 });

@@ -45,7 +45,7 @@
   <p>Verantwortlich: Joshua Baer, Kontakt über <a href="https://github.com/jodbaer/BringFresch/issues" target="_blank" rel="noopener">GitHub</a>. Es gelten das Schweizer Datenschutzgesetz (DSG) und, soweit anwendbar, die EU-DSGVO.</p>
   <h3>Welche Daten?</h3>
   <ul>
-    <li><b>Für die WG gespeichert:</b> Vornamen der Mitbewohner:innen, Ernährung (Fleisch/Vegi/Vegan), wer an welchem Tag mitisst, Wochenplan, Stimmen der Wochenwahl, Grundvorrat, Znacht-Zeit, eigene Rezepte und Rezept-Webseiten.</li>
+    <li><b>Für die WG gespeichert:</b> Vornamen der Mitbewohner:innen, Ernährung (Fleisch/Vegi/Vegan), wer an welchem Tag mitisst, Wochenplan, Stimmen der Wochenwahl, Grundvorrat, Znacht-Zeit, eigene Rezepte und Rezept-Webseiten sowie Fotos, die ihr selbst zu einem Gericht hinzufügt (auf dem Handy verkleinert, ohne Standort und Kameradaten, nur für eure WG sichtbar, auch bei geteilten Rezepten).</li>
     <li><b>Nur auf deinem Handy:</b> WG-Name, PIN, «Ich bin», Stil und Farben.</li>
     <li><b>Bring!:</b> Die Artikel, die ihr auf eure Bring!-Liste schickt, liegen bei Bring! (Bring! Labs AG, Zürich). Dort gelten deren Bestimmungen.</li>
     <li><b>Hofläden &amp; Märkte:</b> Es werden keine Kartenbilder geladen. «Route» öffnet auf deinen Wunsch Apple Karten (iPhone) bzw. Google Maps (Android) mit dem Ziel. Deinen Standort fragt die App nur, wenn du «Standort verwenden» antippst. Er bleibt auf dem Handy, wird nicht gespeichert und nicht gesendet (gemerkt wird nur ja/nein). Die Liste der Orte stammt aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL), teils ergänzt aus discover.swiss (offene Daten, CC BY-SA, Quelle: Schweiz Tourismus und Partner), die besonderen Märkte pflegen wir von Hand nach den Seiten der Veranstalter.</li>
@@ -55,7 +55,7 @@
   <h3 id="dienste">Wo läuft was?</h3>
   <ul>
     <li><b>Die App selbst – GitHub Pages</b> (GitHub Inc., USA): Von dort lädt dein Handy die Seite, die Programmteile, die Schrift und die Rezept- und Hofladen-Listen. Danach läuft die App auch offline aus dem Speicher deines Handys. GitHub speichert keine WG-Daten, kann aber technische Zugriffsdaten wie die IP-Adresse kurz protokollieren.</li>
-    <li><b>WG-Server – Cloudflare Workers und KV</b> (Cloudflare Inc., USA, weltweite Rechenzentren): Hier liegen die WG-Daten von oben, dazu die tägliche Sicherung. Der WG-Server erledigt auch alles, was nach draussen geht: Er spricht mit Bring!, holt beim Einfügen eines Rezept-Links die Zutaten und für die Wochenwahl das Vorschaubild von der Rezeptseite und liefert das Kalender-Abo. Die Rezeptseite sieht dabei den WG-Server, nicht dein Handy. Die Übermittlung ist verschlüsselt (HTTPS). Cloudflare ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert.</li>
+    <li><b>WG-Server – Cloudflare Workers und KV</b> (Cloudflare Inc., USA, weltweite Rechenzentren): Hier liegen die WG-Daten von oben, dazu die tägliche Sicherung (ohne Fotos). Der WG-Server erledigt auch alles, was nach draussen geht: Er spricht mit Bring!, holt beim Einfügen eines Rezept-Links die Zutaten und für die Wochenwahl das Vorschaubild von der Rezeptseite und liefert das Kalender-Abo. Die Rezeptseite sieht dabei den WG-Server, nicht dein Handy. Die Übermittlung ist verschlüsselt (HTTPS). Cloudflare ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert.</li>
     <li><b>Bring!</b> (Bring! Labs AG, Zürich): Nur der WG-Server spricht mit Bring!, über ein eigenes Bot-Konto. Dein Handy schickt nichts direkt an Bring!. Ohne WG-Server teilst oder kopierst du die Liste selbst.</li>
     <li><b>Kalender-Abo</b> (nur wenn du es einrichtest): Deine Kalender-App, z.B. Apple oder Google Kalender, holt dann regelmässig über einen geheimen Link beim WG-Server ab: Gericht, Uhrzeit und wer mitisst. Beim Kalender-Anbieter gelten dessen Bestimmungen. Abmelden kannst du das Abo jederzeit in deiner Kalender-App.</li>
     <li><b>Hofläden &amp; Märkte – OpenStreetMap und discover.swiss</b>: Dein Handy fragt diese Dienste nie. Ein automatischer Ablauf auf GitHub (GitHub Actions) holt die Orte und Öffnungszeiten regelmässig bei OpenStreetMap (Overpass) und bei discover.swiss (Infocenter OpenData, Schweiz Tourismus und Partner) und legt sie als Liste in die App. Dabei werden keine Daten von euch oder eurer WG gesendet.</li>
@@ -65,7 +65,7 @@
   <h3>Wie lange?</h3>
   <ul>
     <li>Stimmen der Wochenwahl: 3 Wochen. Pläne einzelner Wochen: 5 Wochen. Tägliche Sicherung: 30 Tage.</li>
-    <li>Mitbewohner, Vorrat und Rezepte bleiben, bis ihr sie löscht oder die WG aufgelöst wird.</li>
+    <li>Mitbewohner, Vorrat, Rezepte und Fotos bleiben, bis ihr sie löscht oder die WG aufgelöst wird.</li>
   </ul>
   <h3>Deine Rechte</h3>
   <p>Du kannst Auskunft, Berichtigung oder Löschung verlangen. Dich selbst kannst du jederzeit unter Einstellungen → Mitbewohner entfernen. Willst du eine ganze WG löschen lassen, melde dich über GitHub. Die Daten verschwinden dann spätestens nach 30 Tagen auch aus der Sicherung.</p>
