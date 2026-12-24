@@ -2,7 +2,7 @@
 
 *Obsonare Worker: kleine Brücke zwischen der Handy-App und Bring! + gemeinsamer WG-Speicher.*
 
-`worker/src/index.js` · 203 Zeilen
+`worker/src/index.js` · 208 Zeilen
 
 ## Importiert
 
@@ -12,6 +12,7 @@
 - [worker/speicher.js](worker-speicher.md)
 - [worker/bring.js](worker-bring.md)
 - [worker/kalender.js](worker-kalender.md)
+- [worker/fotos.js](worker-fotos.md)
 - [worker/rezept.js](worker-rezept.md)
 - [worker/geteilt.js](worker-geteilt.md)
 - [worker/freigabe.js](worker-freigabe.md)
@@ -32,6 +33,8 @@
 - `/cal` ← keine App-Datei (Kurzbefehl, Kalender, Werkzeug oder Test-Server)
 - `/cal-link` ← [app_einstellungen.js](app_einstellungen.md)
 - `/erinnerung` ← [app_push.js](app_push.md)
+- `/foto` ← [app_foto.js](app_foto.md)
+- `/fotos` ← [app_foto.js](app_foto.md)
 - `/health` ← keine App-Datei (Kurzbefehl, Kalender, Werkzeug oder Test-Server)
 - `/img` ← [app_wahl.js](app_wahl.md)
 - `/invite` ← [app_einladen.js](app_einladen.md)

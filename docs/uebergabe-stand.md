@@ -8,6 +8,7 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 - **In `main` und damit für die Test-App, wartet auf «Freigeben»:** PR 66 (Kacheln etwas kürzer, Rezepte 3 pro Zeile, Titelbalken fährt weg) und PR 77 («Vorschlag» und «Wählen» im Plan, Einkauf vergisst keine Sorten mehr, Issues #67–#70).
 - **Offene Pull Requests, noch nicht in `main`** (Stand 24.12., kurz nach Mitternacht; auf GitHub nachsehen):
   - PR 78: Gerichte per «Foto mit KI» und Text einfügen (plan.md Schritt 5)
+  - Eigene Fotos zu Gerichten (Rezept-Formular, nach «gekocht») und Link zum Original beim Einlesen (24.12.)
   - PR 79: Reiter «Auf Bring!» zeigt die ganze Bring!-Liste
   - PR 81: Zurück-Geste auf Android (Issue #76), noch am echten Handy prüfen
 - **In Arbeit, noch ohne PR:** Seite «Kochen» mit Durchstreichen im Plan = gekocht (Schritt 6).

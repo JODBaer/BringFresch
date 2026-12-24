@@ -2,11 +2,11 @@
 
 *Einstellungen + Willkommen: Mitbewohner, Anwesenheit, «Du bist», Verbindung (WG + PIN),*
 
-`static/app_einstellungen.js` · 492 Zeilen · Platz 19 von 24 in der Ladereihenfolge
+`static/app_einstellungen.js` · 512 Zeilen · Platz 20 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
-- [app.js](app.md) (29): `APP_VERSION`, `CORE`, `DAYS`, `DEFAULT_SYNC_URL`, `DIET_LABEL`, `DINNER_KEY`, `DONATE_URL`, `LIVE_URL`, `ME_KEY`, `PLAN_UPDATED_KEY`, `SETTINGS_UPDATED_KEY`, `STORE`, `SYNC_KEY`, `TERMS_KEY`, `TEST_URL`, `WELCOME_KEY`, `copyText`, `esc`, `initialsMap`, `load`, `otherPlan`, `portionsFor`, `refresh`, `save`, `saveMembers`, `savePlan`, `shownWeek`, `state`, `toast`
+- [app.js](app.md) (30): `APP_VERSION`, `CORE`, `DAYS`, `DEFAULT_SYNC_URL`, `DIET_LABEL`, `DINNER_KEY`, `DONATE_URL`, `KEYS`, `LIVE_URL`, `ME_KEY`, `PLAN_UPDATED_KEY`, `SETTINGS_UPDATED_KEY`, `STORE`, `SYNC_KEY`, `TERMS_KEY`, `TEST_URL`, `WELCOME_KEY`, `copyText`, `esc`, `initialsMap`, `load`, `otherPlan`, `portionsFor`, `refresh`, `save`, `saveMembers`, `savePlan`, `shownWeek`, `state`, `toast`
 - [app_sync.js](app_sync.md) (16): `api`, `applySettings`, `connected`, `forgetWgStand`, `pullShared`, `pushNextNow`, `pushPlanNow`, `pushSettingsNow`, `runPullSync`, `schedulePlanPush`, `setBase`, `setBringList`, `setSyncStatus`, `settingsChanged`, `syncNow`, `wgSettings`
 - [app_plan.js](app_plan.md) (2): `renderDays`, `toggleEater`
 - [app_wahl.js](app_wahl.md) (2): `markWahl`, `myId`

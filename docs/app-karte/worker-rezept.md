@@ -2,7 +2,7 @@
 
 *Rezept-Link importieren (schema.org) und Vorschaubild zum Rezept*
 
-`worker/src/rezept.js` · 209 Zeilen
+`worker/src/rezept.js` · 213 Zeilen
 
 ## Importiert
 
@@ -10,6 +10,7 @@
 
 ## Importiert von
 
+- [worker/fotos.js](worker-fotos.md)
 - [worker/index.js](worker-index.md)
 
 ---

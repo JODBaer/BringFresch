@@ -2,7 +2,7 @@
 
 *Rezept einlesen («+ Einfügen»: Foto mit KI, Text) und eigene Rezepte lesen (#readDialog). plan.md Schritt 5.*
 
-`static/app_einlesen.js` · 148 Zeilen · Platz 15 von 24 in der Ladereihenfolge
+`static/app_einlesen.js` · 148 Zeilen · Platz 15 von 26 in der Ladereihenfolge
 
 ## Benutzt
 

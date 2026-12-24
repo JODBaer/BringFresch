@@ -10,6 +10,7 @@
   const { COOK_KEY } = STORE.KEYS;
   const dialog = $("cookDialog");
   let cooking = null; // { key, done } des offenen Gerichts
+  let dish = null;
 
   // Link ins Web: eigene Rezepte mit Zubereitung führen sonst zum Lese-Blatt (#rezept=…), hier zählt nur das Original
   function webLink(day) {
@@ -55,6 +56,7 @@
     // Häkchen bleiben, wenn die App zwischendurch neu lädt (Rezept im Browser), aber nur für dieses Gericht an diesem Tag
     const key = [state.viewNext ? nextWeekKey() : weekKey(), idx, day.id || day.title, day.season_key || ""].join("|");
     const saved = load(COOK_KEY, null);
+    dish = day;
     cooking = saved && saved.key === key && Array.isArray(saved.done) ? saved : { key, done: [] };
 
     const extras = CORE.dayExtras(day, state.members);
@@ -69,13 +71,15 @@
       <div class="cook-list" role="group" aria-label="Dazu">${extras.map((x, i) => row(`d${i}`, CORE.formatCookAmount(x.amount, x.unit, x.name, 1), CORE.cleanIngredient(x.name).name, x.who ? `für ${x.who}` : "")).join("")}</div>` : ""}
       ${steps.length ? `<p class="label">Anleitung</p><ol class="cook-steps">${steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
       ${other && (steps.length || day.source_url) ? `<p class="hint cook-note">Mengen ${steps.length ? "in der Anleitung" : "auf der Rezeptseite"} gelten für ${servings} Portionen, die Liste oben für ${portions}.</p>` : ""}
-      ${href ? `<a class="btn${steps.length ? "" : " primary"} cook-link" href="${esc(href)}" target="_blank" rel="noopener">${own ? "Original ↗" : esc(recipeLinkLabel(day))}</a>` : ""}`;
+      ${href ? `<a class="btn${steps.length ? "" : " primary"} cook-link" href="${esc(href)}" target="_blank" rel="noopener">${own ? "Original ↗" : esc(recipeLinkLabel(day))}</a>` : ""}
+      <button type="button" class="btn cook-link" data-cook-foto>📷 Foto vom Gericht</button>`;
     dialog.showModal();
     $("cookBody").scrollTop = 0;
     stayAwake();
   }
 
   $("cookBody").addEventListener("click", e => {
+    if (e.target.closest("[data-cook-foto]")) return app.openFoto(dish);
     const b = e.target.closest("[data-i]");
     if (!b) return;
     const id = b.dataset.i, on = !cooking.done.includes(id);
