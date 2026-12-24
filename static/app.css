@@ -239,9 +239,11 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 /* Titelbalken der Wochenwahl (Issue #65): liegt über der Liste, fährt beim Hinunterscrollen weg und beim Hochscrollen wieder her.
    Die Liste behält ihre Höhe, darum springt nichts. --vote-head = sichtbare Höhe (app_wahl.js) */
 #voteDialog .sheet { position: relative; }
-#voteDialog .sheet-head { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: var(--bg); transition: transform .22s ease; }
-#voteDialog .sheet-body { padding-top: var(--vote-head-h, 72px); }
-#voteDialog.head-off .sheet-head { transform: translateY(-100%); }
+#voteDialog .sheet-head { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: var(--bg); transition: top .22s ease; }
+/* Platz für den Balken am ersten Element, nicht als padding der Liste: das padding zählte beim klebenden Kopf «Rezepte» doppelt (Lücke) */
+#voteDialog .vote-bar { margin-top: var(--vote-head-h, 72px); }
+/* auch «top» wie beim Kopf «Rezepte» (kein transform), damit beide im gleichen Bild fahren */
+#voteDialog.head-off .sheet-head { top: calc(-1 * var(--vote-head-h, 72px)); }
 #voteRankLabel { scroll-margin-top: var(--vote-head-h, 72px); }
 @media (prefers-reduced-motion: reduce) { #voteDialog .sheet-head, .vote-rz-head { transition: none; } }
 /* Wahl: 2 Spalten auf dem Handy, Rezepte darunter 3; mehr Spalten nur auf dem Desktop (Joshua 17.12., Issue #63) */
