@@ -2,7 +2,7 @@
 
 *Antworten, Fehler, CORS und sicheres Abrufen fremder Seiten*
 
-`worker/src/http.js` · 55 Zeilen
+`worker/src/http.js` · 56 Zeilen
 
 ## Importiert
 

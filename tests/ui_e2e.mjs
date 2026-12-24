@@ -1162,9 +1162,14 @@ await step(A, "Foto mit KI: Anweisung kopiert, Antwort eingefügt, geprüft, ges
   await tap(A, "#recipeSubmitBtn");
   await toastIs(A, /Grosis Rösti gespeichert/);
   // noch ohne WG: das Foto liegt auf dem Handy und zeigt sich auf der Karte (hoch geht es nach dem Verbinden, siehe «WG-PIN»)
+  await goTab(A, "season"); // nach dem Neuladen steht die App auf dem Plan
+  await clearToasts(A);
+  await typeInto(A, "#allSearch", "Grosis");
   await until(A, () => !!document.querySelector('#allList [data-img^="foto:custom-"]'), "Karte vom neuen Rezept kennt das Foto nicht");
   await A.page.$eval('#allList [data-img^="foto:custom-"]', e => e.scrollIntoView({ block: "center" })); // Bilder laden erst, wenn sie sichtbar sind
   await until(A, () => [...document.querySelectorAll('#allList [data-img^="foto:custom-"]')].some(e => e.classList.contains("ok") && /blob:/.test(e.style.backgroundImage)), "Foto fehlt auf der Rezeptkarte");
+  await shot(A, "10h3-foto-karte");
+  await A.page.$eval("#allSearch", e => { e.value = ""; e.dispatchEvent(new Event("input")); });
   expect(await A.page.evaluate(() => JSON.parse(localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Grosis Rösti").source_url === "https://example.org/roesti"), "Link zum Original nicht gespeichert");
   await A.page.evaluate(() => { const a = document.createElement("a"); a.href = "#rezept=" + JSON.parse(localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Grosis Rösti").id; document.body.append(a); a.click(); a.remove(); });
   await until(A, () => document.getElementById("readDialog").open && /reiben/.test(document.getElementById("readSteps").textContent), "Zubereitung nicht lesbar");

@@ -2,6 +2,24 @@
 
 > **Stand 24.12.2026: nichts davon ist in `main`.** Speicher und Cache heissen dort weiter `bringfrisch_*`; die Umbenennung liegt nur auf dem Zweig `ccr-315f8b43-5aq49r`. Der Text unten beschreibt den Zustand nach dem Umbau, zuerst [Übergabe: Obsonare 2.0.0](uebergabe-obsonare-2.md) lesen.
 
+## Entscheid 24.12.2026: App-Adresse `https://obsonare.pages.dev`
+
+Joshua will die Adresse so kurz wie möglich mit «obsonare», gratis. Das ersetzt Abschnitt 3 (Repo umbenennen).
+Dazu will er eine eigene, internationale Domain **bear-eng.com** kaufen (noch nicht gekauft). Soll die App später dort laufen
+(z.B. `obsonare.bear-eng.com`, gleiches Cloudflare-Pages-Projekt), dann **vor** Schritt 2 entscheiden, sonst zieht die WG zweimal um.
+
+1. **Zusätzlich veröffentlichen** (Job `neue-adresse` in `deploy-pages.yml`, CORS in `worker/src/http.js`): Jeder Release geht an
+   beide Adressen, für die WG ändert sich nichts. Der Token `CLOUDFLARE_API_TOKEN` braucht «Account · Cloudflare Pages · Edit».
+   Joshua testet dort Anmelden, Einladungslink, Home-Bildschirm und Benachrichtigungen.
+2. **Umstellen, erst auf Joshuas Go:** `LIVE_URL`, README und Tests auf die neue Adresse. Unter der alten Adresse bleibt nur eine
+   Weiterleitung (`index.html` und `static/index.html`), die `location.search` und `location.hash` mitnimmt (Einladungslinks,
+   `#plan=`), und ein `static/sw.js`, das die alten Caches löscht und sich abmeldet.
+   Das Repo nicht umbenennen, sonst verschwindet die alte Adresse.
+
+Andere Adresse = leerer Speicher: Jedes Handy meldet sich einmal neu an (Einladungslink oder WG-Name + PIN), stellt Farben und
+Benachrichtigungen neu ein und legt das Symbol neu an. Plan, Vorrat, Rezepte und Stimmen liegen auf dem WG-Server und bleiben.
+Die Kalender-Abos zeigen auf den WG-Server und bleiben auch.
+
 Stand 14.11.2026. Der Name in der App ist umgestellt (v2.0.0), ebenso die Speicher auf dem Handy
 (`bringfrisch_…` → `obsonare_…`, alte Daten werden beim ersten Start übernommen, `static/store.js`)
 und der Cache des Service Workers. Was noch fehlt, sind die **Adressen**. Sie brauchen Zugangsdaten
