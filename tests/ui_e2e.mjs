@@ -2166,7 +2166,7 @@ await step(B, "Plan verschieben: Gericht lange drücken (hebt sich, wackelt), au
   await until(B, () => !document.getElementById("msheet").classList.contains("show"), "✕ schliesst nicht");
 });
 
-await step(B, "Kochseite: Zutaten abhaken, Link; heute durchstreichen = gekocht, nach links = zurück, nach links offen = Menü", async () => {
+await step(B, "Kochseite: Zutaten abhaken, Link; heute nach rechts wischen = gekocht (Zeile hängt am Finger, Feld «Gekocht»), nach links = zurück, nach links offen = Menü", async () => {
   await goTab(B, "plan");
   const today = await B.page.evaluate(() => (new Date().getDay() + 6) % 7);
   const row = `.prow[data-i="${today}"]`;
@@ -2180,8 +2180,18 @@ await step(B, "Kochseite: Zutaten abhaken, Link; heute durchstreichen = gekocht,
   await tap(B, `${row} .pday`); // zu: heute geht es auch zugeklappt
   await settle(B);
   const y = await B.page.$eval(`${row} .t`, t => { const b = t.getBoundingClientRect(); return b.top + b.height / 2; });
+  // langsam ziehen: die Zeile hängt am Finger, das Feld «Gekocht» wird ab 88 px scharf; zurückgezogen passiert nichts
+  const t = B.page.touchscreen;
+  const pull = () => B.page.$eval(row, r => [r.style.transform, (r.querySelector(".swfield") || {}).className, (r.querySelector(".swfield") || {}).textContent].join("|"));
+  await t.touchStart(90, y);
+  for (const x of [110, 150, 200]) await t.touchMove(x, y);
+  expect((await pull()) === "translateX(96px)|swfield cook armed|Gekocht", `Zeile hängt nicht am Finger: ${await pull()}`);
+  await t.touchMove(130, y);
+  expect((await pull()) === "translateX(26px)|swfield cook|Gekocht", `zurückziehen löst nicht: ${await pull()}`);
+  await t.touchEnd();
+  await until(B, s => !document.querySelector(".swfield") && !document.querySelector(s).classList.contains("cooked"), "abgebrochenes Wischen räumt nicht auf", row);
   await swipe(B, 90, y, 230, y);
-  await until(B, s => document.querySelector(s).classList.contains("cooked"), "durchstreichen hakt nicht ab", row);
+  await until(B, s => document.querySelector(s).classList.contains("cooked"), "nach rechts wischen setzt nicht gekocht", row);
   await toastIs(B, /gekocht/);
   await swipe(B, 230, y, 90, y);
   await until(B, s => !document.querySelector(s).classList.contains("cooked"), "nach links nimmt es nicht zurück", row);
