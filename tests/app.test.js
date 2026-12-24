@@ -546,14 +546,14 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   const sw = (i, dx) => { const mk = (t, x) => { const e = new kw.Event(t, { bubbles: true }); e.touches = e.changedTouches = [{ clientX: x, clientY: 200 }]; return e; }; const el = r(i).querySelector(".t"); el.dispatchEvent(mk("touchstart", 150)); el.dispatchEvent(mk("touchmove", 150 + dx)); el.dispatchEvent(mk("touchend", 150 + dx)); };
   const menu = () => kd.getElementById("msheet").classList.contains("show");
   sw(1, 100);
-  check(A.state.plan[1].cooked === true && r(1).classList.contains("cooked"), "heute durchstreichen (nach rechts) = gekocht, auch zugeklappt");
+  check(A.state.plan[1].cooked === true && r(1).classList.contains("cooked"), "heute nach rechts wischen = gekocht, auch zugeklappt");
   sw(0, 100);
-  check(!A.state.plan[0].cooked, "anderer Tag zugeklappt: nichts durchgestrichen");
+  check(!A.state.plan[0].cooked, "anderer Tag zugeklappt: nichts passiert");
   r(0).querySelector(".pday").click();
   sw(0, 40);
-  check(!A.state.plan[0].cooked && !r(0).classList.contains("striking"), "zu kurz gewischt: nichts");
+  check(!A.state.plan[0].cooked && !r(0).classList.contains("sliding") && !r(0).style.transform && !kd.querySelector(".swfield"), "zu kurz gewischt: Zeile gleitet zurück, nichts gekocht");
   sw(0, 100);
-  check(A.state.plan[0].cooked === true, "anderer Tag aufgeklappt: durchstreichen geht");
+  check(A.state.plan[0].cooked === true, "anderer Tag aufgeklappt: nach rechts wischen geht");
   A.normalizePlan(); A.refresh();
   check(A.state.plan[0].cooked === true && r(0).classList.contains("cooked"), "«gekocht» bleibt beim Nachziehen der Rezeptdaten");
   sw(0, -100);
