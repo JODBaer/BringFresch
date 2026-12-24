@@ -990,6 +990,20 @@ await step(A, "Rezepte & Saison: Monat wechseln zeigt andere Saison", async () =
   await choose(A, "#monthSelect", "11");
 });
 
+await step(A, "Beim Scrollen: Leiste oben klein, Filter der Rezepte bleiben darunter stehen; ganz oben wieder gross (Issue #82)", async () => {
+  await goTab(A, "season");
+  const h = () => A.page.$eval("#appbar", b => Math.round(b.getBoundingClientRect().height));
+  const big = await h();
+  await A.page.evaluate(() => { document.getElementById("scroller").scrollTop = 600; });
+  await sleep(400);
+  const m = await A.page.evaluate(() => ({ bar: document.getElementById("appbar").getBoundingClientRect().bottom, top: document.querySelector("#recipeFilters button").getBoundingClientRect().top }));
+  expect((await h()) < big - 10, "Leiste wird nicht kleiner");
+  expect(m.top >= m.bar && m.top < m.bar + 80, `Filter nicht oben angeheftet: ${JSON.stringify(m)}`);
+  await A.page.evaluate(() => { document.getElementById("scroller").scrollTop = 0; });
+  await sleep(400);
+  expect((await h()) === big, "Leiste oben nicht wieder gross");
+});
+
 await step(A, "Rezepte = Alle Rezepte: Einfach im November oben, 3 pro Zeile, 6 + «Alle zeigen», zuklappen, Tag wählen = einplanen, Rückgängig, Suche", async () => {
   await goTab(A, "season");
   await noHScroll(A, "Rezepte");
@@ -1107,6 +1121,8 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   await A.page.evaluate(() => { document.querySelector("main").scrollTop = 99999; });
   await sleep(200);
   expect(await A.page.$eval("#addRecipeBtn", b => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && getComputedStyle(b).position === "fixed"; }), "«+ Einfügen» nicht angeheftet");
+  await A.page.evaluate(() => { document.querySelector("main").scrollTop = 700; });
+  await sleep(300);
   expect(await A.page.$eval(".all-sub", b => { const r = b.getBoundingClientRect(), m = document.querySelector("main").getBoundingClientRect(); return r.bottom > m.top && r.top < m.top + 200; }), "Woche (KW) bleibt beim Scrollen nicht oben");
   await A.page.evaluate(() => { document.querySelector("main").scrollTop = 0; });
   await tap(A, "#addRecipeBtn");
@@ -1649,24 +1665,15 @@ await step(B, "Darunter «Rezepte» wie der Reiter (3 Spalten): Karte umdrehen, 
   await until(B, () => document.querySelector("#voteDialog .sheet-body").scrollTop < 5, "«↑ Wochenwahl» springt nicht nach oben");
 });
 
-await step(B, "Titelbalken der Wochenwahl: hinunterscrollen = weg, etwas hinauf = wieder da, ✕ tippbar (Issue #65)", async () => {
-  const scrollBy = dy => B.page.evaluate(dy => document.querySelector("#voteDialog .sheet-body").scrollBy({ top: dy, behavior: "instant" }), dy);
-  const bottom = () => B.page.$eval("#voteDialog .sheet-head", h => h.getBoundingClientRect().bottom);
-  await scrollBy(900);
-  await until(B, () => document.querySelector("#voteDialog .sheet-head").getBoundingClientRect().bottom <= 1, "Titelbalken bleibt beim Hinunterscrollen stehen");
-  await scrollBy(-60);
-  await until(B, () => document.querySelector("#voteDialog .sheet-head").getBoundingClientRect().top >= -1, "Titelbalken kommt beim Hochscrollen nicht wieder");
-  expect((await bottom()) > 40, "Titelbalken ohne Höhe");
-  expect(await B.page.evaluate(() => { const r = document.querySelector("#voteDialog [data-close]").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && !!e.closest("[data-close]"); }), "✕ ist verdeckt");
-  // Kopf «Rezepte» klebt ohne Lücke am oberen Rand bzw. am Titelbalken
-  const gap = () => B.page.evaluate(() => document.getElementById("voteRzHead").getBoundingClientRect().top - Math.max(0, document.querySelector("#voteDialog .sheet-head").getBoundingClientRect().bottom));
+await step(B, "Titel der Wochenwahl bleibt beim Scrollen stehen, «Rezepte» klebt ohne Lücke darunter (Issue #82, #84, #91)", async () => {
   await B.page.evaluate(() => { document.querySelector("#voteDialog .sheet-body").scrollTop = document.getElementById("voteMore").offsetTop + 300; });
-  await sleep(400);
-  expect(Math.abs(await gap()) <= 1, `Lücke über «Rezepte» beim Hinunterscrollen: ${await gap()} px`);
-  await scrollBy(-60);
-  await sleep(400);
-  expect(Math.abs(await gap()) <= 1, `Lücke zwischen Titelbalken und «Rezepte» beim Hochscrollen: ${await gap()} px`);
-  await scrollBy(-5000);
+  for (const dy of [200, -60]) {
+    await B.page.evaluate(dy => document.querySelector("#voteDialog .sheet-body").scrollBy({ top: dy, behavior: "instant" }), dy);
+    await sleep(300);
+    const m = await B.page.evaluate(() => { const h = document.querySelector("#voteDialog .sheet-head").getBoundingClientRect(); return { top: h.top, gap: document.getElementById("voteRzHead").getBoundingClientRect().top - h.bottom }; });
+    expect(Math.abs(m.top) <= 1 && Math.abs(m.gap) <= 1, `Titel oder «Rezepte» falsch: ${JSON.stringify(m)}`);
+  }
+  await B.page.evaluate(() => { document.querySelector("#voteDialog .sheet-body").scrollTop = 0; });
 });
 
 await step(B, "WG-Ranking: Tag pro Gericht (Vorschlag Mi ★), antippen = Mo–So, belegter Tag tauscht, zurück auf Mi", async () => {
@@ -2313,7 +2320,7 @@ await step(C, "Chip → nächste Woche: 7 Tage «noch offen», nichts einzukaufe
   await until(C, () => document.getElementById("secTitle").textContent === "Nächste Woche" && document.querySelectorAll("#days .prow.unplanned").length === 7, "nächste Woche nicht offen");
   expect((await text(C, "#weekLabel")) === "KW 47 · nächste Woche" && (await text(C, "#weekChip")) === "← KW 46", "Beschriftung");
   expect((await titles(C)).every(t => t === "noch offen"), "Titel nicht «noch offen»");
-  expect((await text(C, "#shopSummary")) === "Nächste Woche (KW 47)" && (await count(C, "#shopList [data-shop]")) === 0, await text(C, "#shopSummary"));
+  expect((await count(C, "#shopList [data-shop]")) === 0, "offene Woche kauft etwas ein");
   await tap(C, '.prow[data-i="0"] .pday');
   await until(C, () => /Noch kein Menü/.test(document.querySelector('.prow[data-i="0"] .ing').textContent), "Hinweis im offenen Tag fehlt");
   await tap(C, '.prow[data-i="0"] .pday');
@@ -2329,7 +2336,7 @@ await step(C, "Offenen Tag planen: Gericht wählen, Plan der KW 47 beim WG-Serve
   // über die Id: ein Grundrezept heisst im Plan «… mit Lauch» (Add-on Saison)
   await until(C, pid => String(window.BF_APP.state.plan[0].id) === pid && !document.querySelector('.prow[data-i="0"]').classList.contains("unplanned"), "Tag nicht geplant", pid);
   const t = await text(C, '.prow[data-i="0"] .t');
-  await until(C, () => !/ 0 Zutaten/.test(document.getElementById("shopSummary").textContent), "Einkauf zählt den geplanten Tag nicht");
+  await until(C, () => window.BF_APP.state.shopping.length > 0, "Einkauf zählt den geplanten Tag nicht");
   await waitPushed(C);
   const doc = kvJson("plan:2026-W47");
   expect(doc && doc.plan[0].title === t && doc.plan.slice(1).every(d => d.empty), "KW 47 nicht beim Server");
@@ -2348,6 +2355,14 @@ await step(C, "Chip zurück, dann seitlich wischen: nächste Woche und zurück",
   await settle(C);
   await swipe(C, 60, y, 340, y);
   await until(C, () => document.getElementById("secTitle").textContent === "Wochenplan", "Wischen nach rechts wechselt nicht");
+  // auch neben den Tagen (Issue #90): über die Überschrift wischen
+  await settle(C);
+  const hy = await C.page.$eval("#secTitle", t => { const b = t.getBoundingClientRect(); return b.top + b.height / 2; });
+  await swipe(C, 340, hy, 60, hy);
+  await until(C, () => document.getElementById("secTitle").textContent === "Nächste Woche", "Wischen neben den Tagen wechselt nicht");
+  await settle(C);
+  await swipe(C, 60, hy, 340, hy);
+  await until(C, () => document.getElementById("secTitle").textContent === "Wochenplan", "Zurückwischen neben den Tagen wechselt nicht");
 });
 
 let w47 = [];

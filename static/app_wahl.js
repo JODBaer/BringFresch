@@ -420,28 +420,7 @@
   }
   const carryIds = week => { const prev = prevWeekKey(week); return prev ? CORE.carryOver(load(voteKey(prev), null), state.members, PLAN_SIZE) : []; };
 
-  // Titelbalken (Issue #65): hinunterscrollen = weg, hochscrollen oder ganz oben = wieder da
-  const voteDlg = $("voteDialog"), voteBody = voteDlg.querySelector(".sheet-body"), voteHead = voteDlg.querySelector(".sheet-head");
-  let headTop = 0;
-  function showVoteHead(on) {
-    voteDlg.classList.toggle("head-off", !on);
-    voteDlg.style.setProperty("--vote-head", on ? `${voteHead.offsetHeight}px` : "0px");
-  }
-  function fitVoteHead() { // Höhe messen: der Untertitel kann ein- oder zweizeilig sein
-    voteDlg.style.setProperty("--vote-head-h", `${voteHead.offsetHeight}px`);
-    showVoteHead(!voteDlg.classList.contains("head-off"));
-  }
-  voteBody.addEventListener("scroll", () => {
-    // Gummiband (iPhone) oben und unten zählt nicht als Scrollen
-    const top = Math.max(0, Math.min(voteBody.scrollTop, voteBody.scrollHeight - voteBody.clientHeight));
-    if (top <= voteHead.offsetHeight) { headTop = top; return showVoteHead(true); }
-    if (Math.abs(top - headTop) < 8) return; // Zittern des Fingers
-    showVoteHead(top < headTop);
-    headTop = top;
-  }, { passive: true });
-  voteHead.addEventListener("focusin", () => showVoteHead(true)); // Tastatur: ✕ nie unsichtbar im Fokus
-  window.addEventListener("resize", () => { if (voteDlg.open) fitVoteHead(); });
-
+  const voteBody = $("voteDialog").querySelector(".sheet-body");
   let votePoll = null;
   const allVoted = () => state.members.length > 0 && state.members.every(m => ((state.vote.votes[m.id] || {}).likes || []).length > 0);
   function jumpToRank() {
@@ -457,9 +436,7 @@
     saveVote();
     renderVote();
     $("voteDialog").showModal();
-    voteBody.scrollTop = headTop = 0;
-    voteDlg.classList.remove("head-off");
-    fitVoteHead();
+    voteBody.scrollTop = 0;
     // Haben alle gewählt, geht es direkt zum WG-Ranking (Plan übernehmen) – einmal pro Öffnen, auch nach dem Nachladen (Joshua 19.11.)
     let jumped = allVoted() && jumpToRank();
     pullVote().then(() => { if (!jumped && $("voteDialog").open && allVoted()) jumped = jumpToRank(); });

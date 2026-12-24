@@ -53,7 +53,7 @@
 
     <!-- 2. Einkauf -->
     <section class="tab" id="tab-shop" hidden>
-      <div class="label shophead"><span id="shopTool"></span><button type="button" class="hofchip" id="hofBtn" aria-label="Hofläden und Märkte">🧺 Markt</button><small id="shopSummary"></small>
+      <div class="label shophead"><span id="shopTool"></span><button type="button" class="hofchip" id="hofBtn" aria-label="Hofläden und Märkte">🧺 Markt</button>
         <span class="sortsw" id="shopSort" role="group" aria-label="Sortieren"><button type="button" data-sort="rezept" aria-pressed="true">Rezept</button><button type="button" data-sort="kat" aria-pressed="false">Kategorie</button></span>
 </div>
       <div class="card seg" role="group" aria-label="Filter">
@@ -80,15 +80,20 @@
       <div class="all-bar">
         <input type="search" id="allSearch" placeholder="Suchen: Titel oder Zutat" autocomplete="off" aria-label="Rezepte durchsuchen">
       </div>
+      <div class="websearch" data-ws="allSearch" hidden></div>
+      <!-- Ordnen + Filter bleiben beim Scrollen oben angeheftet, solange man in den Karten ist (Issue #82) -->
+      <div class="rz-all">
+      <div class="rz-stick">
       <!-- Ordnen + Filter in einer Reihe Chips, die umbricht statt seitlich zu scrollen (Issue #27): alles sichtbar -->
       <div class="rz-tools">
         <label class="rz-sort rz-dd" title="Ordnen"><span aria-hidden="true">⇅ <span id="recipeSortLabel">Herkunft</span> ▾</span><select id="recipeSort" aria-label="Ordnen nach"></select></label>
         <div class="rz-filters" id="recipeFilters" role="group" aria-label="Filter"></div>
       </div>
-      <div class="websearch" data-ws="allSearch" hidden></div>
       <div class="all-sub"><p class="hint" id="allSubtitle"></p><span class="seg all-weeks" id="allWeeks" role="group" aria-label="Woche" hidden></span></div>
+      </div>
       <div id="allList"></div>
       <p class="hint" id="allCount"></p>
+      </div>
 
       <p class="label">Rezept suchen</p>
       <div class="card set-hero">
