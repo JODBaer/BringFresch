@@ -1811,12 +1811,12 @@ await step(B, "Nochmals füllen ohne Änderung: fragt nichts", async () => {
 
 let foreign = "";
 await step(B, "Plan ändert sich + fremder Eintrag: Nachfrage mit Vorauswahl (Bot-Artikel an, fremde aus), «Abbrechen» sendet nichts", async () => {
-  // Jemand hat einen Artikel in Bring! gekauft und selbst neu eingetragen -> gehört jetzt ihm
+  // Jemand hat den Artikel selbst in Bring! eingetragen -> gehört ihm, nicht dem Bot
   const fi = wg().findIndex(x => shopNames.includes(x.name)); // ein Artikel, der in der Einkaufsliste genau so heisst
   expect(fi >= 0, "kein passender Artikel");
   foreign = wg()[fi].name;
   wg().splice(fi, 1);
-  await workerCall("/bring/list");
+  for (const k of [...kv.keys()].filter(x => x.startsWith("bot:"))) { const o = kvJson(k); delete o[foreign.toLowerCase()]; kv.set(k, JSON.stringify(o)); }
   wg().push({ name: foreign, specification: "1 Packung" });
   await choose(B, '.prow[data-i="0"] select.buf', "6");
   await until(B, () => /mehr/.test(document.getElementById("ctaCount").textContent), "Chip zeigt keine Mehrmenge");
@@ -1965,6 +1965,55 @@ await step(B, "Direkt in Bring! eingetragen: Reiter «Auf Bring!» lädt beim Ö
   wg().splice(wg().findIndex(x => x.name === "WC-Papier"), 1);
   await openLater();
   await until(B, () => !document.querySelector('#shopList [data-other="WC-Papier"]'), "in Bring! Abgehaktes steht noch da");
+});
+
+await step(B, "Nach dem Einkauf: in Bring! abgehakt = «Gekauft» (nicht nochmals «Kaufen»), mehr nötig = neue Menge, Gericht weg = «Wegnehmen» + Rückgängig (Issues #93–#95)", async () => {
+  await goTab(B, "shop");
+  await tap(B, '#tab-shop .seg [data-filter="toBuy"]');
+  const keep = JSON.stringify(wg()), keepPlan = await B.page.evaluate(() => JSON.stringify(window.BF_APP.state.plan));
+  // eigene kleine Woche: 1 Gericht am Montag
+  const setDay = (name, amount) => B.page.evaluate(([n, a]) => {
+    const app = window.BF_APP, s = app.state;
+    s.plan = s.plan.map((d, i) => (i ? { ...d, empty: true } : { ...d, empty: false, is_leftovers: false, title: `Test ${n}`, servings: 2, eaters: s.members.slice(0, 2).map(m => m.id), leftover_buffer: 0, extra_guests: 0, no_addons: true, no_salad: true, ingredients: [{ name: n, amount: String(a), unit: "Stk" }] }));
+    app.refresh();
+  }, [name, amount]);
+  const load = () => B.page.evaluate(async () => { const a = window.BF_APP; a.setBringList(await a.api("/bring/list")); a.refresh(); });
+  const send = async () => {
+    await B.page.evaluate(() => window.BF_APP.openCompare());
+    const t = await text(B, "#compareCols");
+    await B.page.evaluate(() => document.querySelectorAll('#compareCols [data-cmp^="v:"][aria-pressed="true"]:not([disabled])').forEach(b => b.click())); // nur der Plan
+    await tap(B, "#compareSendBtn");
+    await until(B, () => !document.getElementById("compareDialog").open, "nicht gesendet");
+    return t;
+  };
+  const spec = n => (wg().find(x => x.name === n) || {}).specification;
+  await setDay("Sternfrucht", 6);
+  await send();
+  expect(spec("Sternfrucht") === "6 Stk", `Bring!: ${spec("Sternfrucht")}`);
+  await setDay("Sternfrucht", 9);
+  expect(/auf Bring! erst 6 Stk/.test(await text(B, "#shopList")), "höhere Menge fehlt unter «Kaufen»");
+  expect(/9 Stk · bisher 6 Stk/.test(await send()) && spec("Sternfrucht") === "9 Stk", `neue Menge nicht gesendet (${spec("Sternfrucht")})`);
+  await setDay("Topinambur", 2);
+  await clearToasts(B);
+  await tap(B, "#shopList [data-unneeded]");
+  await toastIs(B, /von Bring! genommen/);
+  expect(spec("Sternfrucht") === undefined, "nicht weggenommen");
+  await tap(B, ".toast button");
+  await until(B, () => /nicht mehr im Plan/i.test(document.getElementById("shopList").textContent), "Rückgängig stellt nicht wieder her");
+  expect(spec("Sternfrucht") === "9 Stk", "Rückgängig: Menge falsch");
+  await setDay("Sternfrucht", 9);
+  // zwei Minuten später in der Bring!-App abgehakt
+  for (const k of [...kv.keys()].filter(x => x.startsWith("bot:"))) kv.set(k, JSON.stringify(Object.fromEntries(Object.entries(kvJson(k)).map(([n, o]) => [n, { ...o, t: o.t - 120000 }]))));
+  wg().splice(wg().findIndex(x => x.name === "Sternfrucht"), 1);
+  await load();
+  expect(!(await B.page.$('#shopList [data-shop="Sternfrucht"]')), "Gekauftes steht wieder unter «Kaufen»");
+  await tap(B, '#shopList [data-fold="bought"]');
+  await shot(B, "06c-gekauft");
+  await tap(B, '#shopList [data-unbuy="Sternfrucht"]');
+  await until(B, () => !!document.querySelector('#shopList [data-shop="Sternfrucht"]'), "«doch noch kaufen» bringt es nicht zurück");
+  wg().splice(0, wg().length, ...JSON.parse(keep));
+  await B.page.evaluate(p => { const a = window.BF_APP; a.state.plan = JSON.parse(p); a.setCurrentPlan && a.setCurrentPlan(a.state.plan); }, keepPlan);
+  await load();
 });
 
 await step(B, "Herunterziehen holt den neueren Plan eines anderen Handys", async () => {

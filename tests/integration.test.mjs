@@ -189,11 +189,12 @@ await wait(400);
 check(JSON.stringify(bringList.map(i => [i.name, i.specification])) === specBefore, "«Rückgängig» stellt die alten Mengen wieder her");
 void firstIng;
 
-// Fremder Eintrag: Artikel wurde gekauft, dann trägt Leonie ihn mit eigener Menge neu ein
+// Fremder Eintrag: Leonie hat den Artikel mit eigener Menge selbst eingetragen (gehört nicht dem Bot; abgehakt = gekauft prüft worker/test.mjs)
 const victim = bringList[0].name;
 bringList.splice(0, 1);
+for (const k of [...store.keys()].filter(x => x.startsWith("bot:"))) { const o = JSON.parse(store.get(k)); delete o[victim.toLowerCase()]; store.set(k, JSON.stringify(o)); }
 A2.document.querySelectorAll("dialog[open]").forEach(dl => dl.close());
-A2.document.getElementById("openStaplesBtn").click(); // App lädt die Liste neu: Server merkt «gekauft» und vergisst den Eintrag
+A2.document.getElementById("openStaplesBtn").click(); // App lädt die Liste neu
 await wait(400);
 A2.document.getElementById("staplesDialog").close();
 bringList.push({ name: victim, specification: "1 Pack (Leonie)" });

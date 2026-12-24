@@ -223,6 +223,28 @@ check(C.qtyLevels({ pack: 10 }).map(l => l[1]).join() === "0,1,5,10", "Leer / Fa
   check(list.map(r => r.id).join() === "c,a,b,x", `Sortierung: meiste Stimmen zuerst, dann Titel (${list.map(r => r.id)})`);
 }
 
+// In Bring! abgehakt = gekauft (Issue #93), zu wenig auf Bring! (#94), nicht mehr im Plan (#95)
+{
+  const dish = (title, name, amount, unit) => ({ title, servings: 2, eaters: ["a", "b"], leftover_buffer: 0, no_addons: true, no_salad: true, ingredients: [{ name, amount: String(amount), unit }] });
+  const W = "2026-W46", members = [{ id: "a", diet: "vegi" }, { id: "b", diet: "vegi" }];
+  const list = (plan, more) => C.shoppingList({ plan, members, staples: [], bringItems: [], week: W, ...more });
+  const six = [dish("A", "Tiefkühlpizza", 6, "Stk")], nine = [...six, dish("B", "Tiefkühlpizza", 3, "Stk")];
+  const [p] = C.bringPayload(list(six));
+  const k = p.name.toLowerCase(), info = { [k]: { name: p.name, spec: p.spec, w: W, rows: p.rows } }, on = { bringItems: [p.name], sentSpecs: { [k]: p.spec }, sentInfo: info };
+  check(list(six, on)[0].isOnBring && !list(six, on)[0].now, "gesendet und genug: auf Bring!");
+  const more = list(nine, on)[0];
+  check(!more.isOnBring && more.now === "6 Stk" && more.spec === "9 Stk", `Plan braucht mehr: wieder unter «Kaufen», bisherige Menge dabei (${more.now} → ${more.spec})`);
+  check(list(nine, { ...on, week: "2026-W47" })[0].isOnBring, "für eine andere Woche gesendet: wie bisher nur «auf Bring!»");
+  const bought = C.boughtOf({ [W]: { "x@1": p.rows } }, W);
+  check(list(six, { bought })[0].isBought && !Object.keys(C.boughtOf({ [W]: { "x@1": p.rows } }, "2026-W47")).length, "abgehakt = gekauft, nur für diese Woche");
+  const rest = list(nine, { bought })[0];
+  check(!rest.isBought && rest.spec === "3 Stk", `nach dem Einkauf braucht der Plan mehr: nur der Rest (${rest.spec})`);
+  const g = a => list([dish("A", "Champignons", a, "g")], { bought: { champignons__g: 380 } })[0];
+  check(g(400).isBought && !g(500).isBought && g(500).spec === "120 g", "Gewogenes: kleine Differenz lohnt keinen zweiten Einkauf");
+  check(C.noLongerNeeded(info, W, [p.name], list([dish("C", "Lauch", 1, "Stk")])).join() === p.name && !C.noLongerNeeded(info, W, [p.name], list(six)).length
+    && !C.noLongerNeeded(info, "2026-W47", [p.name], []).length, "Gericht gewechselt: «nicht mehr im Plan», nur für die Woche, für die gesendet wurde");
+}
+
 // «Sonst noch auf Bring!»: nur was weder im Plan noch im Grundvorrat vorkommt
 {
   const items = [{ name: "Rüebli", bring: "Karotten" }, { name: "Grillkäse", bring: "Käse" }, { name: "Dinkelschrot", bring: null }];
