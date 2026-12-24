@@ -23,7 +23,7 @@
     const auto = !!(state.plan && state.plan.length) && state.plan.every(d => d && d.auto);
     $("secTitle").textContent = auto ? "Vorschlag" : state.viewNext ? "Nächste Woche" : "Wochenplan";
     $("secHint").textContent = auto ? "zufällig, noch nicht gewählt" : state.viewNext || (state.plan || []).some(d => d.cooked)
-      ? "Tag antippen = Zutaten, wechseln" : "Gericht durchstreichen = gekocht"; // bis es jemand diese Woche getan hat
+      ? "Tag antippen = Zutaten, wechseln" : "Nach rechts wischen = gekocht"; // bis es jemand diese Woche getan hat
     const chip = $("weekChip");
     chip.hidden = !canViewNext();
     chip.textContent = state.viewNext ? `← KW ${kwNow}` : `KW ${kwNext} →`;
@@ -292,7 +292,7 @@
     bumpNum(idx);
   }
 
-  // Gericht durchstreichen = gekocht (Joshua 24.12., kein Knopf): nach rechts wischen, nach links nimmt es zurück.
+  // Gekocht (Joshua 24.12., kein Knopf): Zeile nach rechts wischen wie ein Mail beim Archivieren, nach links nimmt es zurück.
   // Heute geht es immer, an anderen Tagen nur aufgeklappt. Steht im Plan, gilt also für die ganze WG. Der Grundvorrat bleibt bei «Woche gekocht».
   function setCooked(idx, on) {
     if (on) state.plan[idx].cooked = true;
@@ -747,42 +747,95 @@
   $("weekChip").onclick = () => setWeekView(!state.viewNext);
   (function weekSwipe() {
     let sx = null, sy = 0;
-    let startRow = -1, slide = null;
-    const toStrike = () => canStrike(startRow) && !state.plan[startRow].cooked;
-    const slideBack = () => { if (slide) { slide.classList.remove("striking", "willcook"); slide.style.removeProperty("--strike"); } slide = null; };
+    let startRow = -1, slide = null; // slide = Zeile, die gerade am Finger hängt: { row, field, act, dx, armed }
+    const GO = 88; // ab hier gilt es beim Loslassen
+    const ICON = { cook: "M9 16.2l-3.5-3.5L4 14.2l5 5L20 8.2l-1.5-1.5z", undo: "M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z", menu: "M7 7h11l-3-3 1.4-1.4L21.8 8l-5.4 5.4L15 12l3-3H7zm10 10H6l3 3-1.4 1.4L2.2 16l5.4-5.4L9 12l-3 3h11z" };
+    const WORD = { cook: "Gekocht", undo: "Doch nicht", menu: "Wechseln" };
+    // Was macht Wischen auf dieser Zeile? Heute oder offener Tag: rechts = gekocht, links nimmt es zurück;
+    // aufgeklappt nach links = Menü wechseln (Issue #29). Sonst null = Woche wechseln
+    const actionFor = dx => {
+      const day = startRow >= 0 && state.plan[startRow];
+      if (!day || day.empty) return null;
+      if (dx > 0) return canStrike(startRow) && !day.cooked ? "cook" : null;
+      if (canStrike(startRow) && day.cooked) return "undo";
+      return startRow === openIdx ? "menu" : null;
+    };
+    function startSlide(dx) {
+      const act = actionFor(dx);
+      if (!act) return;
+      const row = $("days").children[startRow];
+      const field = document.createElement("div");
+      field.className = `swfield ${act}`;
+      field.setAttribute("aria-hidden", "true");
+      field.innerHTML = `<span><svg viewBox="0 0 24 24"><path d="${ICON[act]}"/></svg>${WORD[act]}</span>`;
+      row.appendChild(field);
+      row.classList.add("sliding");
+      slide = { row, field, act, dx: 0, armed: false };
+    }
+    function moveSlide(dx) {
+      // nur in die angefangene Richtung; die Zeile bleibt am Finger, das Feld füllt die Lücke
+      const way = slide.act === "cook" ? 1 : -1;
+      const far = Math.max(0, dx * way);
+      const armed = far > GO;
+      slide.dx = way * Math.max(0, far - 14);
+      slide.row.style.transform = `translateX(${slide.dx}px)`;
+      slide.field.style.width = `${Math.abs(slide.dx)}px`;
+      if (armed !== slide.armed) {
+        slide.armed = armed;
+        slide.field.classList.toggle("armed", armed);
+        if (armed && navigator.vibrate) try { navigator.vibrate(12); } catch (err) { /* ohne Vibration */ }
+      }
+    }
+    // Loslassen: die Zeile gleitet zurück, das Feld schliesst sich. Nach refresh() ist die Zeile neu, darum hier auf der aktuellen
+    function endSlide() {
+      const { field, dx, row: old } = slide;
+      const row = $("days").children[startRow];
+      slide = null;
+      old.classList.remove("sliding");
+      old.style.transform = "";
+      field.remove();
+      if (!row || !row.animate || !dx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      row.appendChild(field);
+      row.classList.add("sliding");
+      const opt = { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" };
+      field.animate([{ width: `${Math.abs(dx)}px` }, { width: "0px" }], opt);
+      const done = () => { field.remove(); if (!slide || slide.row !== row) row.classList.remove("sliding"); };
+      const back = row.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], opt);
+      back.onfinish = back.oncancel = done;
+    }
+    const drop = () => { sx = null; app.swiping = false; if (slide) endSlide(); };
     $("days").addEventListener("touchstart", e => {
+      if (slide) return drop(); // zweiter Finger
       const row = e.touches.length === 1 && e.target.closest && e.target.closest(".prow");
       startRow = row ? +row.dataset.i : -1;
       sx = (canViewNext() || startRow === openIdx || canStrike(startRow)) && e.touches.length === 1 ? e.touches[0].clientX : null;
       sy = sx === null ? 0 : e.touches[0].clientY;
     }, { passive: true });
-    // nach rechts wischen: der Strich durch den Namen wächst mit dem Finger, ab 70 px gilt er
     $("days").addEventListener("touchmove", e => {
-      if (sx === null || !toStrike()) return;
-      if (e.touches.length !== 1 || app.zoomed() || app.dragging) return slideBack();
-      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-      if (!slide && !(dx > 14 && dx > Math.abs(dy) * 1.5)) return;
-      slide = slide || $("days").children[startRow];
-      slide.classList.add("striking");
-      slide.classList.toggle("willcook", dx > 70 && Math.abs(dy) < 40);
-      slide.style.setProperty("--strike", `${Math.max(0, Math.min(100, dx / 0.7))}%`);
-    }, { passive: true });
-    $("days").addEventListener("touchcancel", () => { sx = null; slideBack(); }, { passive: true });
-    $("days").addEventListener("touchend", e => {
-      slideBack();
       if (sx === null) return;
+      if (e.touches.length !== 1 || app.zoomed() || app.dragging) return drop();
+      const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (!slide && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) startSlide(dx);
+      if (!slide) return;
+      app.swiping = true; // kein Herunterziehen, solange die Zeile am Finger hängt
+      moveSlide(dx);
+    }, { passive: true });
+    $("days").addEventListener("touchcancel", drop, { passive: true });
+    $("days").addEventListener("touchend", e => {
+      if (sx === null) return;
+      if (slide) {
+        const { act, armed } = slide, idx = startRow;
+        if (armed && act !== "menu") setCooked(idx, act === "cook");
+        drop();
+        if (armed && act === "menu") openMenuSheet(idx);
+        return;
+      }
       if (app.zoomed()) { sx = null; return; } // gezoomt = Ansicht verschieben, nicht Woche wechseln
       if (app.dragging || app.justDragged) { sx = null; return; }
       const t = e.changedTouches[0];
       const dx = t.clientX - sx, dy = t.clientY - sy;
       sx = null;
-      if (!(Math.abs(dx) > 70 && Math.abs(dy) < 40)) return;
-      // heute oder offener Tag: nach rechts = gekocht, nach links nimmt es zurück
-      if (dx > 0 && toStrike()) return setCooked(startRow, true);
-      if (dx < 0 && canStrike(startRow) && state.plan[startRow].cooked) return setCooked(startRow, false);
-      // aufgeklappter Tag nach links wischen = Menü wechseln (Issue #29), sonst Woche wechseln
-      if (dx < 0 && startRow >= 0 && startRow === openIdx && !state.plan[startRow].empty) return openMenuSheet(startRow);
-      if (canViewNext()) setWeekView(dx < 0);
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 40 && !actionFor(dx) && canViewNext()) setWeekView(dx < 0);
     }, { passive: true });
   })();
 

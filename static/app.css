@@ -1282,8 +1282,13 @@ html .links button.cook.cook.cook { background: var(--primary); color: var(--on-
 html.dark.glass .links .cook + a { background: color-mix(in srgb, var(--primary) 12%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 35%, transparent); }
 .m3 .links .cook { border-radius: 20px 6px 6px 20px; }
 .m3 .links .cook + a { background: var(--sec-c); color: var(--on-sec-c); border-radius: 6px; }
-/* Gericht durchstreichen = gekocht (nach rechts wischen): der Strich wächst mit dem Finger (--strike), danach bleibt der Name durchgestrichen */
+/* Gekocht: Zeile nach rechts wischen wie ein Mail beim Archivieren. Die Zeile hängt am Finger, das Feld (.swfield) füllt die Lücke; danach ist der Name durchgestrichen */
 .prow.cooked .dish .t { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--fg2); }
-.prow.striking .dish { position: relative; }
-.prow.striking .dish::after { content: ""; position: absolute; left: 0; width: var(--strike, 0%); height: 2px; top: calc((var(--dayh) - 36px) / 2 + 9px); border-radius: 1px; background: var(--fg2); }
-.prow.willcook .dish::after { background: var(--primary); height: 3px; }
+.prow.sliding { z-index: 1; will-change: transform; }
+.swfield { position: absolute; top: 0; bottom: 0; right: 100%; width: 0; overflow: hidden; border-radius: var(--r-in); background: var(--s3, var(--pc)); color: var(--fg); transition: background .15s, color .15s; }
+.swfield:not(.cook) { right: auto; left: 100%; }
+.swfield span { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; font: 700 14px/1 var(--font); white-space: nowrap; }
+.swfield:not(.cook) span { left: auto; right: 18px; flex-direction: row-reverse; }
+.swfield svg { width: 24px; height: 24px; fill: currentColor; transition: transform .25s var(--spring); }
+.swfield.armed { background: var(--primary); color: var(--on-primary); }
+.swfield.armed svg { transform: scale(1.25); }
