@@ -2,13 +2,14 @@
 
 *Wochenwahl (Memory): 14 Saison-Gerichte, Stimmen der WG, Bilder, Top 7 -> Plan, Pop-up beim Start.*
 
-`static/app_wahl.js` · 627 Zeilen · Platz 16 von 24 in der Ladereihenfolge
+`static/app_wahl.js` · 631 Zeilen · Platz 16 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
 - [app.js](app.md) (30): `CORE`, `DAYS`, `DIET_LABEL`, `ME_KEY`, `STORE`, `VOTE_KEY`, `allRecipes`, `canPlanNext`, `currentMonth`, `dietGroup`, `esc`, `inSeason`, `initialsMap`, `isoWeek`, `load`, `makeDay`, `meMember`, `nextWeekKey`, `nutritionOf`, `plusWeek`, `recipeById`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `shownWeek`, `state`, `toast`, `weekKey`
 - [app_plan.js](app_plan.md) (4): `countDish`, `planRandomWeek`, `renderDays`, `setWeekView`
 - [app_sync.js](app_sync.md) (3): `api`, `connected`, `setSyncStatus`
+- [app_foto.js](app_foto.md) (3): `fotoKey`, `isFotoKey`, `loadFoto`
 - [app_push.js](app_push.md) (2): `pushSendPrefs`, `renderNudge`
 - [app_alle.js](app_alle.md) (1): `recipeCards`
 - [app_einstellungen.js](app_einstellungen.md) (1): `renderMembers`

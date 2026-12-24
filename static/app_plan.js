@@ -210,7 +210,7 @@
       <div class="more"><div><div class="inner">
         <ul class="ing">${vegChips(day, idx)}${ings.length ? ings.map(x => `<li>${x.amt ? `<b>${esc(x.amt)}</b> ` : ""}${esc(x.name)}</li>`).join("") : `<li class="none">${day.empty ? "Noch kein Menü – Gericht antippen oder Wochenwahl starten" : day.is_leftovers ? "Was im Kühlschrank ist – nichts einkaufen" : "Keine Zutaten hinterlegt"}</li>`}</ul>
         ${nutriLine(day)}
-        <div class="links">${app.canCook(day) ? `<button type="button" class="cook" data-cook="${idx}">Kochen</button>` : ""}${href ? `<a href="${esc(href)}" target="_blank" rel="noopener" aria-label="${own ? "Original ↗" : esc(recipeLinkLabel(day))}">${own ? "Original ↗" : day.source_url ? "Rezept ↗" : "Google ↗"}</a>` : ""}<button type="button" class="sw" data-pick="${idx}">Wechseln</button>${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
+        <div class="links">${app.canCook(day) ? `<button type="button" class="cook" data-cook="${idx}">Kochen</button>` : ""}${href ? `<a href="${esc(href)}" target="_blank" rel="noopener" aria-label="${own ? "Original ↗" : esc(recipeLinkLabel(day))}">${own ? "Original ↗" : day.source_url ? "Rezept ↗" : "Google ↗"}</a>` : ""}${day.cooked && !day.is_leftovers ? `<button type="button" class="sw" data-foto="${idx}">📷 Foto</button>` : `<button type="button" class="sw" data-pick="${idx}">Wechseln</button>`}${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
       </div></div></div>
     </div>`;
   }
@@ -299,7 +299,9 @@
     else delete state.plan[idx].cooked;
     savePlan();
     refresh();
-    toast(`${DAYS[idx].slice(0, 2)}: ${on ? "gekocht ✓" : "doch nicht gekocht"}`, { label: "Rückgängig", run: () => setCooked(idx, !on) });
+    const undo = { label: "Rückgängig", run: () => setCooked(idx, !on) };
+    const day = state.plan[idx]; // Foto ist freiwillig: nur ein Angebot im Hinweis und im offenen Tag
+    toast(`${DAYS[idx].slice(0, 2)}: ${on ? "gekocht ✓" : "doch nicht gekocht"}`, on && !day.is_leftovers ? [{ label: "📷 Foto", run: () => app.openFoto(day) }, undo] : undo);
   }
   const canStrike = idx => idx >= 0 && !state.viewNext && !!state.plan[idx] && !state.plan[idx].empty && (idx === todayIndex() || idx === openIdx);
 
@@ -318,6 +320,7 @@
     const veg = e.target.closest("[data-veg]");
     if (veg) return setVeg(idx, veg.dataset.veg);
     if (e.target.closest("[data-cook]")) return app.openCook(idx);
+    if (e.target.closest("[data-foto]")) return app.openFoto(state.plan[idx]);
     if (e.target.closest("[data-pick]")) return openMenuSheet(idx, e.target.closest("button"));
   });
 

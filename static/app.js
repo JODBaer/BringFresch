@@ -219,13 +219,14 @@
     el.className = "toast";
     el.setAttribute("role", "status");
     el.textContent = message;
-    if (action) {
+    (Array.isArray(action) ? action : action ? [action] : []).forEach((a, i) => { // eine Aktion oder mehrere
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.textContent = action.label;
-      btn.onclick = () => { action.run(); el.remove(); };
+      btn.textContent = a.label;
+      if (!i) btn.style.marginLeft = "auto";
+      btn.onclick = () => { el.remove(); a.run(); };
       el.appendChild(btn);
-    }
+    });
     // Offenes Fenster (Grundvorrat, Blatt …) liegt über der Seite: Hinweis dort hinein, sonst ist «Rückgängig» verdeckt
     const open = [...document.querySelectorAll("dialog[open]")].pop();
     (open || document.body).appendChild(el);

@@ -239,9 +239,11 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 /* Titelbalken der Wochenwahl (Issue #65): liegt über der Liste, fährt beim Hinunterscrollen weg und beim Hochscrollen wieder her.
    Die Liste behält ihre Höhe, darum springt nichts. --vote-head = sichtbare Höhe (app_wahl.js) */
 #voteDialog .sheet { position: relative; }
-#voteDialog .sheet-head { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: var(--bg); transition: transform .22s ease; }
-#voteDialog .sheet-body { padding-top: var(--vote-head-h, 72px); }
-#voteDialog.head-off .sheet-head { transform: translateY(-100%); }
+#voteDialog .sheet-head { position: absolute; top: 0; left: 0; right: 0; z-index: 4; background: var(--bg); transition: top .22s ease; }
+/* Platz für den Balken am ersten Element, nicht als padding der Liste: das padding zählte beim klebenden Kopf «Rezepte» doppelt (Lücke) */
+#voteDialog .vote-bar { margin-top: var(--vote-head-h, 72px); }
+/* auch «top» wie beim Kopf «Rezepte» (kein transform), damit beide im gleichen Bild fahren */
+#voteDialog.head-off .sheet-head { top: calc(-1 * var(--vote-head-h, 72px)); }
 #voteRankLabel { scroll-margin-top: var(--vote-head-h, 72px); }
 @media (prefers-reduced-motion: reduce) { #voteDialog .sheet-head, .vote-rz-head { transition: none; } }
 /* Wahl: 2 Spalten auf dem Handy, Rezepte darunter 3; mehr Spalten nur auf dem Desktop (Joshua 17.12., Issue #63) */
@@ -1165,7 +1167,18 @@ button.push-kb-sum { width: 100%; display: flex; justify-content: space-between;
 .add-go { width: 100%; text-align: center; text-decoration: none; }
 .add-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 12px; }
 .add-note { color: var(--fg); font-weight: 600; }
-#recipeForm.nolink .link-part { display: none; }
+/* eingelesen ohne Link: Titel und Zutaten zuerst, der Link zum Original ist unten freiwillig */
+#recipeForm.nolink .link-get { display: none; }
+#recipeForm.nolink .link-part { order: 1; }
+#recipeForm.nolink :is(.share-toggle, #recipeSubmitBtn) { order: 2; }
+.foto-box { display: flex; align-items: center; gap: 12px; }
+.foto-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.foto-btns .btn { display: inline-flex; align-items: center; cursor: pointer; }
+.foto-btns input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.foto-btns label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.foto-prev { flex: 0 0 auto; width: 96px; height: 96px; border-radius: 14px; background: var(--line) center / cover no-repeat; }
+.foto-prev[hidden], .foto-btns [hidden] { display: none; }
+#fotoDialog .foto-prev { width: 132px; height: 132px; }
 .add-paste-box .label { justify-content: flex-start; align-items: center; gap: 8px; }
 .read-ing { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 16px; }
 .read-ing li { break-inside: avoid; padding: 3px 0; }

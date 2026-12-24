@@ -43,15 +43,15 @@ graph LR
 
 | Datei | Worum es geht | Stand 24.12.2026 |
 |---|---|---|
-| [plan.md](../plan.md) | Hauptplan: 8 UX-Schritte, Rückmeldungen, Ideen | **läuft**: 0, 1, 2 erledigt (Karte aus 2 wieder entfernt), 3 und 7 teilweise, 5 in PR 78, 6 in Arbeit, 4 offen |
+| [plan.md](../plan.md) | Hauptplan: 8 UX-Schritte, Rückmeldungen, Ideen | **läuft**: 0, 1, 2 erledigt (Karte aus 2 wieder entfernt), 3 und 7 teilweise, 5 bis auf Reste-Rezept und Android «Teilen» gebaut, 6 gebaut (ohne Timer), 4 offen |
 | [Übergabe – Stand](uebergabe-stand.md) | Was gerade gilt und was als Nächstes kommt | **aktuell**, hier anfangen |
-| [Übergabe Obsonare 2](uebergabe-obsonare-2.md) · [Umzug Obsonare](umzug-obsonare.md) | Umbenennung: Speicher, Schriftzug, Adressen | **nicht begonnen**, wartet auf Joshuas Startsatz |
+| [Übergabe Obsonare 2](uebergabe-obsonare-2.md) · [Umzug Obsonare](umzug-obsonare.md) | Umbenennung und neue Adresse | **grösstenteils überholt**: Name ist seit 24.12. «BringFresh», Adresse `obsonare.pages.dev` ist vorbereitet; vom Umbau 2.0.0 bliebe nur der Speicher-Umzug |
 | [Extras & Rezepte](uebergabe-extras-rezepte.md) | Salate als Hauptgang, «+ Extra» pro Tag | **nicht gebaut**, eine Frage an Joshua offen |
 | [Plan D1](plan-d1.md) | Umzug auf eine SQL-Datenbank | **zurückgestellt**, heute nicht nötig |
 | [Refactoring-Plan](refactoring-plan.md) | Umbau des Codes | **erledigt** bis auf echte Browser-Module |
 | [Benachrichtigungen](plan/benachrichtigungen.md) | Meldungen aufs Handy | **gebaut** |
 | [Hofläden-Übersicht](plan/hoflaeden-uebersicht.md) | Hofläden und Märkte | **gebaut** |
-| [App-Prüfung](app-pruefung.md) | Befunde vom 10.12. | **erledigt** bis auf die Zurück-Geste (Issue #76) |
+| [App-Prüfung](app-pruefung.md) | Befunde vom 10.12. | **erledigt** |
 | [Umbau](uebergabe-umbau.md) · [v2](uebergabe-v2.md) | ältere Übergaben | **Verlauf** |
 
 ## Architektur

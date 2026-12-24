@@ -488,6 +488,9 @@ check(C.formatAmount(0.5, "Stk") === "1 Stk" && C.formatAmount(1.5, "Stk") === "
   check(wa.title === "Rüeblisuppe" && wa.servings === 2 && wa.ingredients.join("|") === "500 g Rüebli|1 Zwiebel" && wa.steps === "Rüebli schneiden und kochen.", "WhatsApp-Text ohne Überschriften");
   const ig = P("Pasta al Limone\n\nZutaten (4 Personen):\n- 500 Gramm Spaghetti\n- Salz\nFür die Sauce:\n- Butter 50 g\n\nZubereitung\nWasser kochen.\nhttps://www.instagram.com/p/abc/");
   check(ig.servings === 4 && ig.ingredients.join("|") === "500 g Spaghetti|Salz|50 g Butter" && ig.steps === "Wasser kochen." && ig.url === "https://www.instagram.com/p/abc/", "Instagram-Beschreibung: Zutaten, Zwischentitel weg, Link bleibt");
+  const withLink = l => P(`OBSONARE-REZEPT\nTitel: Suppe\n${l}\nZutaten:\n1 Zwiebel\nSchritte:\nKochen`);
+  check(withLink("Link: https://fooby.ch/de/rezepte/1").url === "https://fooby.ch/de/rezepte/1" && withLink("Quelle: www.fooby.ch/a").url === "https://www.fooby.ch/a", "Text lesen: Link zum Original, auch ohne https");
+  check(["Link: https://… (nur wenn auf dem Bild sichtbar, sonst Zeile weglassen)", "Link: -", "Quelle: Grosis Kochbuch"].every(l => { const r = withLink(l); return r.url === "" && r.title === "Suppe" && r.ingredients.length === 1 && r.steps === "Kochen"; }), "Text lesen: Platzhalter oder Kochbuch ist kein Link und stört nicht");
   const pp = C.photoPrompt();
   check(P(pp) === null && P("Schick mir das Foto.") === null && P("") === null, "Anweisung selbst, Rückfrage oder nichts: kein Rezept");
   check(P(`${pp}\n\nOBSONARE-REZEPT\nTitel: Reis\nZutaten:\n200 g Reis`).title === "Reis", "ganzes Gespräch kopiert: nur die Antwort zählt");

@@ -1,6 +1,6 @@
 # Umzug BringFrisch → Obsonare
 
-> **Stand 24.12.2026: nichts davon ist in `main`.** Speicher und Cache heissen dort weiter `bringfrisch_*`; die Umbenennung liegt nur auf dem Zweig `ccr-315f8b43-5aq49r`. Der Text unten beschreibt den Zustand nach dem Umbau, zuerst [Übergabe: Obsonare 2.0.0](uebergabe-obsonare-2.md) lesen.
+> **Stand 24.12.2026:** Es gilt der Abschnitt «Entscheid 24.12.2026». Schritt 1 ist in `main` (PR 87) und wird mit dem nächsten Release wirksam. Alles ab «Stand 14.11.2026» ist der alte Plan: Speicher und Cache heissen in `main` weiter `bringfrisch_*`, die Umbenennung liegt nur auf dem Zweig `ccr-315f8b43-5aq49r`.
 
 ## Entscheid 24.12.2026: App-Adresse `https://obsonare.pages.dev`
 

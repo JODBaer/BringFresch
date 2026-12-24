@@ -138,6 +138,11 @@
   const IMG_CACHE = "bf-img-s"; // verkleinerte Bilder; die alte Ablage «bf-img» (Originalgrösse) wird einmal gelöscht
   try { if (window.caches) caches.delete("bf-img").catch(() => {}); } catch (e) { /* ohne Cache */ }
   async function loadImg(u) {
+    if (app.isFotoKey(u)) { // eigenes Foto (app_foto.js)
+      const foto = await app.loadFoto(u);
+      if (foto !== null) imgCache.set(u, foto ? URL.createObjectURL(foto) : "");
+      return;
+    }
     const req = `${state.sync.url.replace(/\/+$/, "")}/img?url=${encodeURIComponent(u)}`;
     let cache = null;
     try { cache = window.caches ? await caches.open(IMG_CACHE) : null; } catch (e) { /* ohne Cache */ }
@@ -161,8 +166,9 @@
   // Bild-Fläche zu einem Rezept (Wochenwahl, «Alle Rezepte», Katalog, Menü-Blatt): Bild vom WG-Server oder passendes Emoji
   function imgSpan(r, cls = "vimg") {
     const emoji = dishEmoji(r);
-    return r.source_url && app.connected()
-      ? `<span class="${cls}${imgState(r.source_url)}" data-img="${esc(r.source_url)}" data-emoji="${emoji}" aria-hidden="true"${imgCache.get(r.source_url) ? ` style="background-image:url(${imgCache.get(r.source_url)})"` : ""}></span>`
+    const u = app.fotoKey(r.id) || (app.connected() && r.source_url) || ""; // eigenes Foto geht vor
+    return u
+      ? `<span class="${cls}${imgState(u)}" data-img="${esc(u)}" data-emoji="${emoji}" aria-hidden="true"${imgCache.get(u) ? ` style="background-image:url(${imgCache.get(u)})"` : ""}></span>`
       : `<span class="${cls} none" data-emoji="${emoji}" aria-hidden="true"></span>`;
   }
   // Bilder in einem Bereich erst laden, wenn sie sichtbar werden (höchstens 6 gleichzeitig – Issue #9: mit 3 dauerte die Wochenwahl lange). root = scrollender Bereich.
@@ -171,7 +177,7 @@
     if (!container) return;
     const old = watchers.get(container);
     if (old) { old.disconnect(); watchers.delete(container); }
-    if (stop || !app.connected() || typeof IntersectionObserver === "undefined") return;
+    if (stop || typeof IntersectionObserver === "undefined") return;
     const show = u => container.querySelectorAll("[data-img]").forEach(e => {
       if (e.dataset.img !== u || !imgCache.has(u)) return;
       const src = imgCache.get(u);
@@ -242,9 +248,7 @@
         <div class="vcard${on ? " on" : ""}${voteOpen === id ? " open" : ""}" data-id="${esc(id)}">
           <div class="vflip">
             <div class="vfront" role="button" tabindex="0" aria-label="${esc(r.title)} ${on ? "umdrehen" : "wählen"}">
-              ${r.source_url && app.connected()
-                ? `<span class="vimg${imgState(r.source_url)}" data-img="${esc(r.source_url)}" data-emoji="${dishEmoji(r)}" aria-hidden="true"${imgCache.get(r.source_url) ? ` style="background-image:url(${imgCache.get(r.source_url)})"` : ""}></span>`
-                : `<span class="vimg none" data-emoji="${dishEmoji(r)}" aria-hidden="true"></span>`}
+              ${imgSpan(r)}
               <span class="vshade" aria-hidden="true"></span>
               ${band}
               ${on && wish != null ? `<span class="vwish">${DAYS[wish].slice(0, 2)}</span>` : ""}

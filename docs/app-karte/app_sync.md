@@ -2,7 +2,7 @@
 
 *Abgleich mit dem WG-Server (Cloudflare Worker): Verbindung, Plan / nächste Woche / Vorrat / Einstellungen*
 
-`static/app_sync.js` · 570 Zeilen · Platz 18 von 24 in der Ladereihenfolge
+`static/app_sync.js` · 572 Zeilen · Platz 19 von 26 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -13,6 +13,7 @@
 - [app_wahl.js](app_wahl.md) (2): `markWahl`, `pullVote`
 - [app_hof.js](app_hof.md) (1): `renderHof`
 - [app_einstellungen.js](app_einstellungen.md) (1): `renderMembers`
+- [app_foto.js](app_foto.md) (1): `pullFotos`
 - [app_einkauf.js](app_einkauf.md) (1): `openHandoff`
 - [core.js](core.md) (5): `boughtStaple`, `bringPayload`, `dayKey`, `resetGuests`, `weekKey`
 - [store.js](store.md): `DINNER_KEY`, `FAV_KEY`, `FILLED_KEY`, `MAPS_URL_KEY`, `NEXT_KEY`, `PLAN_UPDATED_KEY`, `POPULAR_KEY`, `SETTINGS_UPDATED_KEY`, `SHARED_RECIPES_KEY`, `SITES_KEY`, `SYNC_KEY`, `VORRAT_UPDATED_KEY`
@@ -31,6 +32,7 @@
 - [app_einladen.js](app_einladen.md) (2): `api`, `connected`
 - [app_push.js](app_push.md) (2): `api`, `connected`
 - [app_hof.js](app_hof.md) (1): `settingsChanged`
+- [app_foto.js](app_foto.md) (1): `connected`
 - [app_alle.js](app_alle.md) (1): `connected`
 
 ## Bietet an (BF_APP)

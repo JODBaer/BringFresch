@@ -324,6 +324,7 @@
 
   async function pullShared() {
     if (!connected()) return;
+    app.pullFotos(); // eigene Fotos (app_foto.js), unabhängig vom Rest
     try {
       const [remote, bring, vorrat, remoteNext, remoteSettings, shared, popular] = await Promise.all([
         api("/plan"), api("/bring/list"), api("/vorrat"),

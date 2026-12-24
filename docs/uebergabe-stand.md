@@ -4,39 +4,55 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 
 ## Stand
 
-- **Bei der WG:** v1.20.0 (Wochenwahl in zwei Spalten, Kalender-Knopf unten links).
-- **In `main` und damit für die Test-App, wartet auf «Freigeben»:** PR 66 (Kacheln etwas kürzer, Rezepte 3 pro Zeile, Titelbalken fährt weg) und PR 77 («Vorschlag» und «Wählen» im Plan, Einkauf vergisst keine Sorten mehr, Issues #67–#70).
-- **Offene Pull Requests, noch nicht in `main`** (Stand 24.12., kurz nach Mitternacht; auf GitHub nachsehen):
-  - PR 78: Gerichte per «Foto mit KI» und Text einfügen (plan.md Schritt 5)
-  - PR 79: Reiter «Auf Bring!» zeigt die ganze Bring!-Liste
-  - PR 81: Zurück-Geste auf Android (Issue #76), noch am echten Handy prüfen
-- **In Arbeit, noch ohne PR:** Seite «Kochen» mit Durchstreichen im Plan = gekocht (Schritt 6).
-- **Weitere offene Issues** aus dem App-Test vom 24.12.: #71 zwei Namen (gehört zu Obsonare 2.0.0), #72 «Ohne WG ausprobieren» zeigt unsere Namen, #73 unklare Zeichen, #74 Tippfehler «Mmuskatnuss», #75 Namen in der unteren Leiste auf Android.
+- **Bei der WG:** v1.20.0.
+- **In `main` und in der Test-App, wartet auf «Freigeben»** (PR 66 bis 98, Freigeben schickt alles zusammen):
+  - Name «BringFresh» mit «FerObsonia hebdomadis» klein daneben, Ausprobieren ohne unsere Namen (PR 86)
+  - «Foto mit KI», Text einfügen, eigene Fotos zu Gerichten (PR 78, 98)
+  - Seite «Kochen», Gericht durchstreichen = gekocht (PR 83)
+  - Reiter «Auf Bring!» mit der ganzen Liste (PR 79), «Vorschlag»/«Wählen» im Plan (PR 77), Wochenwahl-Kacheln (PR 66)
+  - Zurück auf Android (PR 81), am echten Handy noch nicht geprüft
+  - Beim nächsten Release zusätzlich unter `https://obsonare.pages.dev` (PR 87); bis dahin gibt es die Adresse nicht
+- **Vor dem Freigeben beheben:** #93 und #94, sonst kauft die WG doppelt oder zu wenig.
+- **Offene PRs:** 92 (Wischen wie beim Mail-Archivieren, #89) und 101 (Lücke unter dem Titelbalken). Aktuelles immer auf GitHub nachsehen.
+
+## Offene Issues
+
+| Issue | Was | Stand |
+|---|---|---|
+| #93, #94, #95 | Wochentest, Einkauf: Abgehaktes steht wieder unter «Kaufen» · höhere Menge wird nicht gemeldet · Zutaten gewechselter Gerichte bleiben auf Bring! | in Arbeit, in dieser Reihenfolge |
+| #96, #97 | Wochentest, neue Woche: alter Plan steht als «Wochenplan» da · «von letzter Woche» fehlt am Montag | zuerst Vorschlag an Joshua, dann bauen |
+| #82, #84, #91, #100 | Titel der Wochenwahl soll beim Scrollen stehen bleiben, «alte Wochenwahl bitte» | widerspricht #65 (PR 66 lässt ihn verschwinden). Joshua fragen, welche Fassung gemeint ist |
+| #82 (zweiter Teil) | Titel «BringFresh» beim Scrollen verkleinern, Filter der Rezepte oben anheften | offen |
+| #85, #99 | Grundvorrat im Einkauf: «rückgängig machen» · Darstellungsfehler bei der nächsten Woche | offen, bei #85 zuerst nachfragen, was gemeint ist |
+| #90 | Woche wechseln durch Wischen geht nur auf den Menüs | offen |
 
 ## Entschieden, nicht mehr fragen
 
+- Name in der App: «BringFresh». «Obsonare» bleibt in Code, Doku und Adresse (24.12.).
 - WG-Ranking steht nach den 14 Gerichten (17.12.).
 - Karte «Nächster Schritt» und Bring!-Chip oben im Plan sind weg (16.12.).
-- Geplant wird in Obsonare, eingekauft und abgehakt in der Bring!-App (24.12.).
+- Geplant wird in der App, eingekauft und abgehakt in der Bring!-App (24.12.).
+- Gekocht = Gericht nach rechts wischen, ausdrücklich kein Knopf (24.12.).
 - Keine Rangliste, wer plant oder kocht (24.12.).
 
 ## Als Nächstes
 
-1. Offene PRs und Issues oben abschliessen, Joshua testet in der Test-App.
+1. Issues oben, zuerst #93 und #94. Joshua testet in der Test-App und gibt frei.
 2. **Praxistest**: eine echte Woche mit der WG. Neues erst danach.
 3. Danach `plan.md`, «UX: einfach von Anfang an»: Rest von Schritt 3 (eigene Rezepte überall anpassen, gemeinsame Rezept-Seite), dann 4 (Senden) und 7 (Einstellungen). Zuerst HTML-Entwurf, Joshua entscheidet.
-4. «Obsonare 2.0.0» nur auf Joshuas Startsatz, siehe `docs/uebergabe-obsonare-2.md`.
+4. Umzug der WG auf die neue Adresse erst auf Joshuas Go, siehe `docs/umzug-obsonare.md` (vorher entscheiden, ob eine eigene Domain kommt).
 
 ## Zweige auf GitHub, die nicht in `main` sind
 
-Die Zweige `claude/project-thread-…` gehören zu laufenden Arbeiten. Dazu kommen ältere:
+`claude/project-thread-…` gehören zu laufenden Arbeiten, ausser `…-r2i69k`. Löschen erst, wenn Joshua zustimmt.
 
 | Zweig | Was | Wie weiter |
 |---|---|---|
-| `ccr-315f8b43-5aq49r` | Speicher-Umzug `bringfrisch_*` → `obsonare_*` (Obsonare 2.0.0) | Vorlage, nicht mergen, siehe `docs/uebergabe-obsonare-2.md` |
-| `rezepte-import-ch` | angefangener Rezept-Import (gemuese.ch, schweizerfleisch.ch) | Import ist seit v1.13.0 in `main`; vor dem Löschen kurz vergleichen |
-| `ccr-c75d431f-nkpfcv` | Hofläden-Daten (OpenStreetMap) | Der Workflow `hoflaeden.yml` schreibt dorthin, nicht löschen |
-| `ccr-55880068-nwi06w`, `docs/ux-plan` | ältere plan.md-Fassungen | Inhalt steht in `main`; löschbar |
+| `ccr-c75d431f-nkpfcv` | Hofläden-Daten (OpenStreetMap) | **behalten**, der Workflow `hoflaeden.yml` schreibt dorthin |
+| `claude/project-thread-r2i69k` | Karte «Nächster Schritt» | löschbar, ist als PR 50 in `main` |
+| `docs/ux-plan`, `ccr-55880068-nwi06w` | ältere Fassungen von `plan.md` | löschbar, Inhalt steht in `main` |
+| `rezepte-import-ch` | angefangener Import, Liste mit 38 Rezept-Links | löschbar, der fertige Import ist seit v1.13.0 in `main` |
+| `ccr-315f8b43-5aq49r` | Speicher-Umzug `bringfrisch_*` → `obsonare_*` | löschbar, sobald Joshua den Umbau 2.0.0 absagt |
 
 ## Neuen Chat starten
 
