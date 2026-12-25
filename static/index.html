@@ -440,12 +440,17 @@
 
   <!-- Kochseite (app_kochen.js): Zutaten für heute zum Abhaken, Anleitung oder Link, Bildschirm bleibt an -->
   <dialog id="cookDialog" class="full" aria-labelledby="cookTitle">
-    <div class="sheet">
-      <div class="sheet-head">
+    <div class="sheet" id="cookSheet">
+      <div class="cook-head">
+        <button class="cook-pic" type="button" id="cookPic" aria-label="Foto vom Gericht"></button>
         <div><h2 id="cookTitle"></h2><p id="cookSub"></p></div>
         <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
       </div>
-      <div class="sheet-body" id="cookBody"></div>
+      <div class="cook-facts" id="cookFacts"></div>
+      <div id="cookTimers" aria-label="Timer"></div>
+      <div class="cook-tabs" role="tablist"><button type="button" role="tab" id="cookTab0" aria-controls="cookPane0" aria-selected="true">Zutaten</button><button type="button" role="tab" id="cookTab1" aria-controls="cookPane1" aria-selected="false">Anleitung</button><i id="cookInk" aria-hidden="true"></i></div>
+      <div class="cook-panes" id="cookBody"><section id="cookPane0" role="tabpanel" aria-labelledby="cookTab0"></section><section id="cookPane1" role="tabpanel" aria-labelledby="cookTab1"></section></div>
+      <div class="cook-bar" id="cookBar" hidden><button type="button" id="cookPrev" aria-label="Schritt zurück">‹</button><span id="cookPill" aria-live="polite"></span><button type="button" id="cookNext" aria-label="Nächster Schritt">›</button><button type="button" id="cookStop" aria-label="Schritte beenden">✕</button></div>
     </div>
   </dialog>
 

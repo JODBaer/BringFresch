@@ -2285,6 +2285,30 @@ await step(B, "Kochseite: Zutaten abhaken, Link; heute nach rechts wischen = gek
   await until(B, () => document.getElementById("cookDialog").open, "Kochseite geht nicht auf");
   await tap(B, ".cook-i");
   expect((await B.page.$eval(".cook-i", b => b.getAttribute("aria-pressed"))) === "true", "Zutat nicht abgehakt");
+  // Reiter wie in Paprika; ein Rezept mit Anleitung und Zeit: Schritte führen, Zeit antippen = Timer
+  await tap(B, "#cookTab1");
+  await until(B, () => document.getElementById("cookTab1").getAttribute("aria-selected") === "true" && document.getElementById("cookPane1").getBoundingClientRect().left < 2, "Reiter Anleitung kommt nicht");
+  await tap(B, "#cookDialog [data-close]");
+  const before = await B.page.evaluate(i => {
+    const a = window.BF_APP, old = JSON.stringify(a.state.plan[i]);
+    a.state.plan[i] = a.makeDay(a.allRecipes().find(r => /\d Min\./.test(r.instructions || "") && !r.is_leftovers), i, a.state.plan[i]);
+    a.refresh();
+    return old;
+  }, today);
+  await tap(B, `${row} .cook`);
+  await until(B, () => document.getElementById("cookDialog").open, "Kochseite geht nicht auf (Rezept mit Anleitung)");
+  await tap(B, "#cookTab1");
+  await until(B, () => document.getElementById("cookPane1").getBoundingClientRect().left < 2, "Anleitung rastet nicht ein");
+  await tap(B, "#cookGo");
+  await until(B, () => /^Schritt 1 von/.test(document.getElementById("cookPill").textContent) && document.querySelector(".cook-steps li.on"), "«Kochen starten» führt nicht zum ersten Schritt");
+  await settle(B);
+  await tap(B, ".cook-steps [data-sec]");
+  await until(B, () => /^\d+:\d\d$/.test((document.querySelector(".cook-tm b") || {}).textContent || ""), "Timer startet nicht");
+  await tap(B, ".cook-tm button");
+  await until(B, () => !document.querySelector(".cook-tm"), "Timer lässt sich nicht stoppen");
+  await tap(B, "#cookStop");
+  await until(B, () => document.getElementById("cookBar").hidden, "✕ beendet die Schritte nicht");
+  await B.page.evaluate((i, old) => { const a = window.BF_APP; a.state.plan[i] = JSON.parse(old); a.refresh(); }, today, before);
   await tap(B, "#cookDialog [data-close]");
   await until(B, () => !document.getElementById("cookDialog").open, "Kochseite schliesst nicht");
   await tap(B, `${row} .pday`); // zu: heute geht es auch zugeklappt
