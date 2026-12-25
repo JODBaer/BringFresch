@@ -167,8 +167,7 @@
   }
 
   // Zutaten für die Portionen dieses Tages (gleiche Rechnung wie die Einkaufsliste)
-  function dayIngredients(day) {
-    const portions = portionsFor(day);
+  function dayIngredients(day, portions = portionsFor(day)) {
     const scale = (portions || day.servings || DEFAULT_SERVINGS) / (day.servings || DEFAULT_SERVINGS);
     return (day.ingredients || []).map(ing => {
       const raw = parseFloat(ing.amount);

@@ -291,6 +291,29 @@
     }).map(s => s.replace(/^(\d+[.)]|[-•*])\s+/, "").trim()).filter(s => s && !/^\d+[.)]?$/.test(s));
   }
 
+  // Zeitangaben in einem Schritt finden, für den Timer beim Kochen: [{ text }, { text: "10 Min.", sec: 600 }, …].
+  // Bei «10–15 Min.» zählt die kürzere Zeit (dann nachschauen), «1 Std. 30 Min.» ist eine Zeit.
+  function cookTimes(step) {
+    const num = "(?:\\d+(?:[.,]\\d+)?\\s?½?|½)";
+    const unit = { m: 60, s: 3600, h: 3600, k: 1 }; // k = Sekunden
+    const kind = u => /^se/i.test(u) ? "k" : u[0].toLowerCase();
+    const val = t => parseFloat(t.replace(",", ".").replace("½", "")) || 0;
+    const re = new RegExp(`(${num})(?:\\s?(?:[-–]|bis)\\s?${num})?\\s?(Minuten|Minute|Min\\.?|Stunden|Stunde|Std\\.?|h|Sekunden|Sekunde|Sek\\.?)(?![\\wäöüÄÖÜ])(?:\\s(?:und\\s)?(\\d+)\\s?(Minuten|Min\\.?)(?![\\wäöüÄÖÜ]))?`, "gi");
+    const out = [];
+    let at = 0;
+    for (const m of String(step || "").matchAll(re)) {
+      if (/[\d.,/]$/.test(step.slice(0, m.index))) continue; // mitten in einer anderen Zahl
+      const long = kind(m[2]) === "s" || kind(m[2]) === "h";
+      const sec = Math.round((val(m[1]) + (m[1].includes("½") ? 0.5 : 0)) * unit[kind(m[2])] + (long && m[3] ? m[3] * 60 : 0));
+      if (!sec || (m[3] && !long)) continue;
+      if (m.index > at) out.push({ text: step.slice(at, m.index) });
+      out.push({ text: m[0], sec });
+      at = m.index + m[0].length;
+    }
+    if (at < String(step || "").length) out.push({ text: step.slice(at) });
+    return out;
+  }
+
   // «Sonst noch auf Bring!»: was auf der Liste steht, aber weder zu den gezeigten Plan-Artikeln noch zum Grundvorrat gehört
   // names = Bring!-Liste · items = gezeigte Artikel aus shoppingList · stapleNames = Bring!-Namen des Grundvorrats
   function otherOnBring(names, items, stapleNames) {
@@ -1751,7 +1774,7 @@
     emptyWeeks, oftLeer, monthsSince, isOld, qtyText, packText, qtyLevels,
     effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
     DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, guestsOf, resetGuests,
-    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, boughtOf, noLongerNeeded, otherOnBring, dayExtras, cookSteps,
+    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, boughtOf, noLongerNeeded, otherOnBring, dayExtras, cookSteps, cookTimes,
     nutrientOf, nutritionFor, cleanNutrition, nutritionTag, GOAL_WORD, goalsOf, toggleGoal
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);
