@@ -1,5 +1,5 @@
 // End-to-End gegen den ECHTEN Server und das ECHTE Bring!-Konto des Bots.
-// Lädt die Live-App (GitHub Pages) in jsdom, verbindet mit dem WG-PIN und spielt den ganzen Ablauf:
+// Lädt die Live-App (obsonare.pages.dev) in jsdom, verbindet mit dem WG-PIN und spielt den ganzen Ablauf:
 //   Verbinden -> Bring!-Liste anzeigen -> Wochenwahl (als Joshua) -> 7 Gerichte übernehmen
 //   -> Plan geht an den Server -> Kalender-Abo -> «Bring! füllen» -> Artikel auf der Bring!-Liste
 //
@@ -12,7 +12,7 @@ import { writeFileSync, readFileSync } from "fs";
 const require = createRequire(import.meta.url);
 const { JSDOM, VirtualConsole } = require("jsdom");
 
-const APP = "https://jodbaer.github.io/BringFresch/static/";
+const APP = "https://obsonare.pages.dev/";
 const PIN = process.env.WG_PIN || "";
 const outIdx = process.argv.indexOf("--out");
 const outFile = outIdx > 0 ? process.argv[outIdx + 1] : null;

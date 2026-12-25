@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<!-- Alte Adresse (jodbaer.github.io/BringFresch): BringFresh ist auf https://obsonare.pages.dev umgezogen.
+     tools/build_umzug.mjs legt diese Seite als index.html, static/index.html und static/rechtliches.html ab.
+     Links mit Inhalt (Einladung, Plan, Rechtliches) gehen direkt weiter. Sonst: Knopf, der die Anmeldung dieses Handys
+     mitnimmt – als normale Einladung (PIN verschlüsselt, wie createInvite in static/app_einladen.js). -->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f3f9ee">
+  <title>BringFresh ist umgezogen</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f3f9ee; color: #1c2a14; font: 17px/1.5 system-ui, sans-serif; }
+    main { max-width: 26rem; padding: 24px; box-sizing: border-box; }
+    h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 12px; }
+    ol { padding-left: 1.3em; } li { margin: 6px 0; }
+    .go, .show { display: block; width: 100%; box-sizing: border-box; padding: 14px; border: 0; border-radius: 14px; font: inherit; text-align: center; cursor: pointer; }
+    .go { background: #90ee90; color: #10230a; font-weight: 700; text-decoration: none; }
+    .show { background: none; color: inherit; text-decoration: underline; margin-top: 8px; }
+    .addr { overflow-wrap: anywhere; font-weight: 700; }
+    @media (prefers-color-scheme: dark) { body { background: #11180d; color: #e6f0df; } }
+  </style>
+</head>
+<body>
+  <main id="page" hidden>
+    <h1>BringFresh ist umgezogen</h1>
+    <p>Neue Adresse: <span class="addr">obsonare.pages.dev</span><br>Plan, Vorrat und Rezepte eurer WG sind dort schon da.</p>
+    <a class="go" id="go" href="https://obsonare.pages.dev/">Zur neuen Adresse</a>
+    <ol>
+      <li>Knopf antippen und unter «Wer bist du?» deinen Namen wählen.</li>
+      <li>Im Browser-Menü «Zum Home-Bildschirm» wählen.</li>
+      <li>Das alte Symbol löschen und Benachrichtigungen neu einschalten.</li>
+    </ol>
+    <div id="login" hidden>
+      <p>iPhone: Das neue Symbol fragt noch einmal nach WG-Name und PIN.</p>
+      <button class="show" id="show" type="button">WG-Name und PIN anzeigen</button>
+      <p id="data" hidden></p>
+    </div>
+  </main>
+  <noscript><p><a href="https://obsonare.pages.dev/">BringFresh ist umgezogen: obsonare.pages.dev</a></p></noscript>
+  <script>
+    (function () {
+      "use strict";
+      var NEW = "https://obsonare.pages.dev/";
+      var $ = function (id) { return document.getElementById(id); };
+      if (/rechtliches\.html$/.test(location.pathname)) return location.replace(NEW + "rechtliches.html" + location.hash);
+      if (/^#(join|plan|rezept)=/.test(location.hash)) return location.replace(NEW + location.search + location.hash);
+
+      var sync = null;
+      try { sync = JSON.parse(localStorage.getItem("bringfrisch_sync")); } catch (e) { /* ohne Speicher */ }
+      var known = !!(sync && sync.pin);
+      $("go").href = NEW + location.search;
+      $("page").hidden = false;
+      // Der alte Service Worker holt sich so gleich seinen Nachfolger (sw.js: räumt auf und meldet sich ab)
+      if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) return r.update(); }).catch(function () {});
+      if (!known) return;
+
+      $("login").hidden = false;
+      $("show").onclick = function () {
+        $("data").textContent = "WG-Name: " + (sync.wg || "leer lassen") + " · PIN: " + sync.pin;
+        $("data").hidden = false;
+        $("show").hidden = true;
+      };
+
+      var b64u = function (buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+      async function invite() {
+        var enc = new TextEncoder(), sha = function (s) { return crypto.subtle.digest("SHA-256", enc.encode(s)); };
+        var code = b64u(crypto.getRandomValues(new Uint8Array(12)));
+        var id = Array.from(new Uint8Array(await sha("obsonare-id:" + code)), function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+        var key = await crypto.subtle.importKey("raw", await sha("obsonare-key:" + code), "AES-GCM", false, ["encrypt"]);
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        var box = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, enc.encode(JSON.stringify({ pin: sync.pin })));
+        var headers = { "Content-Type": "application/json", "X-WG-PIN": sync.pin };
+        if (sync.wg) headers["X-WG"] = sync.wg;
+        var res = await fetch((sync.url || "https://bringfrisch.bringfrisch-worker.workers.dev").replace(/\/+$/, "") + "/invite", {
+          method: "POST", headers: headers, body: JSON.stringify({ id: id, iv: b64u(iv), box: b64u(box) }), signal: AbortSignal.timeout(6000)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return NEW + "#join=" + encodeURIComponent(sync.wg || "") + "." + code;
+      }
+      var busy = false;
+      $("go").onclick = async function (ev) {
+        ev.preventDefault();
+        if (busy) return;
+        busy = true;
+        $("go").textContent = "Einen Moment …";
+        var to = $("go").href;
+        try { to = await invite(); } catch (e) { /* dann von Hand anmelden: WG-Name + PIN */ }
+        busy = false;
+        $("go").textContent = "Zur neuen Adresse";
+        location.href = to;
+      };
+    })();
+  </script>
+</body>
+</html>

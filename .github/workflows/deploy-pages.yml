@@ -1,10 +1,11 @@
 # Release: Tag v* pushen -> alle Tests (offline, immer gleich) -> nur wenn grün:
 #   1. WG-Server (Cloudflare Worker «bringfrisch») hochladen   (braucht Secrets CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID)
-#   2. danach die App auf GitHub Pages veröffentlichen          (Server zuerst: neue App findet immer schon den neuen Server)
+#   2. danach die App auf https://obsonare.pages.dev            (Server zuerst: neue App findet immer schon den neuen Server)
+#   3. zuletzt GitHub Pages: unter der alten Adresse steht nur noch die Umzugsseite (umzug/)
 # Zurück zur alten Server-Version: cd worker && npx wrangler rollback
 # Auch aufgerufen von release-auto.yml (kleine Fixes ohne Freigabe, Version als Eingabe; Tag erst danach).
 # Ein normaler Push auf main veröffentlicht nur über release-auto.yml. Lokal dasselbe: cd tests && npm ci && npm run ci
-name: Release Obsonare (Tests + WG-Server + GitHub Pages)
+name: Release Obsonare (Tests + WG-Server + App)
 
 on:
   push:
@@ -74,12 +75,10 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: curl -fsS --retry 3 --retry-delay 5 https://bringfrisch.bringfrisch-worker.workers.dev/health
 
-  # Neue kurze Adresse https://obsonare.pages.dev (Cloudflare Pages), zusätzlich zu GitHub Pages: gleiche App, liegt dort
-  # direkt im Hauptordner (ohne /static/). Ein Fehler hier hält den Release der bisherigen Adresse nicht auf.
+  # Die App: https://obsonare.pages.dev (Cloudflare Pages), liegt direkt im Hauptordner (ohne /static/).
   # Braucht im Cloudflare-Token auch «Cloudflare Pages: Edit». Umzug: docs/umzug-obsonare.md
   neue-adresse:
     needs: [test, worker]
-    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -91,11 +90,12 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: 22
-      - name: Skip notice
+      - name: Ohne Token kein Release
         if: env.CLOUDFLARE_API_TOKEN == ''
-        run: echo "::warning::Secret CLOUDFLARE_API_TOKEN fehlt – obsonare.pages.dev NICHT aktualisiert."
+        run: |
+          echo "::error::Secret CLOUDFLARE_API_TOKEN fehlt – die App auf obsonare.pages.dev kann nicht aktualisiert werden."
+          exit 1
       - name: App auf obsonare.pages.dev
-        if: env.CLOUDFLARE_API_TOKEN != ''
         run: |
           node tools/build_site.mjs _site "${V#v}"
           # Beim ersten Mal das Projekt anlegen; gibt es das schon, scheitert nur diese Zeile
@@ -103,7 +103,6 @@ jobs:
           npx --yes wrangler@4.159.0 pages deploy _site/static --project-name obsonare --branch main --commit-dirty=true
       # War der Name schon vergeben, hängt Cloudflare etwas an (obsonare-abc.pages.dev): dann zeigt die Adresse nicht unsere App
       - name: Adresse prüfen (gleiche app.js)
-        if: env.CLOUDFLARE_API_TOKEN != ''
         run: |
           for i in 1 2 3 4 5 6; do
             curl -fsS https://obsonare.pages.dev/app.js -o live.js && cmp -s live.js _site/static/app.js && exit 0
@@ -127,21 +126,17 @@ jobs:
         uses: actions/checkout@v7.0.1
       - name: Setup Pages
         uses: actions/configure-pages@v6.0.0
-      # Gleiche Adressen wie früher (Branch-Pages): Root-index.html leitet auf static/ weiter.
-      # Installierte Homescreen-Apps zeigen auf /BringFresch/static/ und müssen weiter funktionieren.
-      - name: Build site (index.html + static/)
-        run: |
-          # _site = index.html + static/, Version = Release-Tag (v1.5.3 -> 1.5.3), node --check aller .js
-          # (gleiches Skript wie im Test tests/release_build.test.mjs)
-          V="${{ inputs.version }}"
-          node tools/build_site.mjs _site "${V#v}"
+      # Alte Adresse (jodbaer.github.io/BringFresch): nur noch die Umzugsseite, unter den gleichen Pfaden wie früher,
+      # weil installierte Homescreen-Apps auf /BringFresch/static/ zeigen (Test: tests/umzug.test.mjs)
+      - name: Umzugsseite bauen
+        run: node tools/build_umzug.mjs _site
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: './_site'
 
   deploy:
-    needs: [test, worker, build]
+    needs: [test, worker, neue-adresse, build]   # Umzugsseite erst, wenn die App unter der neuen Adresse läuft
     concurrency:
       group: "pages"
       cancel-in-progress: false
