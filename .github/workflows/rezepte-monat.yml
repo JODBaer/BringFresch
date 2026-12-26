@@ -3,7 +3,7 @@
 #   2. drei neue Znacht suchen, die im nächsten Monat Saison haben, und einfügen
 #   python tools/import_recipes.py monthly  (höflich: robots.txt, 3 s zwischen den Seiten einer Website)
 # Danach die schnellen Tests (Schnappschüsse der Einkaufsliste werden neu geschrieben, weil sich der Katalog ändert);
-# nur wenn alles grün ist, kommt die Änderung auf main. Die WG bekommt sie mit dem nächsten Release (Tag v*).
+# nur wenn alles grün ist, öffnet der Lauf einen Pull Request mit Auto-Merge (main verlangt den Check «tests»). Die WG bekommt sie mit dem nächsten Release (Tag v*).
 # Bericht: auf der Seite des Laufs (Summary). Von Hand: Actions → «Rezepte-Monatsabgleich» → Run workflow (Monat wählbar).
 name: Rezepte-Monatsabgleich
 
@@ -18,6 +18,8 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write   # ci.yml für den Pull Request starten
 
 concurrency:
   group: "rezepte-monat"
@@ -44,21 +46,31 @@ jobs:
         run: python3 tools/test_import_recipes.py
       - name: Rezepte abgleichen + 3 neue für den nächsten Monat
         run: python3 tools/import_recipes.py monthly
-      - name: Schnappschüsse neu (Katalog hat sich geändert), Cache-Version hoch
+      - name: Schnappschüsse neu (Katalog hat sich geändert)
         run: |
           cd tests
           node zutaten.test.js --update
           node einkauf_snapshot.test.js --update
-          cd ..
-          node -e "const f='static/sw.js',fs=require('fs');fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/bringfrisch-cache-v(\d+)/,(m,n)=>'bringfrisch-cache-v'+(+n+1)))"
       - name: Tests (ohne Browser)
         run: cd tests && npm run ci -- --no-layout --no-ui
-      - name: Auf main
+      - name: Pull Request (main nimmt nur Geprüftes an)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet static/recipes_imported.js; then echo "Keine Änderung am Katalog."; exit 0; fi
+          branch="rezepte/monat-$(date +%Y-%m)"
+          title="chore(rezepte): Monatsabgleich $(date +%Y-%m) – Rezepte mit den Webseiten abgeglichen, 3 neue für den nächsten Monat"
           git config user.name "obsonare-rezepte[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add static/recipes_imported.js static/sw.js tests/snapshots/einkauf.json tests/snapshots/vorrat_treffer.json
-          git commit -m "chore(rezepte): Monatsabgleich $(date +%Y-%m) – Rezepte mit den Webseiten abgeglichen, 3 neue für den nächsten Monat" -m "$(cat tools/.cache/monatsbericht.md)"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git switch -C "$branch"
+          git add static/recipes_imported.js tests/snapshots/einkauf.json tests/snapshots/vorrat_treffer.json
+          git commit -m "$title" -m "$(cat tools/.cache/monatsbericht.md)"
+          git push --force origin "$branch"
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ] &&
+             ! gh pr create --base main --head "$branch" --title "$title" --body-file tools/.cache/monatsbericht.md; then
+            echo "::error::Der Abgleich liegt im Zweig $branch, GitHub Actions darf aber keinen Pull Request öffnen. Von Hand öffnen: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch – oder erlauben: Settings → Actions → General → «Allow GitHub Actions to create and approve pull requests»."
+            exit 1
+          fi
+          gh pr merge "$branch" --auto --squash
+          # Ein Pull Request von GitHub Actions startet ci.yml nicht von selbst
+          gh workflow run ci.yml --ref "$branch"
