@@ -40,6 +40,7 @@ edit("app.js", s => {
   else console.warn("build_stage: kein Release-Tag gefunden (Checkout ohne Tags?) – Version bleibt wie im Quellcode");
   return s;
 });
+edit("neue-wg.js", s => s.replace(/const DEFAULT_SYNC_URL = "[^"]*";/, `const DEFAULT_SYNC_URL = "${STAGE_WORKER}";`));
 edit("index.html", s => s
   .replace("<title>BringFresh</title>", "<title>BringFresh Test</title>")
   .replace('content="BringFresh">', 'content="BringFresh Test">')

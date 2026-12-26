@@ -2617,6 +2617,33 @@ if (inviteLink) {
   await E.context.close();
 }
 
+// ---------------------------------------------------------------------------------------------
+// Neue WG gründen: eigene Seite mit eigenem Link (neue-wg.html), danach mit dem Einladungslink in die neue WG
+// ---------------------------------------------------------------------------------------------
+const N = await phone({ name: "D-neue-wg", os: "ios", scheme: "light", now: "2026-11-10T12:00:00", preset: { bringfrisch_welcome: "false" } });
+await step(N, "Seite «Neue WG gründen»: falscher Freigabe-PIN, dann anlegen, Einladungslink öffnet die neue WG", async () => {
+  await N.page.goto(BASE + "neue-wg.html", { waitUntil: "load" });
+  await shot(N, "01-formular");
+  await typeInto(N, "#name", "Neuhof");
+  await typeInto(N, "#pin", "4711");
+  await typeInto(N, "#ok", "0000");
+  N.allow.push(/status of 401/);
+  await tap(N, "#create");
+  await until(N, () => /stimmt nicht/.test(document.getElementById("status").textContent), "Fehler bei falschem Freigabe-PIN fehlt");
+  N.allow.pop();
+  await typeInto(N, "#ok", PIN);
+  await tap(N, "#create");
+  await until(N, () => !document.getElementById("done").hidden && /«Neuhof» ist angelegt/.test(document.getElementById("doneTitle").textContent), "WG nicht angelegt");
+  expect(kvJson("wgs:neuhof").name === "Neuhof" && !kv.get("wgs:neuhof").includes("4711"), "WG nicht (nur mit Hash) gespeichert");
+  await shot(N, "02-angelegt");
+  const link = await text(N, "#link");
+  expect(/#join=neuhof\.[\w-]{16}$/.test(link), `Einladungslink falsch: ${link}`);
+  await Promise.all([N.page.waitForNavigation({ waitUntil: "load" }), tap(N, "#open")]);
+  await until(N, () => document.getElementById("welcomeDialog").open && !document.getElementById("welcomeWho").hidden, "Link führt nicht zu «Wer bist du?»", null, 10000);
+  expect(N.errors.length === 0, N.errors.join(" | "));
+});
+await N.context.close();
+
 await browser.close();
 server.close();
 if (CORE) console.log(`\nNur Kernabläufe (--core): ${skipped} weitere Schritte laufen vor dem Release`);
