@@ -27,7 +27,7 @@
 <main>
   <a class="back" href="./">← Zurück zu BringFresh</a>
   <h1>Rechtliches</h1>
-  <p class="muted">Stand: November 2026 · BringFresh ist ein privates, nicht kommerzielles Projekt von Joshua Baer (Schweiz) für befreundete WGs.</p>
+  <p class="muted">Stand: Dezember 2026 · BringFresh ist ein privates, nicht kommerzielles Projekt von Joshua Baer (Schweiz) für befreundete WGs.</p>
   <nav><a href="#nutzung">Nutzungsbedingungen</a><a href="#datenschutz">Datenschutz</a><a href="#cookies">Cookies</a></nav>
 
   <h2 id="nutzung">Nutzungsbedingungen</h2>
@@ -54,7 +54,7 @@
   </ul>
   <h3 id="dienste">Wo läuft was?</h3>
   <ul>
-    <li><b>Die App selbst – GitHub Pages</b> (GitHub Inc., USA): Von dort lädt dein Handy die Seite, die Programmteile, die Schrift und die Rezept- und Hofladen-Listen. Danach läuft die App auch offline aus dem Speicher deines Handys. GitHub speichert keine WG-Daten, kann aber technische Zugriffsdaten wie die IP-Adresse kurz protokollieren.</li>
+    <li><b>Die App selbst – Cloudflare Pages</b> (Cloudflare Inc., USA, weltweite Rechenzentren): Von dort lädt dein Handy die Seite, die Programmteile, die Schrift und die Rezept- und Hofladen-Listen. Danach läuft die App auch offline aus dem Speicher deines Handys. Dort liegen keine WG-Daten, Cloudflare kann aber technische Zugriffsdaten wie die IP-Adresse kurz protokollieren. Unter der alten Adresse (GitHub Pages, GitHub Inc., USA) steht nur noch der Hinweis auf den Umzug.</li>
     <li><b>WG-Server – Cloudflare Workers und KV</b> (Cloudflare Inc., USA, weltweite Rechenzentren): Hier liegen die WG-Daten von oben, dazu die tägliche Sicherung (ohne Fotos). Der WG-Server erledigt auch alles, was nach draussen geht: Er spricht mit Bring!, holt beim Einfügen eines Rezept-Links die Zutaten und für die Wochenwahl das Vorschaubild von der Rezeptseite und liefert das Kalender-Abo. Die Rezeptseite sieht dabei den WG-Server, nicht dein Handy. Die Übermittlung ist verschlüsselt (HTTPS). Cloudflare ist unter dem Swiss-U.S. Data Privacy Framework zertifiziert.</li>
     <li><b>Bring!</b> (Bring! Labs AG, Zürich): Nur der WG-Server spricht mit Bring!, über ein eigenes Bot-Konto. Dein Handy schickt nichts direkt an Bring!. Ohne WG-Server teilst oder kopierst du die Liste selbst.</li>
     <li><b>Kalender-Abo</b> (nur wenn du es einrichtest): Deine Kalender-App, z.B. Apple oder Google Kalender, holt dann regelmässig über einen geheimen Link beim WG-Server ab: Gericht, Uhrzeit und wer mitisst. Beim Kalender-Anbieter gelten dessen Bestimmungen. Abmelden kannst du das Abo jederzeit in deiner Kalender-App.</li>

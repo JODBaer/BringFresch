@@ -4,14 +4,14 @@
 
 WG-Menüplaner mit Schweizer Saisongemüse. Die WG wählt gemeinsam 7 Znacht für die Woche, die App rechnet die Mengen für alle Anwesenden (plus Reste fürs Zmittag) und schreibt die Einkaufsliste direkt in **Bring!**.
 
-**App:** <https://jodbaer.github.io/BringFresch/> (auf dem Handy öffnen → «Zum Home-Bildschirm»)
+**App:** <https://obsonare.pages.dev/> (auf dem Handy öffnen → «Zum Home-Bildschirm»)
 
 **Doku-Übersicht mit Graphen:** [docs/uebersicht.md](docs/uebersicht.md) (auch als Obsidian-Vault nutzbar)
 
 ## Erster Start
 
 Neues Handy: **Einladungslink** öffnen (Einstellungen → «Mitbewohner einladen», gilt 7 Tage) oder **WG-Name + PIN** eingeben → **«Wer bist du?»** antippen (leere WG: sich selbst eintragen). Fertig.
-Mit «Verbinden» gelten die [Nutzungsbedingungen, Datenschutz und Cookies](https://jodbaer.github.io/BringFresch/static/rechtliches.html) (auch klein unten in den Einstellungen). «Ohne WG ausprobieren» = nur auf diesem Handy.
+Mit «Verbinden» gelten die [Nutzungsbedingungen, Datenschutz und Cookies](https://obsonare.pages.dev/rechtliches.html) (auch klein unten in den Einstellungen). «Ohne WG ausprobieren» = nur auf diesem Handy.
 Unsere WG: Name **`Allmen`** + bisheriger PIN (`wg1` geht auch; schon verbundene Handys merken nichts).
 
 ## Bedienung (Plan)
@@ -82,7 +82,7 @@ Schutz vor der falschen Liste: Eine weitere WG schreibt nirgends hin, bis sie ih
    ```
    Fragt den PIN verdeckt (mind. 4 Zeichen, zweimal). Gibt WG-Name und Kalender-Link aus.
 2. **Bring!-Liste teilen**: Die neue WG lädt in ihrer Bring!-App **allmenbot@gmail.com** in ihre Einkaufsliste ein. Im Bot-Konto (Bring!-App/Web mit dem Bot anmelden) die Einladung annehmen.
-3. **Handys verbinden**: Jede Person öffnet <https://jodbaer.github.io/BringFresch/>, «Zum Home-Bildschirm», gibt WG-Name + PIN ein und tippt sich unter «Wer bist du?» an. Die erste Person trägt sich selbst ein, die anderen Mitbewohner kommen beim Verbinden dazu (oder unter Einstellungen → Mitbewohner).
+3. **Handys verbinden**: Jede Person öffnet <https://obsonare.pages.dev/>, «Zum Home-Bildschirm», gibt WG-Name + PIN ein und tippt sich unter «Wer bist du?» an. Die erste Person trägt sich selbst ein, die anderen Mitbewohner kommen beim Verbinden dazu (oder unter Einstellungen → Mitbewohner).
 4. **Liste wählen**: Einstellungen → «Bring!-Liste der WG» → die eigene Liste wählen. Erst danach geht «Bring! füllen».
 5. Optional: Einstellungen → Mehr → «Kalender abonnieren».
 
