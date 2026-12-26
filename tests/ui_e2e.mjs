@@ -244,7 +244,8 @@ async function handle(P, req) {
   if (url.startsWith(WORKER)) {
     if (P.offline) return req.abort("internetdisconnected");
     try {
-      const init = { method: req.method(), headers: req.headers() };
+      // Jedes Handy hat seine eigene IP: die Sperre nach 10 falschen PINs zählt pro Absender, nicht über alle Abläufe zusammen
+      const init = { method: req.method(), headers: { ...req.headers(), "CF-Connecting-IP": P.name } };
       if (!["GET", "HEAD", "OPTIONS"].includes(req.method())) {
         // Bilder (Blob) gibt Puppeteer beim Abfangen nicht heraus: die Seite hat sie sich vor dem Senden gemerkt
         const blob = new URL(url).pathname === "/foto" ? await P.page.evaluate(() => window.__blob || "") : "";
@@ -2633,7 +2634,7 @@ await step(N, "Seite «Neue WG gründen»: falscher Freigabe-PIN, dann anlegen, 
   N.allow.pop();
   await typeInto(N, "#ok", PIN);
   await tap(N, "#create");
-  await until(N, () => !document.getElementById("done").hidden && /«Neuhof» ist angelegt/.test(document.getElementById("doneTitle").textContent), "WG nicht angelegt");
+  await until(N, () => !document.getElementById("done").hidden && /«Neuhof» ist angelegt/.test(document.getElementById("doneTitle").textContent), "WG nicht angelegt").catch(async e => { throw new Error(`${e.message}: «${await text(N, "#status")}» (Knopf: ${await text(N, "#create")})`); });
   expect(kvJson("wgs:neuhof").name === "Neuhof" && !kv.get("wgs:neuhof").includes("4711"), "WG nicht (nur mit Hash) gespeichert");
   await shot(N, "02-angelegt");
   const link = await text(N, "#link");
