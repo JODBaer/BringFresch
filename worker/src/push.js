@@ -8,7 +8,7 @@
 // Verschlüsselung RFC 8291 (aes128gcm) und Absender-Ausweis VAPID RFC 8292 (ES256), alles mit WebCrypto.
 // Secrets: VAPID_PUBLIC + VAPID_PRIVATE (node tools/vapid.mjs), WG-Server und Test-Server je eigene. Ohne Secrets: 501.
 //
-// KV (pro WG, mit Präfix): push = { subs: [{ id, member, endpoint, p256dh, auth, prefs, sentMarket }] }, pushq = [{ ids, msg }],
+// KV (pro WG, mit Präfix): push = { subs: [{ id, member, endpoint, p256dh, auth, prefs, sentMarket }] }, pushq = [{ ids, msg, nudgeFor? }],
 //   week:<w>:notified = { member: true }, nudge:<w> = { member: "2026-11-20" }
 // KV (gemeinsam): push:index = { <wg>: { prefix, main } } (für den Zeitplan), remind:<token> = { slug, prefix, main, last }
 import { body, httpError, json } from "./http.js";
@@ -89,11 +89,11 @@ async function sendMany(env, doc, targets, msg) {
   return status.filter(s => s >= 200 && s < 300).length;
 }
 // Wahl-Meldungen und Anstupser: in der Ruhezeit (21–8) in die Warteschlange, sonst sofort
-async function deliver(env, doc, targets, msg) {
+async function deliver(env, doc, targets, msg, nudgeFor) {
   if (!targets.length) return { sent: 0, queued: 0 };
   if (C.isQuiet(wall(env))) {
     const q = (await env.WG.get("pushq", "json")) || [];
-    q.push({ ids: targets.map(s => s.id), msg });
+    q.push({ ids: targets.map(s => s.id), msg, ...(nudgeFor ? { nudgeFor } : {}) });
     await env.WG.put("pushq", JSON.stringify(q.slice(-30)), { expirationTtl: 2 * 86400 });
     return { sent: 0, queued: targets.length };
   }
@@ -213,7 +213,7 @@ async function nudgeWeek(env, week, { from, to }) {
   if (res.sent.length) {
     await env.WG.put(`nudge:${week}`, JSON.stringify(done), { expirationTtl: 60 * 60 * 24 * 21 });
     const kw = `KW ${+week.split("-W")[1]}`;
-    await deliver(env, doc, targets, { title: `${name} stupst dich an 👋`, body: `Die Wochenwahl für ${kw} wartet noch auf dich.`, tag: `nudge-${week}`, open: "wahl" });
+    await deliver(env, doc, targets, { title: `${name} stupst dich an 👋`, body: `Die Wochenwahl für ${kw} wartet noch auf dich.`, tag: `nudge-${week}`, open: "wahl" }, week);
   }
   return res;
 }
@@ -228,7 +228,7 @@ export async function remindShortcut(env, token) {
   const week = C.weekKey(wall(env));
   if (rec.last === week) return text("");
   const items = await bringItems(wgEnv(env, rec.slug, rec));
-  if (!items.length) return text("");
+  if (!items || !items.length) return text("");
   rec.last = week;
   await env.WG.put(`remind:${token}`, JSON.stringify(rec));
   return text(C.bringReminder(items));
@@ -239,8 +239,9 @@ function wgEnv(env, slug, rec) {
   const aliases = rec.main ? String(env.MAIN_WG || "").split(",").map(wgSlug).filter(Boolean) : [];
   return { ...env, WG: scoped(env.WG, rec.prefix || ""), RAW: env.WG, WG_CTX: { slug, prefix: rec.prefix || "", main: !!rec.main, aliases } };
 }
+// null = Bring! gerade nicht erreichbar (nicht dasselbe wie eine leere Liste)
 async function bringItems(wenv) {
-  try { return (await bringList(wenv)).items || []; } catch { return []; }
+  try { return (await bringList(wenv)).items || []; } catch { return null; }
 }
 
 // Zeitplan (alle 15 Min.): Warteschlange nach der Ruhezeit senden, Markt-/Hof-Erinnerungen
@@ -257,13 +258,18 @@ export async function pushCron(env) {
       if (q && q.length) {
         await wenv.WG.delete("pushq");
         doc = await loadSubs(wenv);
-        for (const { ids, msg } of q) sent += await sendMany(wenv, doc, doc.subs.filter(s => ids.includes(s.id)), msg);
+        for (const { ids, msg, nudgeFor } of q) {
+          // Anstupser aus der Ruhezeit: wer inzwischen gewählt hat, bekommt keinen mehr
+          const voted = (nudgeFor && await wenv.WG.get(`week:${nudgeFor}:notified`, "json")) || {};
+          sent += await sendMany(wenv, doc, doc.subs.filter(s => ids.includes(s.id) && !voted[s.member]), msg);
+        }
       }
     }
     doc = doc || await loadSubs(wenv);
     const due = doc.subs.map(s => ({ s, d: s.prefs.market && C.marketDue(s.prefs.market, now, s.sentMarket) })).filter(x => x.d);
     if (!due.length) continue;
     const items = await bringItems(wenv); // einmal pro WG
+    if (!items) continue; // Bring! antwortet nicht: beim nächsten Lauf nochmals (marketDue bleibt 3 h fällig)
     const body = C.bringReminder(items);
     due.forEach(({ s, d }) => { s.sentMarket = d.date; }); // leere Liste: diese Woche keine Erinnerung
     await wenv.WG.put("push", JSON.stringify(doc));

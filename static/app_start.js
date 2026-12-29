@@ -146,6 +146,7 @@
   else if (app.openFromUrl()) { /* aus einer Benachrichtigung geöffnet (app_push.js) */ }
   else app.resumePhoto(); // «Foto mit KI» unterwegs und inzwischen neu geladen (app_einlesen.js)
   app.pullShared();
+  if (app.pushCheck) app.pushCheck().catch(() => {}); // Abo für Benachrichtigungen noch aktuell? (app_push.js)
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(err => console.warn("Service Worker:", err));
