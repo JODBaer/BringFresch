@@ -104,6 +104,7 @@
   // Neue Woche: die schon geplante nächste Woche wird zur laufenden, sonst sind alle Tage offen
   const planWeek = load(PLAN_WEEK_KEY, null);
   const rolled = planWeek && planWeek < weekKey() && state.nextDoc && state.nextDoc.week === weekKey() && !isOpenWeek(state.nextDoc.plan);
+  const promoted = rolled && app.promoteNext(state.nextDoc); // sonst (noch nie abgeglichen) gilt dieses Handy
   if (rolled) state.plan = state.nextDoc.plan;
   // Nichts geplant: die Woche beginnt offen (Issue #96), auch ohne Gäste (Issue #42). Nur lokal – jedes Handy macht
   // dasselbe, und ein Plan vom WG-Server aus einer älteren Woche wird beim Holen genauso geleert (app_sync.js).
@@ -123,7 +124,7 @@
   STORE.migrate(weekKey(), weekKey(weekAgo));
   normalizePlan();
   if (opened) app.rebasePlan();
-  if (rolled) {
+  if (rolled && !promoted) {
     savePlan();
     saveMembers();
   } else {

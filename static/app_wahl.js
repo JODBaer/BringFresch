@@ -80,13 +80,31 @@
   const votePushTimers = {};
   function pushMyVote() {
     if (!app.connected()) return;
-    const id = myId();
+    const id = myId(), v = state.vote; // die Woche kann in der halben Sekunde wechseln
+    v.unsent = { ...v.unsent, [id]: Date.now() };
+    save(voteKey(v.week), v);
     clearTimeout(votePushTimers[id]);
     votePushTimers[id] = setTimeout(() => {
       delete votePushTimers[id];
-      const v = state.vote.votes[id] || { likes: [], days: {} };
-      app.api(`/week/${state.vote.week}/vote/${encodeURIComponent(id)}`, { method: "PUT", body: v }).catch(e => app.setSyncStatus(e.message, false));
+      sendVote(v, id);
     }, 500);
+  }
+  // Ohne Netz gewählt oder die App gleich geschlossen: beim nächsten Abgleich nachholen (diese und nächste Woche)
+  function sendUnsentVotes() {
+    [weekKey(), app.nextWeekKey()].forEach(week => {
+      const v = state.vote && state.vote.week === week ? state.vote : load(voteKey(week), null);
+      if (v && v.votes) Object.keys(v.unsent || {}).forEach(id => { if (!votePushTimers[id]) sendVote(v, id); });
+    });
+  }
+  // «unsent» bleibt gespeichert, bis der Server die Stimme hat
+  async function sendVote(v, id) {
+    const at = v.unsent && v.unsent[id];
+    try {
+      await app.api(`/week/${v.week}/vote/${encodeURIComponent(id)}`, { method: "PUT", body: v.votes[id] || { likes: [], days: {} } });
+      if (v.unsent && v.unsent[id] === at) { delete v.unsent[id]; save(voteKey(v.week), v); }
+    } catch (e) {
+      app.setSyncStatus(e.message, false);
+    }
   }
 
   function pushCandidates() {
@@ -568,6 +586,6 @@
   // Wochenwahl fällig (roter Punkt am schwebenden Knopf): Mo–Mi für diese Woche, ab Donnerstag für die nächste
   const wahlDue = () => (canPlanNext() ? !wahlDone(nextWeekKey()) : !wahlDone(weekKey()));
   function markWahl() { $("openVoteBtn").classList.toggle("due", wahlDue()); if (app.renderStep) app.renderStep(); }
-  Object.assign(app, { imgCache, imgState, dishEmoji, loadImg, imgSpan, watchImages, shrinkImage, voteKey, saveVote, pullVote, pushCandidates, myId, renderVote, openVoteFor, wahlDue, markWahl,
+  Object.assign(app, { imgCache, imgState, dishEmoji, loadImg, imgSpan, watchImages, shrinkImage, voteKey, saveVote, pullVote, sendUnsentVotes, pushCandidates, myId, renderVote, openVoteFor, wahlDue, markWahl,
     wahlDone, allVoted });
 })();

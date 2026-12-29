@@ -78,6 +78,9 @@
     const dirty = localStamp !== b.updated, moved = remoteStamp > b.updated;
     return dirty && moved ? "merge" : dirty ? "push" : moved ? "take" : "";
   }
+  // Nach dem Senden: gemerkt wird, was gesendet wurde – nicht, was inzwischen auf dem Handy steht. Hat jemand während des
+  // Sendens weitergetippt, bleibt der eigene Stempel stehen, damit auch diese Änderung noch hochgeht.
+  const copyOf = x => JSON.parse(JSON.stringify(x));
   const conflictOf = e => (e && e.status === 409 && e.data && e.data.conflict ? e.data : null);
   // Zusammenführen nur mit einem wirklich neueren Stand; sonst gilt der gemerkte weiter
   const newer = (name, remote) => { const b = baseOf(name); return !b || remote.updated > b.updated; };
@@ -86,14 +89,14 @@
   async function pushPlanNow(again) {
     clearTimeout(state.planPushTimer);
     state.planPushTimer = null; // sonst schickt jedes spätere Herunterziehen den alten Plan wieder hoch
-    const b = baseOf("plan");
+    const b = baseOf("plan"), sent = copyOf(planViews(currentPlan())), stamp = load(PLAN_UPDATED_KEY, 0);
     try {
       const r = await api("/plan", {
         method: "PUT",
         body: { week: weekKey(), plan: currentPlan(), members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), ...(b ? { base: b.updated } : {}) }
       });
-      save(PLAN_UPDATED_KEY, r.updated);
-      setBase("plan", r.updated, planViews(currentPlan()));
+      if (load(PLAN_UPDATED_KEY, 0) === stamp) save(PLAN_UPDATED_KEY, r.updated);
+      setBase("plan", r.updated, sent);
     } catch (e) {
       const theirs = conflictOf(e);
       if (!theirs || again || !Array.isArray(theirs.plan)) throw e;
@@ -113,6 +116,15 @@
     const b = baseOf("plan");
     if (b) setBase("plan", b.updated, planViews(currentPlan()));
   }
+  // Montag, die nächste Woche war geplant: gemeinsamer Stand ist, was der Server zuletzt von ihr hatte. Nur was dieses Handy
+  // danach geändert hat, zählt als eigene Änderung – ein alter Stand hier überschreibt nicht, was andere am Wochenende planten.
+  function promoteNext(doc) {
+    const b = baseOf("plan"), n = baseOf("next");
+    if (!b || !n || n.week !== doc.week) return false;
+    setBase("plan", b.updated, n.data);
+    save(PLAN_UPDATED_KEY, doc.updated === n.updated ? b.updated : Date.now());
+    return true;
+  }
   function mergePlan(remote) {
     if (!newer("plan", remote)) return;
     const theirs = weekPlanOf(remote), b = baseOf("plan");
@@ -125,15 +137,17 @@
     clearTimeout(state.nextPushTimer);
     state.nextPushTimer = null;
     if (!state.nextDoc) return;
-    const b = baseOf("next");
+    const b = baseOf("next"), { week, updated: stamp } = state.nextDoc, sent = copyOf(planViews(state.nextDoc.plan));
     try {
-      const r = await api(`/plan/${state.nextDoc.week}`, {
+      const r = await api(`/plan/${week}`, {
         method: "PUT",
         body: { plan: state.nextDoc.plan, members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), ...(b && b.week === state.nextDoc.week ? { base: b.updated } : {}) }
       });
-      state.nextDoc.updated = r.updated;
-      save(NEXT_KEY, state.nextDoc);
-      setBase("next", r.updated, planViews(state.nextDoc.plan), { week: state.nextDoc.week });
+      if (state.nextDoc && state.nextDoc.week === week && state.nextDoc.updated === stamp) {
+        state.nextDoc.updated = r.updated;
+        save(NEXT_KEY, state.nextDoc);
+      }
+      setBase("next", r.updated, sent, { week });
     } catch (e) {
       const theirs = conflictOf(e);
       if (!theirs || again || !Array.isArray(theirs.plan)) throw e;
@@ -154,11 +168,11 @@
   async function pushVorratNow(again) {
     clearTimeout(state.vorratTimer);
     state.vorratTimer = null;
-    const b = baseOf("vorrat");
+    const b = baseOf("vorrat"), sent = copyOf(state.staples), stamp = load(VORRAT_UPDATED_KEY, 0);
     try {
       const r = await api("/vorrat", { method: "PUT", body: { staples: state.staples, ...(b ? { base: b.updated } : {}) } });
-      save(VORRAT_UPDATED_KEY, r.updated);
-      setBase("vorrat", r.updated, state.staples);
+      if (load(VORRAT_UPDATED_KEY, 0) === stamp) save(VORRAT_UPDATED_KEY, r.updated);
+      setBase("vorrat", r.updated, sent);
     } catch (e) {
       const theirs = conflictOf(e);
       if (!theirs || again || !Array.isArray(theirs.staples)) throw e;
@@ -270,17 +284,19 @@
     if (!connected()) return showSettingsState("Nur auf diesem Handy (nicht verbunden)"), false;
     try {
       const b = baseOf("settings");
-      let updated;
+      let updated, sent = copyOf(wgSettings()), stamp = load(SETTINGS_UPDATED_KEY, 0);
       try {
-        ({ updated } = await api("/settings", { method: "PUT", body: { settings: wgSettings(), ...(b ? { base: b.updated } : {}) } }));
+        ({ updated } = await api("/settings", { method: "PUT", body: { settings: sent, ...(b ? { base: b.updated } : {}) } }));
       } catch (e) {
         const theirs = conflictOf(e);
         if (!theirs || !theirs.settings) throw e;
         mergeSettings(theirs); // jemand war schneller: zusammenführen und nochmals senden
-        ({ updated } = await api("/settings", { method: "PUT", body: { settings: wgSettings(), base: theirs.updated } }));
+        sent = copyOf(wgSettings());
+        stamp = load(SETTINGS_UPDATED_KEY, 0);
+        ({ updated } = await api("/settings", { method: "PUT", body: { settings: sent, base: theirs.updated } }));
       }
-      save(SETTINGS_UPDATED_KEY, updated);
-      setBase("settings", updated, Object.entries(wgSettings()));
+      if (load(SETTINGS_UPDATED_KEY, 0) === stamp) save(SETTINGS_UPDATED_KEY, updated);
+      setBase("settings", updated, Object.entries(sent));
       settingsServer = true;
       showSettingsState("Für alle gespeichert ✓");
       return true;
@@ -290,10 +306,16 @@
       return false;
     }
   }
+  // Listen in den Einstellungen einzeln zusammenführen: erfassen zwei gleichzeitig je ein Rezept, bleiben beide
+  const LIST_KEYS = { members: x => x.id, customRecipes: x => String(x.id), recipeSites: x => x.url, favMarkets: x => x };
   function mergeSettings(remote) {
     if (!newer("settings", remote)) return;
     const b = baseOf("settings");
     const merged = Object.fromEntries(merge3(b && b.data, Object.entries(wgSettings()), Object.entries(remote.settings), e => e[0]));
+    const mine = wgSettings(), before = b && Object.fromEntries(b.data || []);
+    if (before) Object.entries(LIST_KEYS).forEach(([k, keyOf]) => {
+      if (Array.isArray(mine[k]) && Array.isArray(remote.settings[k])) merged[k] = merge3(before[k] || [], mine[k], remote.settings[k], keyOf);
+    });
     applySettings(merged);
     setBase("settings", remote.updated, Object.entries(remote.settings));
     save(SETTINGS_UPDATED_KEY, Date.now());
@@ -379,10 +401,13 @@
       const localUpdated = load(PLAN_UPDATED_KEY, 0);
       // Neue Woche, und ein anderes Handy hat sie schon geplant: dieser Plan wird zur laufenden Woche
       const promoted = remote.week && remote.week < weekKey() ? await api(`/plan/${weekKey()}`).catch(() => null) : null;
-      if (promoted && !isOpenWeek(promoted.plan) && promoted.updated > localUpdated) {
-        setCurrentPlan(normalizeWeek(promoted.plan));
+      const b0 = baseOf("plan");
+      if (promoted && !isOpenWeek(promoted.plan) && (b0 ? remote.updated >= b0.updated : promoted.updated > localUpdated)) {
+        // (älter als der gemerkte Stand = verspätetes Lesen, siehe syncCase.) Was dieses Handy diese Woche schon selbst geändert hat, bleibt (merge3); ohne gemerkten Stand gilt der geplante Plan ganz
+        const theirs = normalizeWeek(promoted.plan);
+        setCurrentPlan(b0 ? merge3(b0.data, currentPlan(), theirs, byIndex, dayView) : theirs);
         save(PLAN_UPDATED_KEY, Date.now());
-        remove(baseKey("plan")); // neue Woche: dieser Plan ersetzt den alten ganz
+        setBase("plan", remote.updated, planViews(theirs));
         await pushPlanNow();
         toast("Neue Woche: euer geplanter Plan gilt jetzt");
       } else if (remote.plan) {
@@ -400,7 +425,9 @@
           mergePlan(remote);
           await pushPlanNow();
           toast("Wochenplan der WG übernommen – deine Änderungen bleiben");
-        } else if (todo === "" && !baseOf("plan")) setBase("plan", remote.updated, planViews(currentPlan()));
+        } else if (todo === "push" && b0) {
+          schedulePlanPush(); // ohne Netz geändert oder die App gleich geschlossen: jetzt nachholen
+        } else if (todo === "" && !b0) setBase("plan", remote.updated, planViews(currentPlan()));
       }
       // Nächste Woche
       const localNext = state.nextDoc && state.nextDoc.week === nextWeekKey() ? state.nextDoc.updated || 0 : 0;
@@ -419,6 +446,7 @@
       } else if (remoteNext && localNext) {
         scheduleNextPush();
       }
+      app.sendUnsentVotes();
       app.renderHeader();
       app.markWahl();
       refresh();
@@ -496,7 +524,7 @@
     remove(STORE.KEYS.POPULAR_KEY);
   }
 
-  Object.assign(app, { connected, api, rebasePlan, setSyncStatus, setBase, pushPlanNow, pushNextNow, pushVorratNow,
+  Object.assign(app, { connected, api, rebasePlan, promoteNext, setSyncStatus, setBase, pushPlanNow, pushNextNow, pushVorratNow,
     scheduleNextPush, schedulePlanPush, syncNow, runPullSync, wgSettings, settingsChanged, pushSettingsNow,
     applySettings, pullShared, setBringList, sentBefore, reloadBring, undoBring, forgetWgStand });
 })();
