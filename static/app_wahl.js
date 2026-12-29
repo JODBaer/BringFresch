@@ -238,6 +238,7 @@
 
   let voteOpen = null; // umgedrehte Memory-Karte (Gericht-ID)
   function renderVote() {
+    state.vote.candidates = state.vote.candidates.filter(id => recipeById(id)); // inzwischen gelöschtes Rezept: nur ausblenden
     const short = initialsMap();
     const mine = myVote();
     $("voteSubtitle").textContent = `KW ${+state.vote.week.split("W")[1]}${state.viewNext ? " (nächste Woche)" : ""} · die Top ${PLAN_SIZE} kommen in den Plan`;

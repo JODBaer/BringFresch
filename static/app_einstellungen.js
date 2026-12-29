@@ -116,6 +116,7 @@
     saveMembers();
     app.settingsChanged();
     savePlan();
+    app.saveOther();
     renderMembers();
     refresh();
   });
@@ -130,6 +131,7 @@
     saveMembers();
     app.settingsChanged();
     savePlan();
+    app.saveOther();
     $("newMemberName").value = "";
     renderMembers();
     refresh();

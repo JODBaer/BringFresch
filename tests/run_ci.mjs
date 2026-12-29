@@ -82,6 +82,7 @@ step("Zutaten-Abgleich (alle Rezepte)", node, ["zutaten.test.js"]);
 step("Einkaufsliste aller Rezepte (fester Stand)", node, ["einkauf_snapshot.test.js"]);
 step("Integration (2 Handys + Worker)", node, ["integration.test.mjs"]);
 step("Abgleich (gleichzeitige Änderungen, falsche Uhr)", node, ["sync_merge.test.mjs"]);
+step("Jahres- und Wochenwechsel (KW 53 → KW 1)", node, ["jahreswechsel.test.mjs"]);
 step("Worker", node, ["../worker/test.mjs"]);
 step("Release-Build (wie GitHub Pages)", node, ["release_build.test.mjs"]);
 step("Auto-Release-Regel (Fix geht raus, Funktion wartet)", node, ["release_decide.test.mjs"]);

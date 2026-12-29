@@ -130,6 +130,18 @@
     save(PLAN_UPDATED_KEY, Date.now());
     app.schedulePlanPush();
   };
+  // Die gerade nicht angezeigte Woche sichern (Person dazu oder weg, Rezept geändert: das gilt für beide Wochen)
+  const saveOther = () => {
+    if (state.viewNext && state.curPlan) {
+      save(KEYS.plan, state.curPlan);
+      save(PLAN_UPDATED_KEY, Date.now());
+      app.schedulePlanPush();
+    } else if (!state.viewNext && state.nextDoc) {
+      state.nextDoc.updated = Date.now();
+      save(NEXT_KEY, state.nextDoc);
+      app.scheduleNextPush();
+    }
+  };
   const saveMembers = () => {
     save(KEYS.members, state.members);
     save(PLAN_UPDATED_KEY, Date.now());
@@ -281,7 +293,8 @@
       day: DAYS[dayIdx],
       eaters: prev.eaters ? [...prev.eaters] : state.members.map(m => m.id),
       leftover_buffer: prev.leftover_buffer !== undefined ? prev.leftover_buffer : DEFAULT_BUFFER,
-      extra_guests: prev.extra_guests || 0
+      extra_guests: prev.extra_guests || 0,
+      ...(prev.time ? { time: prev.time, time_by: prev.time_by } : {}) // die Znacht-Zeit gehört zum Tag, nicht zum Gericht
     };
   }
 
@@ -438,7 +451,7 @@
     bringItemId, bringPayload, importer, DAYS, MONTHS, DEFAULT_SERVINGS, DEFAULT_MEMBERS, APP_VERSION, DONATE_URL,
     REPO_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, STORE, load, save, remove, baseKey, SYNC_KEY, PLAN_UPDATED_KEY,
     VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY, PLAN_WEEK_KEY, DINNER_KEY, NEXT_KEY, SITES_KEY, VOTE_KEY, ME_KEY,
-    WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY, KEYS, state, currentPlan, otherPlan, savePlan,
+    WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY, KEYS, state, currentPlan, otherPlan, savePlan, saveOther,
     saveMembers, saveStaples, $, recipeLinkLabel, recipeHref, hasSteps, guessMeat, esc, currentMonth, todayIndex, initialsMap,
     toast, copyText, allRecipes, allRecipesFull, recipeByLink, popularCounts, effectiveDiet, fitsDiet, inSeason, makeDay, generateWeek, normalizePlan,
     normalizeWeek, subscribe, notify, toBuyItems, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext, canViewNext,
