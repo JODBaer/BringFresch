@@ -71,7 +71,7 @@
 
   function planRandomWeek() {
     const previous = state.plan;
-    state.plan = generateWeek();
+    state.plan = generateWeek().map((d, i) => makeDay(d, i, previous[i])); // wer an welchem Tag isst, bleibt
     savePlan();
     refresh();
     toast("Neue Woche geplant", {
@@ -84,6 +84,7 @@
   function setWeekView(next) {
     next = !!next && canViewNext();
     if (next === state.viewNext) return;
+    document.querySelectorAll(".toast").forEach(t => t.remove()); // «Rückgängig» gehört zur alten Woche, hier träfe es die falsche
     if (next) {
       state.curPlan = state.plan;
       state.viewNext = true;

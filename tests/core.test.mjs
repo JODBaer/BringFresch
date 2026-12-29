@@ -353,6 +353,7 @@ check(C.formatCookAmount(3, "Stk", "Ei", 1.5) === "3 Stk" && C.formatCookAmount(
 check(C.formatCookAmount(0.5, "Stk", "Salz", 0.5) === "1 Stk" && C.formatCookAmount(0.5, "Stk", "Einige Tropfen Zitronensaft", 0.5) === "1 Stk", "Salz / «einige Tropfen» nicht teilen");
 check(C.formatCookAmount(200, "g", "Pilze", 0.5) === "200 g", "Gramm wie bisher");
 check(C.formatAmount(0.5, "Stk") === "1 Stk" && C.formatAmount(1.5, "Stk") === "2 Stk", "Einkauf: halbe Zwiebel = 1 kaufen, 1½ = 2 kaufen");
+check(C.formatAmount(4.5, "Zweig") === "5 Zweig" && C.formatAmount(1.5, "Flasche") === "2 Flasche" && C.formatCookAmount(1.5, "Scheibe", "Brot", 1) === "1½ Scheibe", "Zweig, Flasche, Scheibe zählen auch als Stück");
 
 // Benachrichtigungen: Ruhezeit, Wochenwahl-Text, wöchentliche Markt-/Hof-Erinnerung (Joshua 19.11.)
 {

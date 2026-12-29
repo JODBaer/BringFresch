@@ -96,7 +96,7 @@ globalThis.fetch = async (url, init = {}) => {
     return new Response(`<html><script type="application/ld+json">{"@graph":[{"@type":"WebPage"},{"@type":["Recipe"],"name":"Omas R&#246;sti","recipeYield":["2"],"recipeIngredient":["800 g Kartoffeln","2 EL Butter"]}]}</script></html>`);
   }
   if (url.startsWith("https://www.bettybossi.ch/")) {
-    return new Response(`<html><script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Zwiebelsuppe","recipeYield":"4 Personen","totalTime":"PT46M","recipeIngredient":["5 Zwiebeln","2 EL Butter"],"nutrition":{"@type":"NutritionInformation","calories":"312 kcal","proteinContent":"9,5 g","fatContent":"18 g","carbohydrateContent":"25 g"}}</script></html>`);
+    return new Response(`<html><script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Zwiebelsuppe","recipeYield":"4 Personen","totalTime":"P0DT0H46M","recipeIngredient":["5 Zwiebeln","2 EL Butter"],"nutrition":{"@type":"NutritionInformation","calories":"312 kcal","proteinContent":"9,5 g","fatContent":"18 g","carbohydrateContent":"25 g"}}</script></html>`);
   }
   return new Response("not mocked", { status: 599 });
 };

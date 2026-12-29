@@ -167,7 +167,7 @@
     for (const plan of [state.plan, otherPlan()]) {
       (plan || []).forEach((d, i) => { if (d && String(d.id) === String(recipe.id)) { plan[i] = makeDay(recipe, i, d); touched = true; } });
     }
-    if (touched) { savePlan(); refresh(); }
+    if (touched) { savePlan(); app.saveOther(); refresh(); }
     app.renderRecipes();
     app.settingsChanged();
     if (mode === "save") return toast(`${recipe.title} gespeichert`);

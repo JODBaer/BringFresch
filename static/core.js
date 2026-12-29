@@ -73,7 +73,7 @@
   // ---------------------------------------------------------------------------
   // Einkaufsliste (R2: Basis + individuelle Proteine + Beilage, R3: Reste-Puffer, R6: Grundvorrat)
   // ---------------------------------------------------------------------------
-  const COUNT_UNITS = /^(stk|stück|bund|glas|dose|kopf|stange|stangen|knolle|rolle|tranchen|portion|becher|pck|packung|el|tl|prise|zehe|zehen)$/i;
+  const COUNT_UNITS = /^(stk|stück|bund|glas|dose|kopf|stange|stangen|knolle|rolle|tranchen|portion|becher|pck|packung|el|tl|prise|zehe|zehen|zweig|zweige|scheibe|scheiben|flasche|tube|würfel|blatt|blätter|handvoll|msp)$/i;
 
   function formatAmount(amount, unit) {
     const u = (unit || "").trim();

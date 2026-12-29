@@ -177,7 +177,7 @@ export async function importRecipe(link) {
   const yieldText = [].concat(recipe.recipeYield || "").join(" ");
   const servings = parseInt((yieldText.match(/\d+/) || ["4"])[0], 10);
   const time = String(recipe.totalTime || "");
-  const t = time.match(/PT(?:(\d+)H)?(?:(\d+)M)?/);
+  const t = time.match(/T(?=\d)(?:(\d+)H)?(?:(\d+)M)?/); // auch «P0DT0H35M»
   return {
     title: decodeEntities(String(recipe.name || "").trim()),
     servings: servings >= 1 && servings <= 20 ? servings : 4,
