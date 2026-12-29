@@ -35,6 +35,7 @@
 | 31 | Name in der App «BringFresh», klein «FerObsonia hebdomadis»; «Obsonare» bleibt in Code, Doku und Adresse (Joshua 24.12.2026) | «BringFresh» versteht man ohne Erklärung, auch international |
 | 32 | Kurze Adresse `obsonare.pages.dev`, zuerst zusätzlich zur alten; Repo nicht umbenennen (Joshua 24.12.2026) | Gratis und kurz; die alte Adresse läuft weiter, bis Joshua umstellt |
 | 33 | «Gekocht» = Gericht im Plan nach rechts wischen, kein Knopf (Joshua 24.12.2026) | Schnell und wie beim Mail-Archivieren |
+| 34 | «Weniger ist besser»: mindestens 10 % vom Gebauten streichen. Weg sind die Seite «Kochen» mit Timer, eigene Fotos samt Kamera und die alten Rezeptlisten; Vorrat nur noch «da» oder «leer»; Plan teilen als Text, Kalender nur als Abo (Joshua 29.12.2026) | Einfacher zu benutzen; ersetzt #26 (Mengen im Vorrat). Hofläden, Nährwerte und Farben bleiben |
 
 ---
 

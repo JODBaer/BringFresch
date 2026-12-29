@@ -211,53 +211,56 @@ A2.document.getElementById("syncBtn").click();
 await wait(300);
 A2.document.getElementById("dupDialog").open && A2.document.getElementById("dupCancelBtn").click();
 
-// Grundvorrat (Variante C): Kacheln mit Menge; «leer» beim Einkauf merkt nur – auf Bring! erst nach «Prüfen»
+// Grundvorrat: «leer» merkt nur – auf Bring! erst nach der Gegenüberstellung
 bringList.push({ name: "Salz", specification: "von Leonie" }); // jemand anderes
 A2.document.getElementById("openStaplesBtn").click();
 await wait(300);
-// Name ohne den Vermerk «🛒»: ob Pfeffer gerade auf Bring! steht, hängt von den Gerichten der Woche ab (Monatsabgleich 25.12.)
-const tile = name => [...A2.document.querySelectorAll("#staplesList .qt[data-staple]")].find(t => t.querySelector(".n").firstChild.textContent.trim() === name);
-check(!!tile("Pfeffer") && !!tile("Olivenöl"), "Vorrat zeigt Bring!-Artikel als Kacheln (Pfeffer, Olivenöl)");
+const line = name => [...A2.document.querySelectorAll("#staplesList .vline")].find(t => t.querySelector(".l").textContent.trim() === name);
+check(!!line("Pfeffer") && /^da/.test(line("Olivenöl").querySelector(".r").textContent), "Vorrat zeigt Bring!-Artikel als Zeilen (Pfeffer, Olivenöl da)");
 check(A2.document.querySelectorAll("#staplesList .bsec h3")[0].textContent.length > 0, "Vorrat in Bring!-Abteilungen");
-check(/~10 Znacht/.test(tile("Olivenöl").textContent), "alter Vorrat ohne Menge = eine volle Packung (~10 Znacht)");
 A2.document.getElementById("staplesDialog").close();
 A2.document.querySelector('#tab-shop .seg [data-filter="staples"]').click();
 await wait(100);
 const vrowOf = name => [...A2.document.querySelectorAll("#shopList [data-vleer]")].find(r => r.querySelector(".l").textContent.trim() === name);
-{ const f = A2.document.querySelector("#vAll .fold"); if (f.getAttribute("aria-expanded") !== "true") f.click(); } // «Alles da» aufklappen
+const offBring = r => !/auf Bring!/.test(r.textContent), nameIn = sec => [...A2.document.querySelectorAll(`#shopList .vsec.${sec} [data-vleer]`)].find(offBring).querySelector(".l").textContent.trim();
+const extra = nameIn("rest"), needed = nameIn("woche"); // nicht im Plan / braucht der Plan
 const nBring = bringList.length;
-vrowOf("Olivenöl").click(); // Zeile antippen = Blatt zum Artikel, dort «Leer»
-check(A2.document.getElementById("stapleItemDialog").open, "Vorrat: Zeile antippen öffnet das Blatt zum Artikel");
-A2.document.querySelector('#vBody [data-v="set"][data-n="0"]').click();
-A2.document.getElementById("stapleItemDialog").close();
+vrowOf(extra).click(); // Zeile antippen = leer
 await wait(300);
-check(vrowOf("Olivenöl").getAttribute("aria-pressed") === "true" && bringList.length === nBring, "Vorrat: im Blatt «Leer» = leer (durchgestrichen), Bring! bleibt unberührt");
-check(+A2.document.getElementById("shopFabN").textContent > 0, "Knopf «Auf Bring!» zählt den knappen Vorrat mit");
+check(vrowOf(extra).getAttribute("aria-pressed") === "true" && bringList.length === nBring, "Vorrat: antippen = leer (durchgestrichen), Bring! bleibt unberührt");
+check(+A2.document.getElementById("shopFabN").textContent > 0, "Knopf «Auf Bring!» zählt den leeren Vorrat mit");
 A2.document.getElementById("shopFab").click();
 await wait(100);
 const chip = name => [...A2.document.querySelectorAll("#compareCols [data-cmp]")].find(c => c.firstChild.textContent.trim() === name);
-check(A2.document.getElementById("compareDialog").open && chip("Olivenöl") && chip("Olivenöl").getAttribute("aria-pressed") === "true", "Gegenüberstellung: Olivenöl rechts unter «Vorrat», vorausgewählt");
+check(A2.document.getElementById("compareDialog").open && chip(extra) && chip(extra).getAttribute("aria-pressed") === "true", "Gegenüberstellung: der leere Artikel rechts unter «Vorrat», vorausgewählt");
 A2.document.querySelectorAll('#compareCols [data-cmp^="p:"][aria-pressed="true"]:not(:disabled)').forEach(c => c.click());
 A2.document.getElementById("compareSendBtn").click();
 await wait(400);
-const oil = bringList.find(x => x.name === "Olivenöl");
-check(!!oil && /^Vorrat · /.test(oil.specification) && bringList.length === nBring + 1, `nach dem Senden steht Olivenöl auf Bring! mit Vermerk «Vorrat · …» (${oil && oil.specification})`);
+const oil = bringList.find(x => x.name === extra);
+check(!!oil && /^Vorrat/.test(oil.specification) && bringList.length === nBring + 1, `nach dem Senden steht der leere Artikel auf Bring! mit Vermerk «Vorrat» (${oil && oil.specification})`);
 check(bringList.some(x => x.name === "Salz" && x.specification === "von Leonie"), "Salz von Leonie bleibt unangetastet");
-bringList.splice(bringList.findIndex(x => x.name === "Olivenöl"), 1); // in Bring! gekauft/abgehakt
+bringList.splice(bringList.findIndex(x => x.name === extra), 1); // in Bring! gekauft/abgehakt
+A2.BF_APP.setBringList(await A2.BF_APP.api("/bring/list")); // wie beim Öffnen des Einkaufs
 A2.document.getElementById("openStaplesBtn").click();
-await wait(300);
-check(/~10 Znacht/.test(tile("Olivenöl").textContent) && !tile("Olivenöl").classList.contains("zero"), "in Bring! gekauft = Olivenöl wieder da (eine Packung)");
+check(/^da/.test(line(extra).querySelector(".r").textContent), "in Bring! gekauft = der leere Artikel wieder da");
 A2.document.getElementById("staplesDialog").close();
+// Leeres, das der Plan ohnehin braucht, steht nur einmal da: links aus dem Plan mit der Menge
+vrowOf(needed).click();
+await wait(100);
+A2.BF_APP.openCompare(); // der Knopf ist nach dem Senden noch 10 s «Rückgängig»
+await wait(100);
+const keys = [...A2.document.querySelectorAll("#compareCols [data-cmp]")].filter(c => c.firstChild.textContent.trim() === needed).map(c => c.dataset.cmp.slice(0, 2));
+check(keys.join() === "p:", `leer und im Plan (${needed}): einmal, mit der Menge aus dem Plan (${keys})`);
+A2.document.getElementById("compareDialog").close();
+vrowOf(needed).click(); // wieder da
 
 // Grundvorrat gilt für die ganze WG: Handy B sieht, was Handy A als leer gemeldet hat
-vrowOf("Olivenöl").click(); // Blatt
-A2.document.querySelector('#vBody [data-v="set"][data-n="0"]').click(); // «Leer»
-A2.document.getElementById("stapleItemDialog").close();
+vrowOf("Olivenöl").click(); // leer
 await wait(1500); // Vorrat wird nach 0.8 s an den Server geschickt
 const B2 = phone("jo");
 await wait(500);
 const stB = JSON.parse(B2.localStorage.getItem("bringfrisch_user_staples"));
-check(stB.find(x => /Olivenöl/.test(x.name)).in_stock === false && stB.find(x => /Olivenöl/.test(x.name)).qty === 0, "Handy B übernimmt den WG-Vorrat (Olivenöl leer)");
+check(stB.find(x => /Olivenöl/.test(x.name)).in_stock === false, "Handy B übernimmt den WG-Vorrat (Olivenöl leer)");
 
 // Herunterziehen: A ändert etwas und zieht -> sofort beim Server; B zieht -> hat es
 function pull(win) {

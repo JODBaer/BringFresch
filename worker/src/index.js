@@ -27,7 +27,6 @@
 //   GET  /cal-link                    -> { url } Abo-Link für den Kalender
 //   GET  /cal/:token.ics              -> Kalender-Abo (iCal) mit allen Znacht der Woche
 //        ?me=<id>                     -> nur die Abende, an denen diese Person mitisst (persönliches Abo)
-//        ?week=2026-W47&dl=1          -> einmal herunterladen: nur diese Woche, eigene UIDs, als Datei
 //   GET  /backup                      -> { days: ["2026-11-10", ...] }  (tägliche Sicherung, 30 Tage)
 //   GET  /backup/:day                 -> { day, keys: { plan: …, vorrat: …, … } }
 //   GET  /push/key, PUT /push, POST /push/off, POST /week/:week/nudge, POST /erinnerung -> Benachrichtigungen (push.js)

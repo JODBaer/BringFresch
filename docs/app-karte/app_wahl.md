@@ -2,14 +2,13 @@
 
 *Wochenwahl (Memory): 14 Saison-Gerichte, Stimmen der WG, Bilder, Top 7 -> Plan, Pop-up beim Start.*
 
-`static/app_wahl.js` · 608 Zeilen · Platz 16 von 26 in der Ladereihenfolge
+`static/app_wahl.js` · 594 Zeilen · Platz 16 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
 - [app.js](app.md) (30): `CORE`, `DAYS`, `DIET_LABEL`, `ME_KEY`, `STORE`, `VOTE_KEY`, `allRecipes`, `canPlanNext`, `currentMonth`, `dietGroup`, `esc`, `inSeason`, `initialsMap`, `isoWeek`, `load`, `makeDay`, `meMember`, `nextWeekKey`, `nutritionOf`, `plusWeek`, `recipeById`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `shownWeek`, `state`, `toast`, `weekKey`
 - [app_plan.js](app_plan.md) (4): `countDish`, `planRandomWeek`, `renderDays`, `setWeekView`
 - [app_sync.js](app_sync.md) (3): `api`, `connected`, `setSyncStatus`
-- [app_foto.js](app_foto.md) (3): `fotoKey`, `isFotoKey`, `loadFoto`
 - [app_push.js](app_push.md) (2): `pushSendPrefs`, `renderNudge`
 - [app_alle.js](app_alle.md) (1): `recipeCards`
 - [app_einstellungen.js](app_einstellungen.md) (1): `renderMembers`
@@ -21,8 +20,8 @@
 
 ## Wird benutzt von
 
-- [app_rezepte.js](app_rezepte.md) (5): `imgSpan`, `pushCandidates`, `renderVote`, `saveVote`, `watchImages`
 - [app_plan.js](app_plan.md) (4): `markWahl`, `openVoteFor`, `renderVote`, `watchImages`
+- [app_rezepte.js](app_rezepte.md) (3): `pushCandidates`, `renderVote`, `saveVote`
 - [app_alle.js](app_alle.md) (2): `imgSpan`, `watchImages`
 - [app_sync.js](app_sync.md) (2): `markWahl`, `pullVote`
 - [app_einstellungen.js](app_einstellungen.md) (2): `markWahl`, `myId`
@@ -32,9 +31,9 @@
 
 ## Bietet an (BF_APP)
 
-`imgCache`, `imgState`, `dishEmoji`, `loadImg`, `imgSpan`, `watchImages`, `shrinkImage`, `voteKey`, `saveVote`, `pullVote`, `pushCandidates`, `myId`, `renderVote`, `openVoteFor`, `wahlDue`, `markWahl`, `wahlDone`, `applyFromCard`, `allVoted`
+`imgCache`, `imgState`, `dishEmoji`, `loadImg`, `imgSpan`, `watchImages`, `shrinkImage`, `voteKey`, `saveVote`, `pullVote`, `pushCandidates`, `myId`, `renderVote`, `openVoteFor`, `wahlDue`, `markWahl`, `wahlDone`, `allVoted`
 
-Von keiner anderen Datei benutzt: `imgCache`, `imgState`, `dishEmoji`, `loadImg`, `shrinkImage`, `voteKey`, `wahlDue`, `wahlDone`, `applyFromCard`, `allVoted`
+Von keiner anderen Datei benutzt: `imgCache`, `imgState`, `dishEmoji`, `loadImg`, `shrinkImage`, `voteKey`, `wahlDue`, `wahlDone`, `allVoted`
 
 ---
 Zurück: [App-Karte](../app-karte.md)

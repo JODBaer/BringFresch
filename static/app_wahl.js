@@ -572,15 +572,6 @@
     });
   }
   $("voteApplyBtn").onclick = applyVote;
-  // Karte «Nächster Schritt» → «Übernehmen»: ein Tipp legt die Top 7 der Zielwoche auf die Tage (mit Rückgängig)
-  function applyFromCard() {
-    if (canPlanNext() && !state.viewNext) app.setWeekView(true);
-    else if (!canPlanNext() && state.viewNext) app.setWeekView(false);
-    picked = {};
-    state.vote = loadVote();
-    applyVote();
-  }
-
   $("voteRandomBtn").onclick = () => {
     $("voteDialog").close();
     app.planRandomWeek();
@@ -598,5 +589,5 @@
   const wahlDue = () => (canPlanNext() ? !wahlDone(nextWeekKey()) : !wahlDone(weekKey()));
   function markWahl() { $("openVoteBtn").classList.toggle("due", wahlDue()); if (app.renderStep) app.renderStep(); }
   Object.assign(app, { imgCache, imgState, dishEmoji, loadImg, imgSpan, watchImages, shrinkImage, voteKey, saveVote, pullVote, pushCandidates, myId, renderVote, openVoteFor, wahlDue, markWahl,
-    wahlDone, applyFromCard, allVoted });
+    wahlDone, allVoted });
 })();

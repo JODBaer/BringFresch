@@ -24,6 +24,13 @@
     return `${WD[(d.getDay() + 6) % 7]} ${d.getDate()}.${d.getMonth() + 1}.${k === 0 ? " · heute" : k === 1 ? " · morgen" : ""}`;
   };
 
+  // Saisongemüse: einfache Namen (Hochdeutsch statt Schweizer Begriffe), sonst ohne «Schweizer» und Klammern
+  const VEG_NAME = { Grünspargeln: "Grüner Spargel", Bleichspargeln: "Weisser Spargel", Radiesli: "Radieschen", Salatgurken: "Gurken", Peperoni: "Paprika",
+    Buschbohnen: "Grüne Bohnen", Zuckermais: "Mais", Speiserüebli: "Karotten", Speisekartoffeln: "Kartoffeln", Wirz: "Wirsing", Weisskabis: "Weisskohl",
+    Rotkabis: "Rotkohl", Federkohl: "Grünkohl", Randen: "Rote Bete", Knollensellerie: "Sellerie", Nüsslisalat: "Feldsalat", Blattspinat: "Spinat",
+    Speisezwiebeln: "Zwiebeln" };
+  const vegName = it => { const n = it.name.replace(/^Schweizer\s+/i, "").replace(/\s*[(/].*$/, ""); return VEG_NAME[n] || n; };
+
   const star = (key, on) => `<button type="button" class="hofstar" data-fav="${esc(key)}" aria-pressed="${on}" aria-label="${on ? "Lieblingsort entfernen" : "Als Lieblingsort merken"}">${on ? "★" : "☆"}</button>`;
   const route = it => `<a class="hofroute" href="${esc(CORE.routeUrl(it, ios()))}" target="_blank" rel="noopener">Route</a>`;
   const stText = it => (it.state ? (it.state.open || /^(öffnet \d|Saisonpause)/.test(it.state.text) ? it.state.text : `heute zu · ${it.state.text}`) : "Zeiten unbekannt");
@@ -55,7 +62,7 @@
     $("hofCards").innerHTML = card("Am nächsten", CORE.nearestFarm(items, r, now, favIt && favIt.key), "Keine Orte mit Öffnungszeiten.", fav, now)
       + card("Lieblings", favIt, "Tippe bei einem Ort auf ☆, dann steht er hier.", fav, now);
     // Saisongemüse des Monats (gleiche Daten wie «Rezepte & Saison»); was ein einzelner Hofladen verkauft, wissen wir nicht
-    const veg = CORE.seasonVeg((app.DATA && app.DATA.season_items) || [], now.getMonth() + 1, it => app.vegLook(it)[0]);
+    const veg = CORE.seasonVeg((app.DATA && app.DATA.season_items) || [], now.getMonth() + 1, vegName);
     $("hofSeason").innerHTML = veg.length ? `<div class="hofvegs"><b>Jetzt Saison:</b> ${esc(veg.slice(0, 6).join(" · "))}${veg.length > 6 ? ` <button type="button" class="fold hof-vmore" data-fold="hofveg" aria-expanded="${app.foldOpen("hofveg")}">mehr</button><span${app.foldOpen("hofveg") ? "" : " hidden"}> · ${esc(veg.slice(6).join(" · "))}</span>` : ""}</div>
       <small>Was es auf dem Markt gibt, kann abweichen · <a href="https://www.gemuese.ch/" target="_blank" rel="noopener">Saisonkalender: gemuese.ch</a></small>` : "";
     const sp = CORE.specialUpcoming(SPECIAL(), { ref: r, now });

@@ -77,8 +77,8 @@ d.querySelector("#members [data-diet='jo'][data-val='vegi']").click();
 w.localStorage.removeItem("bringfrisch_me");
 // Rezept-Link: Original-Seite, sonst Web-Suche nach dem Menü (nie ein falscher Link); Schnelles/Reste ohne Link
 const linkRows = [...d.querySelectorAll("#days .prow:not(.unplanned)")].filter(r => !/schnell|Reste/.test(r.querySelector(".meta").textContent));
-check(linkRows.length > 0 && linkRows.every(r => r.querySelector(".links a[href^='https://']")), "jedes Menü hat einen Rezept-Link oder «Rezept suchen»");
-check(linkRows.every(r => { const a = r.querySelector(".links a"); return /fooby\.ch\/de\/suche/.test(a.href) === /Rezept suchen/.test(a.textContent); }), "ohne Original-Link: «Rezept suchen» auf Fooby mit dem Menü");
+check(linkRows.length > 0 && linkRows.every(r => r.querySelector(".links a[href^='https://'], .links a[href^='#rezept=']")), "jedes Menü hat einen Weg zum Rezept");
+check(linkRows.every(r => { const a = r.querySelector(".links a"); return /google\.com\/search/.test(a.href) === /Google/.test(a.textContent); }), "ohne Original-Link und Anleitung: Google mit dem Menü");
 const sameNode = d.querySelectorAll("#days .prow")[1];
 d.querySelectorAll("#days .prow")[2].querySelector(".pday").click();
 check(d.querySelectorAll("#days .prow")[1] === sameNode && !row0().classList.contains("open"), "Aufklappen zeichnet die anderen Zeilen nicht neu");
@@ -170,10 +170,7 @@ check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
   d.getElementById("recipeForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
   const g = plan0()[5];
   check(g.title === "Foto-Gulasch" && g.active_min === 20 && g.prep_time_min === 90, "Foto-Rezept am Tag, mit aktiver und totaler Zeit");
-  d.querySelector('.prow[data-i="5"] .cook').click();
-  check(d.getElementById("cookDialog").open && d.querySelectorAll("#cookBody .cook-steps li").length === 2 && !d.querySelector("#cookBody .cook-steps b") && !d.querySelector('.prow[data-i="5"] .links a, #cookBody a'), "eigenes Rezept im Plan: Zubereitung auf der Kochseite (Text, kein HTML), kein zweiter Weg");
-  d.getElementById("cookDialog").close();
-  { const l = d.createElement("a"); l.href = "#rezept=" + g.id; d.body.append(l); l.click(); l.remove(); } // ausserhalb des Plans (Rezepte, Wochenwahl)
+  d.querySelector('.prow[data-i="5"] .links a').click(); // im Plan: «Zum Rezept»
   check(d.getElementById("readDialog").open && d.querySelectorAll("#readSteps p").length === 2 && !d.querySelector("#readSteps b") && /Rindfleisch/.test(d.getElementById("readIng").textContent), "«Zum Rezept»: Zutaten und Zubereitung in BringFresh (Text, kein HTML)");
   d.getElementById("readDialog").close();
 }
@@ -196,17 +193,15 @@ check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
 
 
 d.querySelector("#days [data-pick='2']").click();
-d.querySelector("#mCatalogBtn").click();
-check(d.getElementById("catalogDialog").open, "Katalog öffnet");
-const assign = d.querySelector("#catalogList [data-assign]");
-const title = assign.closest(".recipe").querySelector("b").textContent;
-assign.click();
-check(plan0()[2].title === title, `Rezept für Mi eingeplant (${title})`);
+const pickCard = d.querySelector("#mlist .opt[data-id]");
+const title = pickCard.getAttribute("aria-label"), pickId = pickCard.dataset.id;
+pickCard.click();
+check(String(plan0()[2].id) === pickId, `Rezept für Mi eingeplant (${title})`);
 
 // 6. Eigenes Rezept
 d.querySelector("#days [data-pick='3']").click();
-d.querySelector("#mCatalogBtn").click();
-d.getElementById("newRecipeBtn").click();
+d.getElementById("mAddBtn").click();
+d.getElementById("addHandBtn").click();
 d.getElementById("recipeTitle").value = "Testgratin";
 d.getElementById("recipeServings").value = "2";
 d.getElementById("recipeIngredients").value = "500 g Lauch\n2 Stk Zwiebeln\n500 Gemüsebouillon\nSalz";
@@ -218,14 +213,14 @@ check(p.ingredients[3].name === "Salz" && p.ingredients[3].unit === "" && w.reci
 {
   const mine = JSON.parse(w.localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Testgratin");
   check(mine && mine.shared === undefined, "eigenes Rezept: standardmässig für alle WGs geteilt (kein shared:false)");
-  // Rezepte anderer WGs (Zwischenspeicher von /recipes/shared) gehören zum Bestand: Katalog, Filter «Andere WGs»
+  // Rezepte anderer WGs (Zwischenspeicher von /recipes/shared) gehören zum Bestand
   w.localStorage.setItem("bringfrisch_shared_recipes", JSON.stringify([{ id: "x-sonnenhof-custom-9", title: "Sonnenhof-Curry", diet: "vegi", servings: 4, ingredients: [{ name: "Kichererbsen", amount: "400", unit: "g" }], season_months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], shared_from: true }]));
   d.querySelector("#days [data-pick='3']").click();
-  d.querySelector("#mCatalogBtn").click();
-  d.querySelector('#catalogFilters [data-filter="shared"]').click();
-  const rows = [...d.querySelectorAll("#catalogList .recipe")];
-  check(rows.length === 1 && rows[0].querySelector("b").textContent === "Sonnenhof-Curry" && /geteilt/.test(rows[0].querySelector("small").textContent), "Rezept einer anderen WG im Katalog, mit «geteilt»");
-  d.getElementById("newRecipeBtn").click();
+  const q = d.getElementById("msearch");
+  q.value = "Sonnenhof"; q.dispatchEvent(new w.Event("input", { bubbles: true }));
+  check([...d.querySelectorAll("#mlist .opt[data-id]")].map(c => c.dataset.id).join() === "x-sonnenhof-custom-9", "Rezept einer anderen WG steht im Menü-Blatt");
+  d.getElementById("mAddBtn").click();
+  d.getElementById("addHandBtn").click();
   check(d.getElementById("recipeShared").checked, "Formular: «Mit allen WGs teilen» vorgewählt");
   d.getElementById("recipeTitle").value = "Nur für uns";
   d.getElementById("recipeIngredients").value = "1 Stk Ei";
@@ -234,10 +229,13 @@ check(p.ingredients[3].name === "Salz" && p.ingredients[3].unit === "" && w.reci
   const priv = JSON.parse(w.localStorage.getItem("bringfrisch_custom_recipes")).find(r => r.title === "Nur für uns");
   check(priv && priv.shared === false, "abgewählt: Rezept bleibt in der eigenen WG (shared:false)");
   w.localStorage.removeItem("bringfrisch_shared_recipes");
-  d.querySelector("#days [data-pick='3']").click();
-  d.querySelector("#mCatalogBtn").click();
-  d.querySelector('#catalogFilters [data-filter="all"]').click(); // Katalog wieder «Alle» für die nächsten Schritte
-  d.getElementById("catalogDialog").close();
+  // Löschen: im Formular, zuerst «Wirklich löschen?»
+  w.BF_APP.openRecipeForm(null, { edit: priv });
+  const del = d.getElementById("recipeDeleteBtn");
+  del.click();
+  const still = JSON.parse(w.localStorage.getItem("bringfrisch_custom_recipes")).some(r => r.title === "Nur für uns");
+  del.click();
+  check(still && !JSON.parse(w.localStorage.getItem("bringfrisch_custom_recipes")).some(r => r.title === "Nur für uns") && !d.getElementById("recipeDialog").open, "eigenes Rezept löschen: erst beim zweiten Antippen");
 }
 
 // 7. Mitbewohner hinzufügen
@@ -350,13 +348,8 @@ check(!d.getElementById("voteDialog").open, "Wochenwahl schliesst nach Übernahm
   check(!fab.hidden && !fab.classList.contains("due"), "nach meiner Wahl: Knopf bleibt, Punkt weg");
 }
 
-// 8. Plan-Link round trip
+// 8. Alter Plan-Link (gibt es seit 29.12. nicht mehr): ändert nichts
 const shareDom = boot();
-const payload = Buffer.from(JSON.stringify({ v: 2, members: [{ id: "a", name: "Alex", diet: "vegi" }], weekPlan: plan0() })).toString("base64");
-const linkDom = new JSDOM(html, { url: `https://jodbaer.github.io/BringFresch/#plan=${encodeURIComponent(payload)}`, runScripts: "dangerously", virtualConsole: vc,
-  beforeParse(win) { fixWindow(win); win.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; win.HTMLDialogElement.prototype.close = function () { this.open = false; }; } });
-check(linkDom.window.document.querySelectorAll("#days .prow")[0].querySelectorAll(".av").length === 1, "Plan-Link wird übernommen");
-
 // 9. Schnelles & Reste
 const R = id => w.OBSONARE_DATA.recipes.find(r => r.id === id);
 const wg = ["joshua", "lukas", "leonie", "jo"];
@@ -536,32 +529,14 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   reset.click();
   check(!fd.querySelector('#recipeFilters [aria-pressed="true"]') && !fd.querySelector("#allList .empty [data-reset]"), "«Filter aus» schaltet die Filter aus");
 }
-{ // Kochseite + «gekocht» im Plan (Uhr: Di 10.11.2026)
+{ // «gekocht» im Plan (Uhr: Di 10.11.2026)
   const kw = boot({}).window, kd = kw.document, A = kw.BF_APP;
   const put = (i, f) => { A.state.plan[i] = A.makeDay(A.allRecipes().find(f), i, A.state.plan[i]); };
-  put(0, r => /Älplermagronen/.test(r.title)); put(1, r => r.source_url && !r.instructions);
+  put(0, r => r.instructions && !r.source_url); put(1, r => r.source_url && !r.instructions);
   A.savePlan(); A.refresh();
   const r = i => kd.querySelectorAll("#days .prow")[i];
-  r(0).querySelector(".cook").click();
-  const body = kd.getElementById("cookBody");
-  check(kd.getElementById("cookDialog").open && /600 g/.test(body.textContent) && body.querySelectorAll(".cook-steps li").length > 1 && /für 4 Portionen, die Zutaten für 6/.test(body.textContent), "Kochseite: Mengen für heute, Anleitung in Schritten, Hinweis auf die Portionen");
-  body.querySelector(".cook-i").click();
-  body.querySelector('[data-n="1"]').click();
-  check(/700 g/.test(body.textContent) && /7 Portionen/.test(kd.getElementById("cookFacts").textContent) && A.portionsFor(A.state.plan[0]) === 6, "Kochseite: + rechnet auf 7 Portionen um, der Plan bleibt bei 6");
-  body.querySelector('[data-n="-1"]').click();
-  kd.getElementById("cookGo").click();
-  kd.getElementById("cookNext").click();
-  check(!kd.getElementById("cookBar").hidden && /^Schritt 2 von /.test(kd.getElementById("cookPill").textContent) && body.querySelector("li.on").dataset.s === "1", "«Kochen starten»: Leiste, › geht zum nächsten Schritt");
-  kd.getElementById("cookStop").click();
-  check(kd.getElementById("cookBar").hidden && body.querySelector("li.on"), "✕ beendet die Schritte, der letzte bleibt hervorgehoben");
-  kd.getElementById("cookDialog").close();
-  r(0).querySelector(".cook").click();
-  check(body.querySelectorAll('.cook-i[aria-pressed="true"]').length === 1, "Kochseite: Durchgestrichenes bleibt beim erneuten Öffnen");
-  check(body.querySelector("li.on").dataset.s === "1" && kd.getElementById("cookBar").hidden, "Kochseite: hervorgehobener Schritt bleibt auch");
-  kd.getElementById("cookDialog").close();
-  r(1).querySelector(".cook").click();
-  check(!body.querySelector(".cook-steps") && !body.querySelector('.cook-i[aria-pressed="true"]') && body.querySelector("a.cook-link.primary").href === A.state.plan[1].source_url, "ohne Anleitung: Link zum Rezept als Hauptknopf, Häkchen vom anderen Gericht weg");
-  kd.getElementById("cookDialog").close();
+  const link = i => r(i).querySelector(".links a");
+  check(link(0).getAttribute("href") === "#rezept=" + A.state.plan[0].id && link(1).href === A.state.plan[1].source_url, "offener Tag: mit Anleitung in der App lesen, sonst Link zur Rezeptseite");
   const sw = (i, dx) => { const mk = (t, x) => { const e = new kw.Event(t, { bubbles: true }); e.touches = e.changedTouches = [{ clientX: x, clientY: 200 }]; return e; }; const el = r(i).querySelector(".t"); el.dispatchEvent(mk("touchstart", 150)); el.dispatchEvent(mk("touchmove", 150 + dx)); el.dispatchEvent(mk("touchend", 150 + dx)); };
   const menu = () => kd.getElementById("msheet").classList.contains("show");
   sw(1, 100);

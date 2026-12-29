@@ -59,28 +59,12 @@
         const sb = document.getElementById("openStaplesBtn");
         if (sb) sb.click();
       }, 60);
-    } else if (target === "stapleItem") {
-      clickTab("shop");
-      setTimeout(() => {
-        const sb = document.getElementById("openStaplesBtn");
-        if (sb) sb.click();
-        setTimeout(() => {
-          if (window.BF_APP && window.BF_APP.openItem && window.BF_APP.state.staples.length) {
-            window.BF_APP.openItem(0); // app_vorrat.js: Blatt zum Artikel (Index in state.staples)
-          } else {
-            const tile = document.querySelector("#staplesList [data-staple]");
-            if (tile) tile.dispatchEvent(new CustomEvent("contextmenu", { bubbles: true }));
-          }
-        }, 80);
-      }, 60);
-    } else if (target === "season") {
-      clickTab("season");
     } else if (target === "all") {
       clickTab("season"); // Rezepte = alle Karten direkt im Reiter
     } else if (target === "recipe") {
       clickTab("season");
       setTimeout(() => {
-        const nb = document.getElementById("myRecipeNewBtn");
+        const nb = document.getElementById("addHandBtn");
         if (nb) nb.click();
       }, 50);
     } else if (target === "wg") {
@@ -118,14 +102,6 @@
     } else if (target === "sync") {
       clickTab("plan");
       setTimeout(() => { if (window.BF_APP && window.BF_APP.runPullSync) window.BF_APP.runPullSync(); }, 60);
-    } else if (target === "catalog") {
-      clickTab("plan");
-      setTimeout(() => {
-        if (!window.BF_APP || !window.BF_APP.openCatalog) return;
-        window.BF_APP.openCatalog(0);
-        const f = document.querySelector('#catalogFilters [data-filter="shared"]');
-        if (f) f.click();
-      }, 60);
     }
   };
 
@@ -154,8 +130,6 @@
     else if (t.closest("#hofDialog") || t.closest("#hofBtn")) { screen = "hof"; elKey = "hof-week"; }
     else if (t.closest("#dupSendBtn")) { screen = "dup"; elKey = "dup-send"; }
     else if (t.closest("#dupDialog")) { screen = "dup"; elKey = "dup-list"; }
-    else if (t.closest("#catalogFilters")) { screen = "catalog"; elKey = "catalog-shared"; }
-    else if (t.closest("#catalogDialog")) { screen = "catalog"; elKey = "catalog-copy"; }
     else if (t.closest("#welcomeWho")) { screen = "welcome"; elKey = "welcome-who"; }
     else if (t.closest("#welcomeBring")) { screen = "welcome"; elKey = "welcome-bring"; }
     else if (t.closest("#pushMarket")) { screen = "push"; elKey = "push-market"; }
@@ -164,10 +138,8 @@
     else if (t.closest("#inviteBtn") || t.closest("#inviteDialog")) { screen = "wg"; elKey = "wg-invite"; }
     else if (t.closest("#members [data-val]")) { screen = "wg"; elKey = "wg-goals"; }
     else if (t.closest(".nutri")) { screen = "plan"; elKey = "plan-nutri"; }
-    else if (t.closest("#shopTool")) { screen = "shop"; elKey = "shop-cook"; }
     else if (t.closest("#syncNowBtn")) { screen = "sync"; elKey = "sync-pull"; }
     else if (t.closest("#compareDialog")) { screen = "compare"; elKey = "compare-send"; }
-    else if (t.closest("#stapleItemDialog")) { screen = "stapleItem"; elKey = "staple-item-qty"; }
     else if (t.closest("#staplesDialog")) { screen = "staples"; elKey = "staples-tile"; }
     else if (t.closest("#allList")) { screen = "all"; elKey = "all-flip"; }
     else if (t.closest("#recipeDialog")) { screen = "recipe"; elKey = "recipe-save"; }
@@ -186,8 +158,6 @@
     else if (t.closest("#addRecipeBtn") || t.closest("#addDialog")) { screen = "all"; elKey = "all-add"; }
     else if (t.closest("#recipeSort")) { screen = "all"; elKey = "all-sort"; }
     else if (t.closest("#recipeFilters")) { screen = "all"; elKey = "all-filter"; }
-    else if (t.closest("#quickLinkBtn") || t.closest("#myRecipeNewBtn")) { screen = "season"; elKey = "season-link"; }
-    else if (t.closest("#fieldGrid") || t.closest("#storageGrid")) { screen = "season"; elKey = "season-veg"; }
     else if (t.closest("#bringListSelect") || t.closest("#bringListField")) { screen = "wg"; elKey = "wg-bringlist"; }
     else if (t.closest("#members") || t.closest("#addMemberForm") || t.closest("#meSelect")) { screen = "wg"; elKey = "wg-members"; }
     else if (t.closest("#calendarBtn") || t.closest("#calendarDlBtn")) { screen = "wg"; elKey = "wg-cal"; }

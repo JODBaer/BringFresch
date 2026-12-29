@@ -2,17 +2,17 @@
 
 *Obsonare Worker: kleine Brücke zwischen der Handy-App und Bring! + gemeinsamer WG-Speicher.*
 
-`worker/src/index.js` · 210 Zeilen
+`worker/src/index.js` · 207 Zeilen
 
 ## Importiert
 
 - [worker/einladung.js](worker-einladung.md)
+- [worker/neue_wg.js](worker-neue_wg.md)
 - [worker/http.js](worker-http.md)
 - [worker/auth.js](worker-auth.md)
 - [worker/speicher.js](worker-speicher.md)
 - [worker/bring.js](worker-bring.md)
 - [worker/kalender.js](worker-kalender.md)
-- [worker/fotos.js](worker-fotos.md)
 - [worker/rezept.js](worker-rezept.md)
 - [worker/geteilt.js](worker-geteilt.md)
 - [worker/freigabe.js](worker-freigabe.md)
@@ -34,8 +34,6 @@
 - `/cal` ← keine App-Datei (Kurzbefehl, Kalender, Werkzeug oder Test-Server)
 - `/cal-link` ← [app_einstellungen.js](app_einstellungen.md)
 - `/erinnerung` ← [app_push.js](app_push.md)
-- `/foto` ← [app_foto.js](app_foto.md)
-- `/fotos` ← [app_foto.js](app_foto.md)
 - `/health` ← keine App-Datei (Kurzbefehl, Kalender, Werkzeug oder Test-Server)
 - `/img` ← [app_wahl.js](app_wahl.md)
 - `/invite` ← [app_einladen.js](app_einladen.md)
@@ -48,6 +46,7 @@
 - `/vorrat` ← [app_sync.js](app_sync.md)
 - `/week` ← [app_wahl.js](app_wahl.md), [app_push.js](app_push.md)
 - `/wg` ← [app_einstellungen.js](app_einstellungen.md)
+- `/wgs` ← keine App-Datei (Kurzbefehl, Kalender, Werkzeug oder Test-Server)
 
 ---
 Zurück: [App-Karte](../app-karte.md)

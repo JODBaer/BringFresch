@@ -79,68 +79,6 @@ window.OBSONARE_DATA = {
     "Januar", "Februar", "März", "April", "Mai", "Juni",
     "Juli", "August", "September", "Oktober", "November", "Dezember"
   ],
-  monthly_news: {
-    "1": {
-      headline: "Winter-Power: Schweizer Lagergemüse & knackiger Chicorée",
-      farmer_tip: "Chicorée und Nüsslisalat liefern jetzt frische Vitamine und Bitterstoffe. Lager-Rüebli und Pastinaken sind im Keller optimal gereift und extra süss.",
-      season_highlight: "Chicorée & Nüsslisalat"
-    },
-    "2": {
-      headline: "Lagergemüse-Hochsaison: Wirz, Kabis und Wurzeln",
-      farmer_tip: "Schweizer Kabis und Wirz halten sich im Gemüsefach wochenlang. Ideal für wärmende Eintöpfe, die das Haushaltsbudget schonen.",
-      season_highlight: "Wirz & Knollensellerie"
-    },
-    "3": {
-      headline: "Frühlingserwachen: Der wilde Bärlauch ist da!",
-      farmer_tip: "In den Schweizer Auenwäldern spriesst der Bärlauch. Gleichzeitig startet die Ernte von zartem Spinat und Bundzwiebeln.",
-      season_highlight: "Bärlauch & Frühlingsspinat"
-    },
-    "4": {
-      headline: "Saisonstart: Knackige Radiesli und erste Spargeln",
-      farmer_tip: "Die ersten weissen und grünen Schweizer Spargeln werden gestochen. Frische Radiesli und Rhabarber bringen Farbe auf den Teller.",
-      season_highlight: "Schweizer Spargeln & Rhabarber"
-    },
-    "5": {
-      headline: "Spargel-Hochsaison & die ersten Schweizer Erdbeeren",
-      farmer_tip: "Schweizer Spargeln haben jetzt Spitzenqualität. Freiland-Kohlrabi, Lattich und Fenchel wachsen rasant.",
-      season_highlight: "Spargeln & Kohlrabi"
-    },
-    "6": {
-      headline: "Sommerfrische: Schweizer Zucchini, Brokkoli & Blumenkohl",
-      farmer_tip: "Die Ernte von Freiland-Zucchini und Sommerblumenkohl läuft auf Hochtouren. Perfekt für leichte Sommerküche und Grillgemüse.",
-      season_highlight: "Zucchini & Blumenkohl"
-    },
-    "7": {
-      headline: "Vollernte auf den Schweizer Feldern: Tomaten & Buschbohnen",
-      farmer_tip: "Schweizer Tomaten haben jetzt das intensivste Aroma. Frische Buschbohnen und Gurken sind knackig und preiswert.",
-      season_highlight: "Aroma-Tomaten & Bohnen"
-    },
-    "8": {
-      headline: "Bunte Vielfalt: Peperoni, Auberginen & Zuckermais",
-      farmer_tip: "Hochsommer in den Gewächshäusern und auf den Feldern. Schweizer Zuckermais und Auberginen sind jetzt besonders günstig.",
-      season_highlight: "Peperoni & Zuckermais"
-    },
-    "9": {
-      headline: "Herbstauftakt: Die grosse Kürbis- und Kartoffelernte",
-      farmer_tip: "Knirps, Butternut und Muskatkürbis füllen die Hofläden. Swisspatat vermeldet erstklassige Speisekartoffeln für Rösti und Gschwellti.",
-      season_highlight: "Schweizer Kürbis & Neukartoffeln"
-    },
-    "10": {
-      headline: "Goldener Herbst: Marroni, Randen und Schwarzwurzeln",
-      farmer_tip: "Erdige Randen und süssliche Pastinaken sind frisch geerntet. Nüsslisalat beginnt seine zweite grosse Hochsaison.",
-      season_highlight: "Randen & Butternut-Kürbis"
-    },
-    "11": {
-      headline: "Herbst-Endspurt: Lauch, Wirz und frischer Nüsslisalat",
-      farmer_tip: "Die Schweizer Gemüsebauern lagern die Ernte in kontrollierten Kühlhäusern ein. Schweizer Lauch und Federkohl trotzen den ersten Frösten.",
-      season_highlight: "Schweizer Lauch & Wirz"
-    },
-    "12": {
-      headline: "Winter-Vorratsküche: Federkohl, Wurzelgemüse & Festtagsküche",
-      farmer_tip: "Schweizer Federkohl (Grünkohl) wird nach dem ersten Frost besonders mild. Rüebli, Sellerie und Kartoffeln garantieren Unabhängigkeit von Importen.",
-      season_highlight: "Federkohl & Schweizer Lagerkartoffeln"
-    }
-  },
   // Grundrezepte × Saisongemüse (Joshua 25.11., plan.md Schritt 0, Entwurf docs/design/einfach-saisonal-entwurf.html):
   // Joshuas Alltag, von Hand geschrieben, für 4 Personen, ≤ 8 Zutaten, aktiv ≤ 30 Min. CORE.expandBases macht daraus
   // EIN Rezept pro Grundrezept (Id «b-<grundrezept>», Titel «name») mit dem Add-on «Saison» (Joshua 25.11.: Rezepte bleiben

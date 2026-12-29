@@ -14,7 +14,6 @@ const STATIC_ASSETS = [
   './app_einlesen.js',
   './app_wahl.js',
   './app_schritt.js',
-  './app_kochen.js',
   './app_alle.js',
   './app_sync.js',
   './app_einstellungen.js',

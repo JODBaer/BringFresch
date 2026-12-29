@@ -54,7 +54,7 @@
 
     <!-- 2. Einkauf -->
     <section class="tab" id="tab-shop" hidden>
-      <div class="label shophead"><span id="shopTool"></span><button type="button" class="hofchip" id="hofBtn" aria-label="Hofläden und Märkte">🧺 Markt</button>
+      <div class="label shophead"><button type="button" class="hofchip" id="hofBtn" aria-label="Hofläden und Märkte">🧺 Markt</button>
         <span class="sortsw" id="shopSort" role="group" aria-label="Sortieren"><button type="button" data-sort="rezept" aria-pressed="true">Rezept</button><button type="button" data-sort="kat" aria-pressed="false">Kategorie</button></span>
 </div>
       <div class="card seg" role="group" aria-label="Filter">
@@ -96,30 +96,6 @@
       <p class="hint" id="allCount"></p>
       </div>
 
-      <p class="label">Rezept suchen</p>
-      <div class="card set-hero">
-        <p class="hint" style="padding:0">Gemüse unten antippen = «Spinat Rezept» kopiert und hier eingesetzt. Ergänzen (z.B. Risotto) und suchen.</p>
-        <label class="search-site">Suchen auf <select id="searchSite" aria-label="Rezepte suchen auf"></select></label>
-        <div class="set-inline">
-          <input type="search" id="recipeSearchQ" placeholder="z.B. Spinat Risotto Rezept" autocomplete="off" aria-label="Rezept suchen" enterkeyhint="search">
-          <a class="btn dark" id="recipeSearchGo" href="https://www.google.com/search?q=Rezept" target="_blank" rel="noopener" style="text-decoration:none;flex:0 0 auto">Suchen ↗</a>
-        </div>
-      </div>
-
-      <p class="label label-act"><span>Meine Rezepte</span><small id="myRecipesCount"></small></p>
-      <div class="card" id="myRecipes"></div>
-      <button class="btn" type="button" id="myRecipeNewBtn">+ Rezept von Hand</button>
-
-      <p class="label">Schweizer Saison <small>VSGP · Swisspatat</small></p>
-      <select id="monthSelect" aria-label="Monat"></select>
-      <div class="card news">
-        <b id="newsHeadline"></b>
-        <p id="newsTip"></p>
-      </div>
-      <p class="label">Frisch vom Feld <small>antippen = Rezept suchen</small></p>
-      <div class="season-grid" id="fieldGrid"></div>
-      <p class="label">Schweizer Lagerware</p>
-      <div class="season-grid" id="storageGrid"></div>
     </section>
 
     <!-- 4. WG -->
@@ -189,14 +165,11 @@
       <div class="card">
         <div class="set-row">
           <span class="set-sub">Kalender <small>nur die Abende, an denen du mitisst</small></span>
-          <div class="cal-btns">
-            <button class="btn" type="button" id="calendarBtn">Abonnieren</button>
-            <button class="btn" type="button" id="calendarDlBtn">Diese Woche herunterladen</button>
-          </div>
-          <p class="hint" style="padding:0"><b>Abonnieren</b>: einmal einrichten, bleibt aktuell (neue Zeiten, Menüs). iPhone holt neue Daten etwa stündlich, Google bis 24&nbsp;h. Verschieben geht dort nicht – die Zeit ändert ihr im Plan (Tag aufklappen → Uhrzeit), dann gilt sie für alle.<br><b>Herunterladen</b>: die angezeigte Woche einmal in deinen Kalender. Frei verschiebbar, aber ohne spätere Änderungen.</p>
+          <button class="btn" type="button" id="calendarBtn">Abonnieren</button>
+          <p class="hint" style="padding:0">Einmal einrichten, bleibt aktuell (neue Zeiten, Menüs). iPhone holt neue Daten etwa stündlich, Google bis 24&nbsp;h. Verschieben geht dort nicht – die Zeit ändert ihr im Plan (Tag aufklappen → Uhrzeit), dann gilt sie für alle.</p>
         </div>
         <div class="set-row set-line">
-          <span>Plan-Link teilen<small>z.B. per WhatsApp, holt den Plan aufs andere Handy</small></span>
+          <span>Wochenplan teilen<small>als Text, z.B. per WhatsApp</small></span>
           <button class="btn" id="sharePlanBtn" type="button">Teilen</button>
         </div>
       </div>
@@ -355,8 +328,6 @@
       <div class="rz-filters" id="mFilters" role="group" aria-label="Filter"></div>
       <div class="mmore-row">
         <button type="button" class="btn primary" id="mAddBtn">＋ Einfügen</button>
-        <!-- bis die Karten «Anpassen»/«Löschen» haben (Schritt 3): die alte Liste mit Bearbeiten -->
-        <button type="button" class="btn" id="mCatalogBtn">Liste · bearbeiten</button>
       </div>
     </div>
     <div class="websearch" data-ws="msearch" hidden></div>
@@ -365,35 +336,6 @@
     <div class="mlist" id="mlist" role="listbox" aria-label="Menüs"></div>
   </div>
 
-
-  <!-- Menü-Katalog -->
-  <dialog id="catalogDialog">
-    <div class="sheet">
-      <div class="sheet-head">
-        <div><h2>Menü wählen</h2><p id="catalogSubtitle"></p></div>
-        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
-      </div>
-      <div class="sheet-body">
-        <div class="row">
-          <button class="btn" type="button" id="randomPickBtn">🎲 Zufällig</button>
-          <button class="btn" type="button" id="newRecipeBtn">+ Eigenes Rezept</button>
-        </div>
-        <input type="text" id="catalogSearch" placeholder="Suchen (Titel oder Zutat)" aria-label="Rezepte suchen">
-        <div class="websearch" data-ws="catalogSearch" hidden></div>
-        <div class="filters" id="catalogFilters">
-          <button type="button" data-filter="all" aria-pressed="true">Alle</button>
-          <button type="button" data-filter="vegi" aria-pressed="false">Vegi</button>
-          <button type="button" data-filter="fleisch" aria-pressed="false">Fleisch</button>
-          <button type="button" data-filter="season" aria-pressed="false">Saison</button>
-          <button type="button" data-filter="custom" aria-pressed="false">Eigene</button>
-          <button type="button" data-filter="shared" aria-pressed="false">Andere WGs</button>
-          <button type="button" data-filter="protein" aria-pressed="false">Proteinreich</button>
-          <button type="button" data-filter="leicht" aria-pressed="false">Leicht</button>
-        </div>
-        <div id="catalogList" style="display:flex;flex-direction:column;gap:8px"></div>
-      </div>
-    </div>
-  </dialog>
 
   <!-- Wochenwahl: 14 Gerichte, jede Person tippt Favoriten an -->
   <dialog id="voteDialog" class="full">
@@ -435,22 +377,6 @@
           <div class="vote-more" id="voteMore"></div>
         </section>
       </div>
-    </div>
-  </dialog>
-
-  <!-- Kochseite (app_kochen.js): Zutaten für heute zum Abhaken, Anleitung oder Link, Bildschirm bleibt an -->
-  <dialog id="cookDialog" class="full" aria-labelledby="cookTitle">
-    <div class="sheet" id="cookSheet">
-      <div class="cook-head">
-        <div class="cook-pic" id="cookPic"></div>
-        <div><h2 id="cookTitle"></h2><p id="cookSub"></p></div>
-        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
-      </div>
-      <div class="cook-facts" id="cookFacts"></div>
-      <div id="cookTimers" aria-label="Timer"></div>
-      <div class="cook-tabs" role="tablist"><button type="button" role="tab" id="cookTab0" aria-controls="cookPane0" aria-selected="true">Zutaten</button><button type="button" role="tab" id="cookTab1" aria-controls="cookPane1" aria-selected="false">Anleitung</button><i id="cookInk" aria-hidden="true"></i></div>
-      <div class="cook-panes" id="cookBody"><section id="cookPane0" role="tabpanel" aria-labelledby="cookTab0"></section><section id="cookPane1" role="tabpanel" aria-labelledby="cookTab1"></section></div>
-      <div class="cook-bar" id="cookBar" hidden><button type="button" id="cookPrev" aria-label="Schritt zurück">‹</button><span id="cookPill" aria-live="polite"></span><button type="button" id="cookNext" aria-label="Nächster Schritt">›</button><button type="button" id="cookStop" aria-label="Schritte beenden">✕</button></div>
     </div>
   </dialog>
 
@@ -559,15 +485,16 @@
         </label>
         <label class="share-toggle"><input type="checkbox" id="recipeShared" checked> Mit allen WGs teilen <small>andere WGs sehen Titel, Zutaten und Zubereitung</small></label>
         <button class="btn dark" type="submit" id="recipeSubmitBtn">Speichern &amp; einplanen</button>
+        <button class="btn" type="button" id="recipeDeleteBtn" hidden>Rezept löschen</button>
       </div>
     </form>
   </dialog>
 
-  <!-- Grundvorrat (Variante C): hinzufügen, Kacheln, Blatt pro Artikel, Inventur -->
+  <!-- Grundvorrat verwalten: hinzufügen, wegnehmen, leer / da -->
   <dialog id="staplesDialog" class="full">
     <div class="sheet">
       <div class="sheet-head">
-        <div><h2>Grundvorrat</h2><p id="staplesHint">Antippen = − + und ✕ · lange drücken = alles zum Artikel</p></div>
+        <div><h2>Grundvorrat</h2><p id="staplesHint">Antippen = leer oder wieder da · ✕ = wegnehmen</p></div>
         <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
       </div>
       <div class="sheet-body">
@@ -576,23 +503,8 @@
           <button class="btn dark" type="submit" aria-label="Hinzufügen">+</button>
         </form>
         <div id="stapleSugg" aria-live="polite"></div>
-        <p class="vsum" id="stapleSum"></p>
-        <div class="vbar"><span class="hint">Aufteilung</span>
-          <span class="mseg" role="group" aria-label="Aufteilung"><button type="button" data-grp="abteilung" aria-pressed="true">Abteilung</button><button type="button" data-grp="dringend" aria-pressed="false">Dringend</button></span></div>
         <div id="staplesList"></div>
-        <div class="card vinv" id="invCard"></div>
       </div>
-    </div>
-  </dialog>
-
-  <!-- Ein Artikel im Grundvorrat: Menge, Packung, Infos, Name, wegnehmen -->
-  <dialog id="stapleItemDialog">
-    <div class="sheet">
-      <div class="sheet-head">
-        <div class="vhead"><span class="simg" id="vImg" aria-hidden="true"></span><div><h2 id="vTitle"></h2><p id="vSub"></p></div></div>
-        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
-      </div>
-      <div class="sheet-body" id="vBody"></div>
     </div>
   </dialog>
 
@@ -608,17 +520,6 @@
         <button class="btn" type="button" id="compareAllBtn">Alle auswählen</button>
         <div class="row"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn primary" type="button" id="compareSendBtn">Senden</button></div>
       </div>
-    </div>
-  </dialog>
-
-  <!-- Inventur: einmal im Jahr alles durchgehen -->
-  <dialog id="invDialog">
-    <div class="sheet">
-      <div class="sheet-head">
-        <div><h2 id="invTitle">Inventur</h2><p>Wie viel ist wirklich noch da?</p></div>
-        <button class="icon-btn" type="button" data-close aria-label="Aufhören">✕</button>
-      </div>
-      <div class="sheet-body" id="invBody"></div>
     </div>
   </dialog>
 
@@ -781,7 +682,6 @@
   <script src="app_push.js"></script>
   <script src="app_theme.js"></script>
   <script src="app_schritt.js"></script>
-  <script src="app_kochen.js"></script>
   <script src="app_start.js"></script>
 </body>
 </html>

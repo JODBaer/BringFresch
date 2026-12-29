@@ -39,10 +39,8 @@
     SHOP_SORT_KEY: "bringfrisch_shop_sort",        // Einkauf/Vorrat: "rezept" (nach Gericht) oder "kat" (nach Kategorie wie in Bring!)
     RECIPE_SORT_KEY: "bringfrisch_recipe_sort",    // Reiter Rezepte «Ordnen»: herkunft · az · saison · schnell · protein · gemuese (CORE.RECIPE_SORTS)
     HOF_GEO_KEY: "bringfrisch_hof_geo",            // Hofläden: Standort verwenden ja/nein (nur die Zustimmung, nie der Standort selbst)
-    SEARCH_SITE_KEY: "bringfrisch_search_site",    // «Rezept suchen auf»: swissmilk | fooby | google
     AI_KEY: "bringfrisch_fav_ai",                  // Lieblings-KI für «Foto mit KI»: chatgpt | claude | gemini | andere (Joshua 25.11.)
     AI_WAIT_KEY: "bringfrisch_ai_wait",            // { t, url } – «Foto mit KI» unterwegs: lädt das iPhone Obsonare inzwischen neu, geht das Blatt wieder auf
-    COOK_KEY: "bringfrisch_cook",                  // Kochseite: { key, done } – was beim aktuellen Gericht abgehakt ist
     PUSH_KEY: "bringfrisch_push"                   // Benachrichtigungen: { on, id, prefs: { voted, nudge, market }, remind } – Abo dieses Handys
   };
   // Schlüssel mit Zusatz

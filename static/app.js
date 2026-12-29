@@ -5,8 +5,8 @@
 //   app.js               Grundlage: Konstanten, Zustand (state, Woche), Speichern, Hilfsfunktionen, refresh()
 //   app_plan.js          Plan-Ansicht (Tage, Menü-Blatt, Dichte, Bring!-Chip, Woche wechseln, Plan teilen)
 //   app_einkauf.js       Einkauf (Liste, Bring! füllen per Teilen/Kopieren)
-//   app_vorrat.js        Grundvorrat (Variante C: Mengen, Vorrat-Liste, Gegenüberstellung, Kacheln, Blatt, Inventur)
-//   app_rezepte.js       Rezepte & Saison (Saisonliste, Katalog, eigenes Rezept, Webseiten, Link-Import)
+//   app_vorrat.js        Grundvorrat (da oder leer) und Gegenüberstellung vor dem Senden
+//   app_rezepte.js       Rezept-Formular (eigene, anpassen, löschen), Webseiten, Link-Import
 //   app_wahl.js          Wochenwahl (Memory, Stimmen, Bilder, Pop-up)
 //   app_sync.js          Abgleich mit dem WG-Server (Plan, nächste Woche, Vorrat, Einstellungen, Bring!)
 //   app_einstellungen.js Einstellungen + Willkommen (Mitbewohner, Verbindung, Bring!-Liste, Kalender, Aktualisieren)
@@ -67,7 +67,7 @@
   const { load, save, remove, baseKey } = STORE;
   const {
     SYNC_KEY, PLAN_UPDATED_KEY, VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY, PLAN_WEEK_KEY, DINNER_KEY, NEXT_KEY, SITES_KEY,
-    VOTE_KEY, ME_KEY, WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY, SEARCH_SITE_KEY
+    VOTE_KEY, ME_KEY, WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY
   } = STORE.KEYS;
   const KEYS = { plan: STORE.KEYS.PLAN_KEY, members: STORE.KEYS.MEMBERS_KEY, staples: STORE.KEYS.STAPLES_KEY };
 
@@ -94,7 +94,6 @@
     shopFilter: "toBuy",
     hof: { ref: null, km: 60, open: {} }, // Hofläden & Märkte: Standort nur im Speicher (nie gespeichert/gesendet), Umkreis, aufgeklappte Abschnitte
     catalogDay: 0,
-    catalogFilter: "all",
     catalogMode: "day",
     // Geteilt zwischen den Dateien (früher lose unter app.*): eine Stelle für den ganzen Zustand
     viewNext: false, // zeigt gerade die nächste Woche
@@ -152,14 +151,9 @@
   // ---------------------------------------------------------------------------
   const $ = id => document.getElementById(id);
 
-  // Link zum Rezept: Original-Seite, sonst die Suche mit dem Menü auf der Seite, die dieses Handy gewählt hat
-  // («Rezept suchen auf»: Swissmilk / Fooby / Google, wie die Suchmaschine im Browser; lieber suchen als falsch verlinken).
-  // Schnelles/Reste (Fertigpizza, Resteessen …) brauchen keinen. Links prüfen: tests/links_live.mjs
-  // «Rezept auf Swissmilk ↗» bzw. «Auf Swissmilk suchen ↗»
-  const searchKey = () => CORE.searchSite(load(SEARCH_SITE_KEY, "swissmilk"));
-  const searchName = () => CORE.SEARCH_SITES[searchKey()].name;
-  // Eigene (oder geteilte) Rezepte mit Zubereitung liest man in Obsonare (#readDialog, app_einlesen.js), nicht auf einer Webseite
-  const hasSteps = r => !!(r && (r.is_custom || r.shared_from) && String(r.instructions || "").trim());
+  // Link zum Rezept: steht die Zubereitung in der App, liest man sie hier (#readDialog, app_einlesen.js), sonst Original-Seite,
+  // sonst Google mit dem Titel (lieber suchen als falsch verlinken). Links prüfen: tests/links_live.mjs
+  const hasSteps = r => !!(r && (r.is_custom || r.shared_from || !r.source_url) && String(r.instructions || "").trim());
   function recipeLinkLabel(r) {
     if (hasSteps(r)) return "Zum Rezept";
     if (!r.source_url) return "Auf Google suchen ↗";
@@ -172,7 +166,7 @@
     if (hasSteps(r)) return `#rezept=${encodeURIComponent(r.id)}`;
     if (r.source_url) return r.source_url;
     if (!r.title || r.empty || r.is_leftovers) return "";
-    return CORE.searchHref("google", r.title); // ohne eigenen Link: Titel direkt bei Google suchen (Joshua 27.11.)
+    return CORE.recipeSearch(r.title); // ohne eigenen Link: Titel direkt bei Google suchen (Joshua 27.11.)
   }
 
   // Fleisch/Fisch in Titel oder Zutaten? (Zeilen mit Vegi-Ersatz wie «Vegi-Hack», «planted» zählen nicht)
@@ -447,9 +441,9 @@
     bringItemId, bringPayload, importer, DAYS, MONTHS, DEFAULT_SERVINGS, DEFAULT_MEMBERS, APP_VERSION, DONATE_URL,
     REPO_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, STORE, load, save, remove, baseKey, SYNC_KEY, PLAN_UPDATED_KEY,
     VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY, PLAN_WEEK_KEY, DINNER_KEY, NEXT_KEY, SITES_KEY, VOTE_KEY, ME_KEY,
-    WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY, SEARCH_SITE_KEY, KEYS, state, currentPlan, otherPlan, savePlan,
-    saveMembers, saveStaples, $, searchKey, searchName, recipeLinkLabel, recipeHref, hasSteps, guessMeat, esc, currentMonth, todayIndex, initialsMap,
-    toast, copyText, allRecipes, allRecipesFull, recipeByLink, popularCounts, effectiveDiet, fitsDiet, inSeason, pickRecipe, makeDay, generateWeek, normalizePlan,
+    WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY, KEYS, state, currentPlan, otherPlan, savePlan,
+    saveMembers, saveStaples, $, recipeLinkLabel, recipeHref, hasSteps, guessMeat, esc, currentMonth, todayIndex, initialsMap,
+    toast, copyText, allRecipes, allRecipesFull, recipeByLink, popularCounts, effectiveDiet, fitsDiet, inSeason, makeDay, generateWeek, normalizePlan,
     normalizeWeek, subscribe, notify, toBuyItems, listLine, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext, canViewNext,
     shownWeek, isOpenWeek, openWeekFrom, nextPlan, setCurrentPlan });
 })();

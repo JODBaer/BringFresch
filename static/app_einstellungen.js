@@ -7,7 +7,7 @@
   if (!app) return;
   const { portionsFor, DAYS, APP_VERSION, DONATE_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, load, save, SYNC_KEY,
     PLAN_UPDATED_KEY, SETTINGS_UPDATED_KEY, DINNER_KEY, ME_KEY, WELCOME_KEY, TERMS_KEY, state, otherPlan, savePlan,
-    saveMembers, $, esc, initialsMap, toast, copyText, DIET_LABEL, refresh, shownWeek } = app;
+    saveMembers, $, esc, initialsMap, toast, copyText, DIET_LABEL, refresh } = app;
 
   // ---------------------------------------------------------------------------
   // Rendering: WG
@@ -408,14 +408,10 @@
   // Kalender: persönlich (nur meine Abende). iPhone: webcal öffnet die Kalender-App.
   // Android/PC: Google Kalender «Per URL hinzufügen» direkt öffnen (die Android-App kann selbst nicht abonnieren).
   const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  async function myCalUrl(extra = "") {
-    const { url } = await app.api("/cal-link");
-    return `${url}?me=${encodeURIComponent(app.myId())}${extra}`;
-  }
   $("calendarBtn").onclick = async () => {
     if (!app.connected()) return toast("Zuerst mit dem WG-Server verbinden");
     try {
-      const url = await myCalUrl();
+      const url = `${(await app.api("/cal-link")).url}?me=${encodeURIComponent(app.myId())}`;
       const webcal = url.replace(/^https:/, "webcal:");
       await copyText(url);
       if (isApple()) {
@@ -429,19 +425,6 @@
       toast(e.message);
     }
   };
-  $("calendarDlBtn").onclick = async () => {
-    if (!app.connected()) return toast("Zuerst mit dem WG-Server verbinden");
-    try {
-      if (state.planPushTimer) await app.pushPlanNow();
-      if (state.nextPushTimer) await app.pushNextNow();
-      const url = await myCalUrl(`&week=${shownWeek()}&dl=1`);
-      toast("Termine werden geladen – «Zum Kalender hinzufügen» tippen");
-      setTimeout(() => { location.href = url; }, 300);
-    } catch (e) {
-      toast(e.message);
-    }
-  };
-
   // Aktualisieren: erst eigene Änderungen senden und den Stand der WG holen, dann neue App-Version laden
   // «1.6.8-test.3» = [1, 6, 8, 3] (Test-Version: 4. Zahl = Commits seit dem Release)
   const verNum = v => String(v || "0").split(/[^0-9]+/).filter(Boolean).map(n => parseInt(n, 10));

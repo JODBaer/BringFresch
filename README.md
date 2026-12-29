@@ -22,13 +22,12 @@ Unsere WG: Name **`Allmen`** + bisheriger PIN (`wg1` geht auch; schon verbundene
 - **Zahl** rechts = Portionen (Personen + Reste): antippen = +1 (bis +6, dann wieder 0), **▾** = Auswahl.
 - Unten links: **Kalender-Knopf** = Wochenwahl (Punkt = noch offen). Bring! füllen: im Reiter **Einkauf**, Knopf unten rechts.
 - **Ab Dienstag** steht rechts über den Tagen **«KW 47 →»**: antippen (oder seitlich wischen) = nächste Woche planen. Tage sind zuerst «noch offen», Bring! und Kalender gelten für die angezeigte Woche; die Wochenwahl gilt Mo–Mi für diese, ab Donnerstag für die nächste. Am Montag wird sie automatisch zur laufenden.
-- Unten: Plan · Einkauf · Rezepte & Saison · Einstellungen (jede direkt als Seite; Einstellungen: Bring!-Liste und Mitbewohner oben, der Rest unter «Mehr»).
+- Unten: Plan · Einkauf · Rezepte · Einstellungen (jede direkt als Seite; Einstellungen: Bring!-Liste und Mitbewohner oben, der Rest unter «Mehr»).
 - **WG-Einstellungen für alle**: Mitbewohner, Znacht-Zeit, Rezept-Webseiten und eigene Rezepte gelten auf allen Handys (Änderungen gehen von selbst an alle, «Abgleichen» schickt sofort).
-- **Saison**: Gemüse mit Bild, einfache Namen; antippen = «Spinat Rezept» kopiert und ins Suchfeld, ergänzen (z.B. Risotto) → «Suchen».
-- **Rezepte**: Webseiten zum Stöbern (eigene hinzufügbar), Link einfügen → Zutaten werden geholt (jede Rezeptseite, auch geteilter Text), Personenzahl gleich angeben; eigene Rezepte bearbeiten, Katalog-Rezepte «Anpassen» (eigene Kopie, z.B. andere Personenzahl).
+- **Rezepte**: Webseiten zum Stöbern (eigene hinzufügbar), Link einfügen → Zutaten werden geholt (jede Rezeptseite, auch geteilter Text), Personenzahl gleich angeben; Bleistift auf der Karte = eigenes Rezept bearbeiten oder löschen, andere als eigene Kopie anpassen.
 - iPhone bekommt den Glas-Stil, Android Material 3 – automatisch. Design-Vorgabe: [docs/design/](docs/design/).
 
-- **Kochen**: Tag aufklappen → «Kochen» = Zutaten zum Abhaken, der Bildschirm bleibt an. Gericht nach rechts wischen = gekocht, nach links zurück.
+- **Kochen**: Tag aufklappen → Zutaten für heute und Link zum Rezept. Gericht nach rechts wischen = gekocht, nach links zurück.
 - **Foto mit KI**: Rezepte → «+ Einfügen» → Foto oder Screenshot in der eigenen KI-App lesen lassen, Antwort einfügen.
 
 ## So funktioniert's
