@@ -13,7 +13,6 @@ const STATIC_ASSETS = [
   './app_rezepte.js',
   './app_einlesen.js',
   './app_wahl.js',
-  './app_foto.js',
   './app_schritt.js',
   './app_kochen.js',
   './app_alle.js',
@@ -49,7 +48,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      // «bf-img-s» = verkleinerte Rezeptbilder, «bf-foto» = eigene Fotos (vielleicht noch nicht gesendet), «bf-meta» = «als App installiert» – bleiben über App-Updates hinweg
+      // «bf-img-s» = verkleinerte Rezeptbilder, «bf-foto» = früher gemachte eigene Fotos (Funktion entfernt 29.12., Bilder nicht löschen), «bf-meta» = «als App installiert» – bleiben über App-Updates hinweg
       Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== 'bf-img-s' && k !== 'bf-foto' && k !== 'bf-meta').map((k) => caches.delete(k)))
     )
   );

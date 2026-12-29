@@ -143,7 +143,6 @@
       : `<p class="cook-none">Die Anleitung steht ${dish.source_url ? "auf der Rezeptseite" : "nicht in BringFresh"}. Was du bei den Zutaten durchstreichst, bleibt, wenn du zurückkommst.</p>`}
       ${other && (steps.length || dish.source_url) ? `<p class="hint cook-note">Mengen ${steps.length ? "in der Anleitung" : "auf der Rezeptseite"} gelten für ${servings} Portionen, die Zutaten für ${cooking.n}.</p>` : ""}
       <div class="cook-more">${link}
-      <button type="button" class="btn cook-link" data-cook-foto>📷 Foto vom Gericht</button>
       ${ownRecipe(dish) ? `<button type="button" class="btn cook-link" data-cook-edit>✏️ Rezept bearbeiten</button>` : ""}</div>`;
     renderBar();
   }
@@ -209,15 +208,12 @@
     stayAwake();
   }
 
-  $("cookPic").onclick = () => app.openFoto(dish);
-  app.subscribe(() => { if (dialog.open) renderHead(); }); // neues Foto gleich zeigen
   $("cookPrev").onclick = () => goStep(cooking.step - 1);
   $("cookNext").onclick = () => goStep(cooking.step + 1);
   $("cookStop").onclick = () => { guided = false; goStep(cooking.step); };
 
   panes.addEventListener("click", e => {
     const hit = sel => e.target.closest(sel);
-    if (hit("[data-cook-foto]")) return app.openFoto(dish);
     if (hit("[data-cook-edit]")) {
       const r = ownRecipe(dish);
       dialog.close();

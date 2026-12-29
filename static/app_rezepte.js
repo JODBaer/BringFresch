@@ -211,7 +211,6 @@
         return;
       }
       importer.deleteCustomRecipe(del.dataset.delete);
-      app.dropFoto(del.dataset.delete);
       renderCatalog();
       renderMyRecipes();
       app.settingsChanged();
@@ -294,7 +293,6 @@
       // Fleisch in den Zutaten schlägt die Angabe der KI: ein Vegi soll nie Fleisch als «Vegi» sehen
       $("recipeDiet").value = guessMeat(`${draft.title}\n${draft.ingredients.join("\n")}`) ? "fleisch" : draft.diet || "vegi";
     }
-    app.openFormFoto(edit && edit.id);
     $("recipeShared").checked = !(edit && edit.shared === false); // Standard: geteilt
     $("recipeDialog").showModal();
     $("catalogDialog").close();
@@ -353,7 +351,6 @@
       const mode0 = state.catalogMode;
       state.catalogMode = "day";
       $("recipeDialog").close();
-      app.saveFormFoto(known.id);
       toast(`Schon da: ${known.title}`);
       if (mode0 === "save") return;
       return useRecipe(known, mode0);
@@ -364,7 +361,6 @@
     editingId = null;
     $("recipeDialog").close();
     if (!recipe) return;
-    app.saveFormFoto(recipe.id);
     // geänderte Rezepte gelten sofort auch in Plan und Einkaufsliste
     let touched = false;
     for (const plan of [state.plan, otherPlan()]) {
@@ -485,7 +481,6 @@
     if (del) {
       if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "Wirklich?"; return; }
       importer.deleteCustomRecipe(del.dataset.myDel);
-      app.dropFoto(del.dataset.myDel);
       renderMyRecipes();
       app.settingsChanged();
       toast("Rezept gelöscht");

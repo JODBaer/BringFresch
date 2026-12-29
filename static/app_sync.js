@@ -329,7 +329,6 @@
 
   async function pullShared() {
     if (!connected()) return;
-    app.pullFotos(); // eigene Fotos (app_foto.js), unabhängig vom Rest
     try {
       const [remote, bring, vorrat, remoteNext, remoteSettings, shared, popular] = await Promise.all([
         api("/plan"), api("/bring/list"), api("/vorrat"),
@@ -556,7 +555,6 @@
         pushed += res.pushed || 0;
       }
       setBringList(await api("/bring/list"));
-      save(STORE.KEYS.FILLED_KEY, app.CORE.dayKey());
       refresh();
       app.setChip("done");
       const hidden = state.shopping.filter(it => it.isStaple).length;

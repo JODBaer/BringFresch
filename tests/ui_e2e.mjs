@@ -178,7 +178,7 @@ function expect(cond, msg) { if (!cond) throw new Error(msg); }
 
 // ---------------------------------------------------------------------------------------------
 // Ein «Handy»: eigener Browser-Kontext (eigener Speicher), feste Uhr, Touch, WG-Server abgefangen
-const launchArgs = ["--no-first-run", "--no-default-browser-check", "--disable-gpu", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", ...(process.env.CI || process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : [])];
+const launchArgs = ["--no-first-run", "--no-default-browser-check", "--disable-gpu", ...(process.env.CI || process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : [])];
 const browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: launchArgs, protocolTimeout: 30000 });
 
 async function phone({ name, os, scheme, now, preset = {}, context, url }) {
@@ -193,11 +193,6 @@ async function phone({ name, os, scheme, now, preset = {}, context, url }) {
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
   await page.emulateTimezone("Europe/Zurich");
   await page.evaluateOnNewDocument(() => {
-    const send = window.fetch;
-    window.fetch = async (url, init) => {
-      if (init && init.body instanceof Blob) window.__blob = btoa(String.fromCharCode(...new Uint8Array(await init.body.arrayBuffer())));
-      return send(url, init);
-    };
   });
   await page.evaluateOnNewDocument((nowIso, preset) => {
     // Kalendertag fest; Date.now() läuft echt weiter (der WG-Server vergleicht Zeitstempel: neuerer Stand gewinnt)
@@ -247,9 +242,7 @@ async function handle(P, req) {
       // Jedes Handy hat seine eigene IP: die Sperre nach 10 falschen PINs zählt pro Absender, nicht über alle Abläufe zusammen
       const init = { method: req.method(), headers: { ...req.headers(), "CF-Connecting-IP": P.name } };
       if (!["GET", "HEAD", "OPTIONS"].includes(req.method())) {
-        // Bilder (Blob) gibt Puppeteer beim Abfangen nicht heraus: die Seite hat sie sich vor dem Senden gemerkt
-        const blob = new URL(url).pathname === "/foto" ? await P.page.evaluate(() => window.__blob || "") : "";
-        init.body = blob ? Buffer.from(blob, "base64") : req.postData() || "";
+        init.body = req.postData() || "";
       }
       const res = await worker.fetch(new Request(url, init), env);
       P.calls.push(`${req.method()} ${new URL(url).pathname}`);
@@ -1170,9 +1163,6 @@ await step(A, "Foto mit KI: Anweisung kopiert, Antwort eingefügt, geprüft, ges
   await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeTitle").value === "Grosis Rösti" && document.getElementById("recipeActive").value === "25", "Formular nicht ausgefüllt");
   await shot(A, "10h-foto-pruefen");
   await dialogNoHScroll(A, "recipeDialog");
-  // eigenes Foto und Link zum Original, beides freiwillig
-  await (await A.page.$("#recipeFoto input:not([capture])")).uploadFile(path.join(here, "..", "static", "icon-512.png"));
-  await until(A, () => !document.querySelector("#recipeFoto [data-foto-prev]").hidden, "Vorschau vom Foto fehlt");
   await typeInto(A, "#recipeUrl", "https://example.org/roesti");
   await dialogNoHScroll(A, "recipeDialog");
   await A.page.$eval("#recipeUrl", e => e.scrollIntoView({ block: "end" }));
@@ -1180,14 +1170,9 @@ await step(A, "Foto mit KI: Anweisung kopiert, Antwort eingefügt, geprüft, ges
   await clearToasts(A);
   await tap(A, "#recipeSubmitBtn");
   await toastIs(A, /Grosis Rösti gespeichert/);
-  // noch ohne WG: das Foto liegt auf dem Handy und zeigt sich auf der Karte (hoch geht es nach dem Verbinden, siehe «WG-PIN»)
   await goTab(A, "season"); // nach dem Neuladen steht die App auf dem Plan
   await clearToasts(A);
   await typeInto(A, "#allSearch", "Grosis");
-  await until(A, () => !!document.querySelector('#allList [data-img^="foto:custom-"]'), "Karte vom neuen Rezept kennt das Foto nicht");
-  await A.page.$eval('#allList [data-img^="foto:custom-"]', e => e.scrollIntoView({ block: "center" })); // Bilder laden erst, wenn sie sichtbar sind
-  await until(A, () => [...document.querySelectorAll('#allList [data-img^="foto:custom-"]')].some(e => e.classList.contains("ok") && /blob:/.test(e.style.backgroundImage)), "Foto fehlt auf der Rezeptkarte");
-  await shot(A, "10h3-foto-karte");
   // Bleistift unten am Rand der eigenen Karte
   await tap(A, '#allList .vfront [data-edit^="custom-"]');
   await until(A, () => document.getElementById("recipeDialog").open && document.getElementById("recipeTitle").value === "Grosis Rösti" && document.getElementById("recipeFormTitle").textContent === "Rezept bearbeiten", "Bleistift öffnet das Rezept nicht");
@@ -1428,8 +1413,6 @@ await step(A, "WG-PIN: falscher PIN zeigt Fehler, richtiger PIN verbindet", asyn
   expect(kvJson("plan") && kvJson("plan").dinnerTime === "19:15", "Plan (mit Znacht-Zeit) nicht beim WG-Server");
   expect(kvJson("vorrat") && kvJson("vorrat").staples.some(s => s.name === "Testsenf"), "Grundvorrat nicht beim WG-Server");
   await shot(A, "14-verbunden");
-  await waitFor(() => [...kv.keys()].some(k => k.startsWith("foto:custom-")), "Foto von vorher geht nach dem Verbinden nicht hoch");
-  expect(new Uint8Array([...kv].find(([k]) => k.startsWith("foto:custom-"))[1])[0] === 0xff, "Foto ist kein JPEG");
 });
 
 await step(A, "Bring!-Liste wählen: «Ferien», dann zurück auf «WG»; «Home-test» nicht wählbar", async () => {
@@ -2328,34 +2311,6 @@ await step(B, "Kochseite: Zutaten abhaken, Link; heute nach rechts wischen = gek
   await until(B, s => !document.querySelector(".swfield") && !document.querySelector(s).classList.contains("cooked"), "abgebrochenes Wischen räumt nicht auf", row);
   await swipe(B, 90, y, 230, y);
   await until(B, s => document.querySelector(s).classList.contains("cooked"), "durchstreichen hakt nicht ab", row);
-  // Foto nach dem Kochen: Pop-up, freiwillig, erscheint danach auf der Karte
-  const popup = () => until(B, () => document.getElementById("fotoDialog").open && /Gekocht/.test(document.getElementById("fotoTitle").textContent), "Pop-up «Foto dazu?» fehlt");
-  await popup();
-  await tap(B, "#fotoUndo");
-  await until(B, s => !document.querySelector(s).classList.contains("cooked"), "«Doch nicht gekocht» nimmt es nicht zurück", row);
-  await clearToasts(B);
-  await swipe(B, 90, y, 230, y);
-  await popup();
-  await shot(B, "kochen-foto-blatt");
-  await dialogNoHScroll(B, "fotoDialog");
-  // Kamera nicht erlaubt: sagen warum, Kamera-App als zweiter Weg
-  await B.page.evaluate(() => { const m = navigator.mediaDevices; window.__gum = m.getUserMedia; m.getUserMedia = async () => { throw new DOMException("nein", "NotAllowedError"); }; });
-  await tap(B, "#fotoBox label:has([capture])");
-  await until(B, () => document.getElementById("camDialog").open && /nicht erlaubt/.test(document.getElementById("camErrText").textContent) && !!document.getElementById("camNative").offsetParent, "Hinweis bei gesperrter Kamera fehlt");
-  await shot(B, "kochen-kamera-gesperrt");
-  const [chooser] = await Promise.all([B.page.waitForFileChooser({ timeout: 4000 }), tap(B, "#camNative")]);
-  await chooser.cancel();
-  await B.page.evaluate(() => { navigator.mediaDevices.getUserMedia = window.__gum; });
-  // Kamera in der App (Bild von Chromes Testkamera)
-  await tap(B, "#fotoBox label:has([capture])");
-  await until(B, () => !document.getElementById("camShot").disabled && document.getElementById("camVideo").videoWidth > 0, "Kamera startet nicht");
-  await shot(B, "kochen-kamera");
-  await tap(B, "#camShot");
-  await toastIs(B, /Foto gespeichert/);
-  expect(await B.page.evaluate(() => !document.getElementById("camDialog").open && !document.getElementById("camVideo").srcObject), "Kamera bleibt an");
-  const cookedId = await B.page.evaluate(i => String(window.BF_APP.state.plan[i].id), today);
-  await waitFor(() => kv.has("foto:" + cookedId), "Foto vom Gericht nicht auf dem WG-Server");
-  expect(await B.page.evaluate(i => /data-img="foto:/.test(window.BF_APP.imgSpan(window.BF_APP.state.plan[i])), today), "eigenes Foto geht dem Bild der Rezeptseite nicht vor");
   await clearToasts(B);
   await swipe(B, 230, y, 90, y);
   await until(B, s => !document.querySelector(s).classList.contains("cooked"), "nach links nimmt es nicht zurück", row);

@@ -442,7 +442,7 @@
   <dialog id="cookDialog" class="full" aria-labelledby="cookTitle">
     <div class="sheet" id="cookSheet">
       <div class="cook-head">
-        <button class="cook-pic" type="button" id="cookPic" aria-label="Foto vom Gericht"></button>
+        <div class="cook-pic" id="cookPic"></div>
         <div><h2 id="cookTitle"></h2><p id="cookSub"></p></div>
         <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
       </div>
@@ -516,36 +516,6 @@
     </div>
   </dialog>
 
-  <!-- Kamera in der App (Android, app_foto.js): die Kamera-App wirft BringFresh sonst oft aus dem Speicher, das Foto ist dann weg -->
-  <dialog id="camDialog" class="full" aria-label="Foto aufnehmen">
-    <div class="sheet">
-      <div class="sheet-head">
-        <div><h2>Foto aufnehmen</h2></div>
-        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
-      </div>
-      <div class="cam-body">
-        <video id="camVideo" playsinline muted></video>
-        <button type="button" class="cam-shot" id="camShot" aria-label="Auslösen" disabled></button>
-        <div class="cam-err" id="camErr" hidden>
-          <p id="camErrText"></p>
-          <button type="button" class="btn primary" id="camNative">Kamera-App öffnen</button>
-        </div>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- Eigenes Foto zu einem Gericht, nach dem Kochen (app_foto.js) -->
-  <dialog id="fotoDialog" aria-labelledby="fotoTitle">
-    <div class="sheet">
-      <div class="sheet-head">
-        <div><h2 id="fotoTitle"></h2><p id="fotoSub"></p></div>
-        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
-      </div>
-      <div class="sheet-body"><div class="foto-box" id="fotoBox"></div>
-        <div class="foto-foot" id="fotoFoot" hidden><button type="button" class="btn" data-close>Nein danke</button><button type="button" class="btn" id="fotoUndo">Doch nicht gekocht</button></div></div>
-    </div>
-  </dialog>
-
   <!-- Eigenes Rezept -->
   <dialog id="recipeDialog">
     <form class="sheet" id="recipeForm">
@@ -587,9 +557,6 @@
         <label class="field">Zubereitung <small>optional</small>
           <textarea id="recipeInstructions" style="min-height:70px;font-family:var(--font)"></textarea>
         </label>
-        <div class="field" role="group" aria-label="Foto vom Gericht">Foto vom Gericht <small>optional, sieht nur eure WG</small>
-          <div class="foto-box" id="recipeFoto"></div>
-        </div>
         <label class="share-toggle"><input type="checkbox" id="recipeShared" checked> Mit allen WGs teilen <small>andere WGs sehen Titel, Zutaten und Zubereitung</small></label>
         <button class="btn dark" type="submit" id="recipeSubmitBtn">Speichern &amp; einplanen</button>
       </div>
@@ -807,7 +774,6 @@
   <script src="app_rezepte.js"></script>
   <script src="app_einlesen.js"></script>
   <script src="app_wahl.js"></script>
-  <script src="app_foto.js"></script>
   <script src="app_alle.js"></script>
   <script src="app_sync.js"></script>
   <script src="app_einstellungen.js"></script>

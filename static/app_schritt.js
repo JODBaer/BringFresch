@@ -1,7 +1,5 @@
 // Obsonare – Wochenwahl-Knopf im Plan (Joshua 16.12.): ein kleiner Kalender schwebt unten links (#openVoteBtn), nur auf dem Plan,
 // immer da. Er zeigt die Woche, für die gewählt wird (Mo–Mi diese, ab Donnerstag die nächste); Punkt = meine Wahl ist fällig.
-// Die Karte «Nächster Schritt» oben im Plan ist weg (Joshua 16.12.: «der Button oben in der Wochenübersicht muss weg»);
-// ihre Regeln bleiben in CORE.nextStep (getestet), falls sie wiederkommt.
 // Teil der App (Aufbau und Namensraum BF_APP: siehe Kopf von app.js).
 (() => {
   "use strict";

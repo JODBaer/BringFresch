@@ -1183,24 +1183,6 @@ button.push-kb-sum { width: 100%; display: flex; justify-content: space-between;
 #recipeForm.nolink .link-get { display: none; }
 #recipeForm.nolink .link-part { order: 1; }
 #recipeForm.nolink :is(.share-toggle, #recipeSubmitBtn) { order: 2; }
-.foto-box { display: flex; align-items: center; gap: 12px; }
-.foto-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.foto-btns .btn { display: inline-flex; align-items: center; cursor: pointer; }
-.foto-btns input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.foto-btns label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cam-body { position: relative; flex: 1; min-height: 0; display: flex; background: #000; }
-#camVideo { width: 100%; height: 100%; object-fit: contain; }
-.cam-shot { position: absolute; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; width: 76px; height: 76px; border-radius: 50%; border: 5px solid #fff; background: rgba(255, 255, 255, .55); cursor: pointer; }
-.cam-shot:active { background: #fff; }
-.cam-shot:disabled { opacity: .3; }
-.cam-err { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: var(--surface); color: var(--fg); }
-.cam-err[hidden] { display: none; }
-.foto-foot { display: flex; gap: 8px; }
-.foto-foot[hidden] { display: none; }
-.foto-foot .btn { flex: 1; }
-.foto-prev { flex: 0 0 auto; width: 96px; height: 96px; border-radius: 14px; background: var(--line) center / cover no-repeat; }
-.foto-prev[hidden], .foto-btns [hidden] { display: none; }
-#fotoDialog .foto-prev { width: 132px; height: 132px; }
 .add-paste-box .label { justify-content: flex-start; align-items: center; gap: 8px; }
 .read-ing { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 16px; }
 .read-ing li { break-inside: avoid; padding: 3px 0; }
@@ -1286,7 +1268,7 @@ html.dark.glass .wahlfab { background: rgba(40,40,40,.72); }
 .cook-head h2 { margin: 0; font-size: 21px; line-height: 1.15; font-weight: 800; text-wrap: balance; overflow-wrap: anywhere; }
 .cook-head p { margin: 5px 0 0; font-size: 14px; color: var(--muted); }
 .cook-head .icon-btn { width: 44px; height: 44px; padding: 0; }
-.cook-pic { position: relative; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--cs); cursor: pointer; }
+.cook-pic { position: relative; width: 76px; height: 76px; border-radius: 16px; overflow: hidden; background: var(--cs); }
 .cook-pic .vimg { position: absolute; inset: 0; display: grid; place-items: center; background: center / cover no-repeat; }
 .cook-pic .vimg.none { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
 .cook-pic .vimg.none::after { content: attr(data-emoji); font-size: 36px; line-height: 1; }
