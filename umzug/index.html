@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="de">
 <!-- Alte Adresse (jodbaer.github.io/BringFresch): BringFresh ist auf https://obsonare.pages.dev umgezogen.
-     tools/build_umzug.mjs legt diese Seite als index.html, static/index.html und static/rechtliches.html ab.
-     Links mit Inhalt (Einladung, Plan, Rechtliches) gehen direkt weiter. Sonst: Knopf, der die Anmeldung dieses Handys
+     tools/build_umzug.mjs legt diese Seite als index.html, static/index.html, static/rechtliches.html und static/neue-wg.html ab.
+     Links mit Inhalt (Einladung, Plan, Rechtliches, neue WG) gehen direkt weiter. Sonst: Knopf, der die Anmeldung dieses Handys
      mitnimmt – als normale Einladung (PIN verschlüsselt, wie createInvite in static/app_einladen.js). -->
 <head>
   <meta charset="UTF-8">
@@ -44,7 +44,8 @@
       "use strict";
       var NEW = "https://obsonare.pages.dev/";
       var $ = function (id) { return document.getElementById(id); };
-      if (/rechtliches\.html$/.test(location.pathname)) return location.replace(NEW + "rechtliches.html" + location.hash);
+      var sub = /(rechtliches|neue-wg)\.html$/.exec(location.pathname);
+      if (sub) return location.replace(NEW + sub[0] + location.hash);
       if (/^#(join|plan|rezept)=/.test(location.hash)) return location.replace(NEW + location.search + location.hash);
 
       var sync = null;

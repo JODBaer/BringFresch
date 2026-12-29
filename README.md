@@ -75,7 +75,7 @@ Schutz vor der falschen Liste: Eine weitere WG schreibt nirgends hin, bis sie ih
 
 ### Neue WG einrichten (Anleitung)
 
-1. **WG anlegen** auf der Seite <https://jodbaer.github.io/BringFresch/static/neue-wg.html> (eigener Link, in der App nicht verlinkt): Name, PIN der neuen WG und zur Freigabe der PIN der ersten WG. Gibt gleich den Einladungslink, dann fällt Schritt 3 auf den Handys weg.
+1. **WG anlegen** auf der Seite <https://obsonare.pages.dev/neue-wg.html> (eigener Link, in der App nicht verlinkt): Name, PIN der neuen WG und zur Freigabe der PIN der ersten WG. Gibt gleich den Einladungslink, dann fällt Schritt 3 auf den Handys weg.
    Oder von Hand am PC (mit `npx wrangler login`):
    ```bash
    node tools/new_wg.mjs "Sonnenhof"          # WG-Server

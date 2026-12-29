@@ -97,7 +97,7 @@ try {
 
   // 3. Links mit Inhalt gehen direkt weiter
   for (const [from, to] of [
-    ["#join=sonnenhof.Ab-_0123456789xyzAB", "#join=sonnenhof.Ab-_0123456789xyzAB"], ["static/#plan=abc", "#plan=abc"], ["static/rechtliches.html", "rechtliches.html"],
+    ["#join=sonnenhof.Ab-_0123456789xyzAB", "#join=sonnenhof.Ab-_0123456789xyzAB"], ["static/#plan=abc", "#plan=abc"], ["static/rechtliches.html", "rechtliches.html"], ["static/neue-wg.html", "neue-wg.html"],
   ]) {
     const hits = [];
     const p = await (await browser.createBrowserContext()).newPage();
