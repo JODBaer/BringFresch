@@ -81,12 +81,25 @@
   // Nach dem Senden: gemerkt wird, was gesendet wurde – nicht, was inzwischen auf dem Handy steht. Hat jemand während des
   // Sendens weitergetippt, bleibt der eigene Stempel stehen, damit auch diese Änderung noch hochgeht.
   const copyOf = x => JSON.parse(JSON.stringify(x));
+  // Kommt die Antwort erst, wenn ein Abgleich schon einen neueren Stand gemerkt hat, ändert sie nichts mehr.
+  function landed(name, key, stamp, updated, sent) {
+    const b = baseOf(name);
+    if (b && b.updated >= updated) return;
+    if (load(key, 0) === stamp) save(key, updated);
+    setBase(name, updated, sent);
+  }
+  // Pro Dokument ein Speichern nach dem anderen: überholt das zweite das erste (langsames Netz), hielte die App den eigenen
+  // ersten Stand für den eines anderen Handys, und kurz hin und zurück Getipptes käme falsch heraus.
+  const running = {};
+  const inTurn = (name, fn) => (running[name] = (running[name] || Promise.resolve()).catch(() => {}).then(fn));
+  const settled = name => (running[name] || Promise.resolve()).catch(() => {}); // vor dem Übernehmen: eigenes Speichern abwarten
   const conflictOf = e => (e && e.status === 409 && e.data && e.data.conflict ? e.data : null);
   // Zusammenführen nur mit einem wirklich neueren Stand; sonst gilt der gemerkte weiter
   const newer = (name, remote) => { const b = baseOf(name); return !b || remote.updated > b.updated; };
 
   state.planPushTimer = null;
-  async function pushPlanNow(again) {
+  const pushPlanNow = () => inTurn("plan", sendPlan);
+  async function sendPlan(again) {
     clearTimeout(state.planPushTimer);
     state.planPushTimer = null; // sonst schickt jedes spätere Herunterziehen den alten Plan wieder hoch
     const b = baseOf("plan"), sent = copyOf(planViews(currentPlan())), stamp = load(PLAN_UPDATED_KEY, 0);
@@ -95,13 +108,12 @@
         method: "PUT",
         body: { week: weekKey(), plan: currentPlan(), members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), ...(b ? { base: b.updated } : {}) }
       });
-      if (load(PLAN_UPDATED_KEY, 0) === stamp) save(PLAN_UPDATED_KEY, r.updated);
-      setBase("plan", r.updated, sent);
+      landed("plan", PLAN_UPDATED_KEY, stamp, r.updated, sent);
     } catch (e) {
       const theirs = conflictOf(e);
       if (!theirs || again || !Array.isArray(theirs.plan)) throw e;
       mergePlan(theirs); // jemand war schneller: zusammenführen und nochmals senden
-      await pushPlanNow(true);
+      await sendPlan(true);
       refresh();
     }
   }
@@ -132,17 +144,25 @@
     setBase("plan", remote.updated, planViews(theirs));
     save(PLAN_UPDATED_KEY, Date.now());
   }
+  // Nächste Woche noch nie abgeglichen: gemeinsamer Stand ist die leere Woche. So führen zwei Handys, die gleichzeitig zu
+  // planen beginnen, ihre Tage zusammen, statt dass das zweite die Woche des ersten ersetzt.
+  function nextBase(week) {
+    const b = baseOf("next");
+    return b && b.week === week ? b : { week, updated: 0, data: planViews(app.DAYS.map((_, i) => app.emptyDay(i))) };
+  }
   state.nextPushTimer = null;
-  async function pushNextNow(again) {
+  const pushNextNow = () => inTurn("next", sendNext);
+  async function sendNext(again) {
     clearTimeout(state.nextPushTimer);
     state.nextPushTimer = null;
     if (!state.nextDoc) return;
-    const b = baseOf("next"), { week, updated: stamp } = state.nextDoc, sent = copyOf(planViews(state.nextDoc.plan));
+    const { week, updated: stamp } = state.nextDoc, sent = copyOf(planViews(state.nextDoc.plan));
     try {
       const r = await api(`/plan/${week}`, {
         method: "PUT",
-        body: { plan: state.nextDoc.plan, members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), ...(b && b.week === state.nextDoc.week ? { base: b.updated } : {}) }
+        body: { plan: state.nextDoc.plan, members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), base: nextBase(week).updated }
       });
+      if (nextBase(week).updated >= r.updated) return;
       if (state.nextDoc && state.nextDoc.week === week && state.nextDoc.updated === stamp) {
         state.nextDoc.updated = r.updated;
         save(NEXT_KEY, state.nextDoc);
@@ -152,32 +172,33 @@
       const theirs = conflictOf(e);
       if (!theirs || again || !Array.isArray(theirs.plan)) throw e;
       mergeNext(theirs);
-      await pushNextNow(true);
+      await sendNext(true);
       refresh();
     }
   }
   function mergeNext(remote) {
-    { const b = baseOf("next"); if (b && b.week === state.nextDoc.week && remote.updated <= b.updated) return; }
-    const theirs = normalizeWeek(remote.plan), b = baseOf("next");
-    state.nextDoc = { week: state.nextDoc.week, plan: merge3(b && b.week === state.nextDoc.week ? b.data : null, state.nextDoc.plan, theirs, byIndex, dayView), updated: Date.now() };
+    const b = nextBase(state.nextDoc.week);
+    if (remote.updated <= b.updated) return;
+    const theirs = normalizeWeek(remote.plan);
+    state.nextDoc = { week: state.nextDoc.week, plan: merge3(b.data, state.nextDoc.plan, theirs, byIndex, dayView), updated: Date.now() };
     save(NEXT_KEY, state.nextDoc);
     setBase("next", remote.updated, planViews(theirs), { week: state.nextDoc.week });
     if (state.viewNext) state.plan = state.nextDoc.plan;
   }
   const stapleKey = st => String(st.name).toLowerCase();
-  async function pushVorratNow(again) {
+  const pushVorratNow = () => inTurn("vorrat", sendVorrat);
+  async function sendVorrat(again) {
     clearTimeout(state.vorratTimer);
     state.vorratTimer = null;
     const b = baseOf("vorrat"), sent = copyOf(state.staples), stamp = load(VORRAT_UPDATED_KEY, 0);
     try {
       const r = await api("/vorrat", { method: "PUT", body: { staples: state.staples, ...(b ? { base: b.updated } : {}) } });
-      if (load(VORRAT_UPDATED_KEY, 0) === stamp) save(VORRAT_UPDATED_KEY, r.updated);
-      setBase("vorrat", r.updated, sent);
+      landed("vorrat", VORRAT_UPDATED_KEY, stamp, r.updated, sent);
     } catch (e) {
       const theirs = conflictOf(e);
       if (!theirs || again || !Array.isArray(theirs.staples)) throw e;
       mergeVorrat(theirs);
-      await pushVorratNow(true);
+      await sendVorrat(true);
       refresh();
     }
   }
@@ -278,7 +299,8 @@
     clearTimeout(settingsTimer);
     settingsTimer = setTimeout(pushSettingsNow, 800);
   }
-  async function pushSettingsNow() {
+  const pushSettingsNow = () => inTurn("settings", sendSettings);
+  async function sendSettings() {
     clearTimeout(settingsTimer);
     settingsTimer = null;
     if (!connected()) return showSettingsState("Nur auf diesem Handy (nicht verbunden)"), false;
@@ -295,8 +317,7 @@
         stamp = load(SETTINGS_UPDATED_KEY, 0);
         ({ updated } = await api("/settings", { method: "PUT", body: { settings: sent, base: theirs.updated } }));
       }
-      if (load(SETTINGS_UPDATED_KEY, 0) === stamp) save(SETTINGS_UPDATED_KEY, updated);
-      setBase("settings", updated, Object.entries(sent));
+      landed("settings", SETTINGS_UPDATED_KEY, stamp, updated, Object.entries(sent));
       settingsServer = true;
       showSettingsState("Für alle gespeichert ✓");
       return true;
@@ -367,6 +388,7 @@
       // WG-Einstellungen: hat der Server noch keine, bekommt er unsere; sonst siehe «Abgleich» oben
       if (remoteSettings) {
         settingsServer = true;
+        await settled("settings");
         const todo = remoteSettings.settings ? syncCase(baseOf("settings"), load(SETTINGS_UPDATED_KEY, 0), remoteSettings.updated) : "push";
         if (todo === "take") {
           applySettings(remoteSettings.settings);
@@ -385,6 +407,7 @@
       }
       // Grundvorrat: hat der Server noch keinen, bekommt er unseren
       {
+        await settled("vorrat");
         const todo = Array.isArray(vorrat.staples) ? syncCase(baseOf("vorrat"), load(VORRAT_UPDATED_KEY, 0), vorrat.updated) : "push";
         if (todo === "take") {
           state.staples = vorrat.staples;
@@ -398,10 +421,10 @@
         else if (!baseOf("vorrat")) setBase("vorrat", vorrat.updated, state.staples);
       }
       setBringList(bring);
-      const localUpdated = load(PLAN_UPDATED_KEY, 0);
       // Neue Woche, und ein anderes Handy hat sie schon geplant: dieser Plan wird zur laufenden Woche
       const promoted = remote.week && remote.week < weekKey() ? await api(`/plan/${weekKey()}`).catch(() => null) : null;
-      const b0 = baseOf("plan");
+      await settled("plan");
+      const localUpdated = load(PLAN_UPDATED_KEY, 0), b0 = baseOf("plan");
       if (promoted && !isOpenWeek(promoted.plan) && (b0 ? remote.updated >= b0.updated : promoted.updated > localUpdated)) {
         // (älter als der gemerkte Stand = verspätetes Lesen, siehe syncCase.) Was dieses Handy diese Woche schon selbst geändert hat, bleibt (merge3); ohne gemerkten Stand gilt der geplante Plan ganz
         const theirs = normalizeWeek(promoted.plan);
@@ -430,10 +453,10 @@
         } else if (todo === "" && !b0) setBase("plan", remote.updated, planViews(currentPlan()));
       }
       // Nächste Woche
+      await settled("next");
       const localNext = state.nextDoc && state.nextDoc.week === nextWeekKey() ? state.nextDoc.updated || 0 : 0;
       if (remoteNext && Array.isArray(remoteNext.plan)) {
-        const b = baseOf("next");
-        const todo = localNext ? syncCase(b && b.week === nextWeekKey() ? b : null, localNext, remoteNext.updated) : "take";
+        const todo = localNext ? syncCase(nextBase(nextWeekKey()), localNext, remoteNext.updated) : "take";
         if (todo === "take") {
           state.nextDoc = { week: nextWeekKey(), plan: normalizeWeek(remoteNext.plan), updated: remoteNext.updated };
           save(NEXT_KEY, state.nextDoc);

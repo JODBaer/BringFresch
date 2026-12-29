@@ -1,95 +1,6 @@
 // Abgleich-Test: zwei Handys ändern gleichzeitig Verschiedenes -> nichts geht verloren; eine falsch gestellte Handy-Uhr
 // gewinnt nicht. Zwei Handys (jsdom) + Worker (im Prozess), kein Netz. Start: cd tests && node sync_merge.test.mjs
-import { createRequire } from "module";
-import fs from "fs";
-import path from "path";
-const require = createRequire(import.meta.url);
-const { JSDOM, VirtualConsole } = require("jsdom");
-const { fixWindow, STANDARD_NOW } = require("./determinism.js");
-const { appHtml } = require("./app_html.js");
-
-const root = process.argv[2] || path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..", "static");
-const worker = (await import("file:///" + path.join(root, "..", "worker", "src", "index.js").replace(/\\/g, "/"))).default;
-
-let fails = 0;
-const check = (c, m) => { console.log(`${c ? "PASS" : "FAIL"}  ${m}`); if (!c) fails++; };
-const wait = ms => new Promise(r => setTimeout(r, ms));
-
-const store = new Map(), old = new Map();
-let staleMs = 0;
-const env = {
-  WG_PIN: "4711", CAL_TOKEN: "cal", BRING_EMAIL: "bot@x.ch", BRING_PASSWORD: "pw",
-  WG: {
-    // Wie Cloudflare KV: direkt nach dem Speichern kann ein Lesen noch kurz den alten Stand liefern (staleMs > 0)
-    async get(k, t) { const o = old.get(k); const v = o && Date.now() < o.until ? o.value : store.get(k); return v == null ? null : t === "json" ? JSON.parse(v) : v; },
-    async put(k, v) { if (staleMs) old.set(k, { value: store.get(k), until: Date.now() + staleMs }); store.set(k, v); },
-    async delete(k) { store.delete(k); },
-    async list({ prefix = "" } = {}) { return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) }; },
-  },
-};
-const realFetch = globalThis.fetch;
-const bringList = [];
-globalThis.fetch = async (url, init = {}) => {
-  url = String(url);
-  if (url.endsWith("/bringlists/L/items") && init.method === "PUT") { // Batch
-    for (const c of JSON.parse(init.body).changes) {
-      const i = bringList.findIndex(x => x.name === c.itemId);
-      if (c.operation === "REMOVE") { if (i >= 0) bringList.splice(i, 1); } else if (i < 0) bringList.push({ name: c.itemId, specification: c.spec });
-    }
-    return new Response(null, { status: 204 });
-  }
-  if (url.endsWith("/bringlists/L") && init.method === "PUT") {
-    const p = new URLSearchParams(init.body);
-    if (p.get("remove")) { const i = bringList.findIndex(x => x.name === p.get("remove")); if (i >= 0) bringList.splice(i, 1); }
-    else if (!bringList.some(x => x.name === p.get("purchase"))) bringList.push({ name: p.get("purchase"), specification: p.get("specification") });
-    return new Response(null, { status: 204 });
-  }
-  if (url.endsWith("/bringauth")) return Response.json({ uuid: "u", access_token: "t", bringListUUID: "L" });
-  if (url.endsWith("/bringusers/u/lists")) return Response.json({ lists: [{ listUuid: "L", name: "WG" }] });
-  if (url.endsWith("/bringlists/L")) return Response.json({ purchase: bringList });
-  return new Response("?", { status: 599 });
-};
-
-const html = appHtml(root); // alle <script src> aus index.html eingebettet (app_html.js)
-const errors = [];
-const vc = new VirtualConsole();
-vc.on("jsdomError", e => errors.push(e.message));
-let conflicts = 0;
-const offline = new Set(); // Handys (Fenster) ohne Netz
-let putMs = 0;             // so lange braucht ein Speichern unterwegs
-
-// skew = so viele Millisekunden geht die Uhr dieses Handys falsch
-function phone(me, { skew = 0, preset = {} } = {}) {
-  return new JSDOM(html, {
-    url: "https://jodbaer.github.io/BringFresch/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) {
-      w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-      w.HTMLDialogElement.prototype.close = function () { if (this.open) { this.open = false; this.dispatchEvent(new w.Event("close")); } };
-      fixWindow(w, { now: STANDARD_NOW, realNow: true });
-      if (skew) { const real = w.Date.now; w.Date.now = () => real() + skew; }
-      Object.entries({ bringfrisch_sync: { url: "https://wg.test", pin: "4711" }, bringfrisch_me: me, bringfrisch_welcome: true, ...preset })
-        .forEach(([k, v]) => w.localStorage.setItem(k, JSON.stringify(v)));
-      w.fetch = async (u, init = {}) => {
-        if (offline.has(w)) throw new TypeError("Failed to fetch");
-        const res = await worker.fetch(new Request(String(u), { ...init, headers: { ...(init.headers || {}), Origin: "https://jodbaer.github.io" } }), env);
-        if (res.status === 409) conflicts++;
-        if (putMs && init.method === "PUT") await wait(putMs);
-        return res;
-      };
-    },
-  }).window;
-}
-function pull(win) {
-  // (früher: Wochenwahl-Pop-up schliessen – gibt es seit Schritt 2 nicht mehr)
-  win.document.querySelectorAll("dialog[open]").forEach(d => d.close());
-  const ev = (type, y) => { const e = new win.Event(type); Object.defineProperty(e, "touches", { value: y == null ? [] : [{ clientY: y }] }); win.dispatchEvent(e); };
-  ev("touchstart", 10); ev("touchmove", 60); ev("touchmove", 120); ev("touchend");
-}
-const row = (w, i) => w.document.querySelectorAll("#days .prow")[i];
-const av = (w, i, n) => row(w, i).querySelectorAll(".av")[n];
-const setBuf = (w, i, v) => { const b = row(w, i).querySelector(".buf"); b.value = String(v); b.dispatchEvent(new w.Event("change", { bubbles: true })); };
-const serverPlan = () => JSON.parse(store.get("plan")).plan;
-const localPlan = w => JSON.parse(w.localStorage.getItem("bringfrisch_current_plan"));
+import { check, store, netz, phone, pull, wait, av, setBuf, serverPlan, localPlan, finish } from "./sync_handys.mjs";
 
 // Ausgangslage: A setzt den Plan der WG, B übernimmt ihn
 const A = phone("joshua");
@@ -106,7 +17,7 @@ av(A, 0, 1).click();   // Montag: Lukas weg
 setBuf(B, 2, 5);        // Mittwoch: 5 Reste-Portionen
 await wait(2300);
 let sp = serverPlan();
-check(conflicts >= 1, `der Server hat das zweite Speichern nicht einfach überschrieben (409: ${conflicts})`);
+check(netz.conflicts >= 1, `der Server hat das zweite Speichern nicht einfach überschrieben (409: ${netz.conflicts})`);
 check(!sp[0].eaters.includes("lukas"), "Server: Änderung von A am Montag ist da");
 check(sp[2].leftover_buffer === 5, "Server: Änderung von B am Mittwoch ist da");
 check(sp.map(d => d.title).join("|") === titles.join("|"), "Menüs unverändert");
@@ -158,7 +69,7 @@ await wait(400);
 check(localPlan(D)[5].leftover_buffer === 6 && D.localStorage.getItem("bringfrisch_base_plan"), "Handy ohne gemerkten Stand lädt den WG-Plan und merkt ihn sich");
 
 // 6. Speicher des Servers antwortet kurz mit dem alten Stand (Cloudflare KV): eigene Änderungen dürfen nicht zurückspringen
-staleMs = 4000;
+netz.staleMs = 4000;
 setBuf(A, 3, 1);        // A ändert Donnerstag ...
 await wait(1900);
 pull(A);                // ... und zieht gleich herunter: der Server liefert noch den alten Plan
@@ -180,7 +91,7 @@ check(localPlan(A)[3].leftover_buffer === 1 && localPlan(A)[0].leftover_buffer =
   check(mark(w, /Senf/).in_stock === false && mark(w, /Honig/).in_stock === false, "Grundvorrat: zwei Meldungen nacheinander bleiben beide, auch wenn der Server kurz den alten Stand liefert");
 }
 await wait(4200);       // Speicher ist wieder aktuell
-staleMs = 0;
+netz.staleMs = 0;
 pull(A);
 await wait(900);
 check(serverPlan()[3].leftover_buffer === 1 && serverPlan()[0].leftover_buffer === 3 && localPlan(A)[3].leftover_buffer === 1, "danach stimmen Server und Handy überein");
@@ -224,11 +135,11 @@ check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s =>
   store.set("plan", JSON.stringify({ ...JSON.parse(store.get("plan")), week: "2026-W46" }));
   const O = phone("joshua"), P = phone("jo");
   await wait(600);
-  offline.add(O);
+  netz.offline.add(O);
   setBuf(O, 1, 6);
   await wait(2000);
   check(serverPlan()[1].leftover_buffer !== 6, "ohne Netz: der Server weiss noch nichts");
-  offline.delete(O);
+  netz.offline.delete(O);
   pull(O);
   await wait(2400);
   check(serverPlan()[1].leftover_buffer === 6, "wieder Netz: die Plan-Änderung geht beim Abgleich hoch");
@@ -263,26 +174,26 @@ check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s =>
   // 10. Weitergetippt, während das Speichern unterwegs ist
   pull(O);
   await wait(900);
-  putMs = 800;
+  netz.putMs = 800;
   setBuf(O, 2, 1);
   await wait(1900);       // erstes Speichern ist unterwegs
   setBuf(O, 3, 6);
-  offline.add(O);         // das zweite kommt nicht mehr durch
+  netz.offline.add(O);         // das zweite kommt nicht mehr durch
   await wait(2400);
-  putMs = 0;
-  offline.delete(O);
+  netz.putMs = 0;
+  netz.offline.delete(O);
   pull(O);
   await wait(2400);
   check(serverPlan()[2].leftover_buffer === 1 && serverPlan()[3].leftover_buffer === 6, "während des Sendens geändert: auch das kommt an");
 
   // 11. Ohne Netz gewählt: die Stimme geht beim nächsten Abgleich hoch, auch wenn die Wochenwahl zu ist
-  offline.add(O);
+  netz.offline.add(O);
   O.document.getElementById("openVoteBtn").click();
   await wait(100);
   const card = O.document.querySelector("#voteDialog .vcard");
   card.querySelector(".vfront").click();
   await wait(900);
-  offline.delete(O);
+  netz.offline.delete(O);
   pull(O);                // schliesst die Wochenwahl
   await wait(900);
   const votes = [...store.entries()].filter(([k]) => k.includes("vote") || k.startsWith("week:")).map(x => x[1]).join();
@@ -327,7 +238,4 @@ check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s =>
   check(localPlan(Z).map(d => d.title).join() === weekend.map(d => d.title).join(), "Montag: ein Handy ohne die geplante Woche holt sie");
 }
 
-check(errors.length === 0, "keine JS-Fehler " + errors.join(" | "));
-console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
-globalThis.fetch = realFetch;
-process.exit(fails ? 1 : 0);
+finish();
