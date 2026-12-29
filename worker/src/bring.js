@@ -229,6 +229,19 @@ export async function bringBatch(s, changes) {
   } catch { return false; }
 }
 
+// Nur Test-Server (Live-Test, tests/stage_live.mjs): wie jemand in der Bring!-App abhaken (tick), eintragen (add) oder löschen
+// (remove) – am Gedächtnis des Bots vorbei, damit der Test sieht, wie die App auf Änderungen von aussen reagiert.
+export async function bringAsPerson(env, { tick = [], add = [], remove = [] }) {
+  if (!env.ONLY_LIST_NAME) throw httpError(404, "Nur auf dem Test-Server");
+  const s = await bringLogin(env);
+  const calls = [...tick.map(n => ({ recently: n })), ...add.map(it => ({ purchase: it.name, specification: it.spec || "" })), ...remove.map(n => ({ remove: n }))];
+  for (const c of calls.slice(0, 20)) {
+    const res = await bringPut(s, c);
+    if (!res.ok) throw httpError(502, `Bring! lehnt ab (${res.status})`);
+  }
+  return { ok: true };
+}
+
 export async function bringSync(env, { items }) {
   if (!Array.isArray(items) || items.length === 0) throw httpError(400, "Keine Artikel");
   const s = await bringLogin(env);
