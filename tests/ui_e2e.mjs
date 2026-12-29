@@ -244,7 +244,8 @@ async function handle(P, req) {
   if (url.startsWith(WORKER)) {
     if (P.offline) return req.abort("internetdisconnected");
     try {
-      const init = { method: req.method(), headers: req.headers() };
+      // Jedes Handy hat seine eigene IP: die Sperre nach 10 falschen PINs zählt pro Absender, nicht über alle Abläufe zusammen
+      const init = { method: req.method(), headers: { ...req.headers(), "CF-Connecting-IP": P.name } };
       if (!["GET", "HEAD", "OPTIONS"].includes(req.method())) {
         // Bilder (Blob) gibt Puppeteer beim Abfangen nicht heraus: die Seite hat sie sich vor dem Senden gemerkt
         const blob = new URL(url).pathname === "/foto" ? await P.page.evaluate(() => window.__blob || "") : "";
@@ -2285,6 +2286,30 @@ await step(B, "Kochseite: Zutaten abhaken, Link; heute nach rechts wischen = gek
   await until(B, () => document.getElementById("cookDialog").open, "Kochseite geht nicht auf");
   await tap(B, ".cook-i");
   expect((await B.page.$eval(".cook-i", b => b.getAttribute("aria-pressed"))) === "true", "Zutat nicht abgehakt");
+  // Reiter wie in Paprika; ein Rezept mit Anleitung und Zeit: Schritte führen, Zeit antippen = Timer
+  await tap(B, "#cookTab1");
+  await until(B, () => document.getElementById("cookTab1").getAttribute("aria-selected") === "true" && document.getElementById("cookPane1").getBoundingClientRect().left < 2, "Reiter Anleitung kommt nicht");
+  await tap(B, "#cookDialog [data-close]");
+  const before = await B.page.evaluate(i => {
+    const a = window.BF_APP, old = JSON.stringify(a.state.plan[i]);
+    a.state.plan[i] = a.makeDay(a.allRecipes().find(r => /\d Min\./.test(r.instructions || "") && !r.is_leftovers), i, a.state.plan[i]);
+    a.refresh();
+    return old;
+  }, today);
+  await tap(B, `${row} .cook`);
+  await until(B, () => document.getElementById("cookDialog").open, "Kochseite geht nicht auf (Rezept mit Anleitung)");
+  await tap(B, "#cookTab1");
+  await until(B, () => document.getElementById("cookPane1").getBoundingClientRect().left < 2, "Anleitung rastet nicht ein");
+  await tap(B, "#cookGo");
+  await until(B, () => /^Schritt 1 von/.test(document.getElementById("cookPill").textContent) && document.querySelector(".cook-steps li.on"), "«Kochen starten» führt nicht zum ersten Schritt");
+  await settle(B);
+  await tap(B, ".cook-steps [data-sec]");
+  await until(B, () => /^\d+:\d\d$/.test((document.querySelector(".cook-tm b") || {}).textContent || ""), "Timer startet nicht");
+  await tap(B, ".cook-tm button");
+  await until(B, () => !document.querySelector(".cook-tm"), "Timer lässt sich nicht stoppen");
+  await tap(B, "#cookStop");
+  await until(B, () => document.getElementById("cookBar").hidden, "✕ beendet die Schritte nicht");
+  await B.page.evaluate((i, old) => { const a = window.BF_APP; a.state.plan[i] = JSON.parse(old); a.refresh(); }, today, before);
   await tap(B, "#cookDialog [data-close]");
   await until(B, () => !document.getElementById("cookDialog").open, "Kochseite schliesst nicht");
   await tap(B, `${row} .pday`); // zu: heute geht es auch zugeklappt
@@ -2592,6 +2617,33 @@ if (inviteLink) {
   });
   await E.context.close();
 }
+
+// ---------------------------------------------------------------------------------------------
+// Neue WG gründen: eigene Seite mit eigenem Link (neue-wg.html), danach mit dem Einladungslink in die neue WG
+// ---------------------------------------------------------------------------------------------
+const N = await phone({ name: "D-neue-wg", os: "ios", scheme: "light", now: "2026-11-10T12:00:00", preset: { bringfrisch_welcome: "false" } });
+await step(N, "Seite «Neue WG gründen»: falscher Freigabe-PIN, dann anlegen, Einladungslink öffnet die neue WG", async () => {
+  await N.page.goto(BASE + "neue-wg.html", { waitUntil: "load" });
+  await shot(N, "01-formular");
+  await typeInto(N, "#name", "Neuhof");
+  await typeInto(N, "#pin", "4711");
+  await typeInto(N, "#ok", "0000");
+  N.allow.push(/status of 401/);
+  await tap(N, "#create");
+  await until(N, () => /stimmt nicht/.test(document.getElementById("status").textContent), "Fehler bei falschem Freigabe-PIN fehlt");
+  N.allow.pop();
+  await typeInto(N, "#ok", PIN);
+  await tap(N, "#create");
+  await until(N, () => !document.getElementById("done").hidden && /«Neuhof» ist angelegt/.test(document.getElementById("doneTitle").textContent), "WG nicht angelegt").catch(async e => { throw new Error(`${e.message}: «${await text(N, "#status")}» (Knopf: ${await text(N, "#create")})`); });
+  expect(kvJson("wgs:neuhof").name === "Neuhof" && !kv.get("wgs:neuhof").includes("4711"), "WG nicht (nur mit Hash) gespeichert");
+  await shot(N, "02-angelegt");
+  const link = await text(N, "#link");
+  expect(/#join=neuhof\.[\w-]{16}$/.test(link), `Einladungslink falsch: ${link}`);
+  await Promise.all([N.page.waitForNavigation({ waitUntil: "load" }), tap(N, "#open")]);
+  await until(N, () => document.getElementById("welcomeDialog").open && !document.getElementById("welcomeWho").hidden, "Link führt nicht zu «Wer bist du?»", null, 10000);
+  expect(N.errors.length === 0, N.errors.join(" | "));
+});
+await N.context.close();
 
 await browser.close();
 server.close();

@@ -5,6 +5,7 @@
 // (PIN nur als Hash, angelegt mit tools/new_wg.mjs), ihre Daten unter w:<name>:… – jede WG sieht nur ihre eigenen.
 //   GET  /wg                          -> { name, main }  (Name der verbundenen WG)
 //   POST /invite {id, iv, box}        -> { ok, exp }  (Einladungslink: verschlüsselter PIN, 7 Tage; einladung.js)
+//   POST /wgs {name, pin, invite?}    -> { ok, name, slug }  (neue WG, nur mit dem PIN der ersten WG; neue_wg.js)
 //   GET  /join/:id                    -> { wg, iv, box, exp }  (ohne PIN: Einladung abholen)
 //
 // Endpunkte (alle ausser /health und /cal brauchen den Header X-WG-PIN):
@@ -44,6 +45,7 @@
 // KV-Binding: WG
 
 import { createInvite, joinInvite } from "./einladung.js";
+import { createWg } from "./neue_wg.js";
 import { body, corsHeaders, httpError, json } from "./http.js";
 import { requireWg, scoped } from "./auth.js";
 import { backup, countWeek, getPopular, getWeek, putDoc } from "./speicher.js";
@@ -201,6 +203,7 @@ async function route(request, env, url) {
     return json({ url: `${url.origin}/cal/${wg.calToken.trim()}.ics` });
   }
   if (path === "/invite" && method === "POST") return json(await createInvite(env, await body(request)));
+  if (path === "/wgs" && method === "POST") return json(await createWg(env, await body(request)));
   if (path === "/wg" && method === "GET") return json({ name: wg.name, main: wg.main });
   // Test-Freigabe aus der Test-App (nur mit Secret RELEASE_TOKEN, also nur auf dem Test-Server)
   if (path.startsWith("/release/")) return release(request, env, path, url);

@@ -502,6 +502,9 @@ check(C.formatAmount(0.5, "Stk") === "1 Stk" && C.formatAmount(1.5, "Stk") === "
   const st = C.cookSteps("Reis kochen. Zwiebel anbraten, ca. 10 Min. Kompott köcheln (15 Min.). Käse drüber.");
   check(st.length === 3 && st[1] === "Zwiebel anbraten, ca. 10 Min. Kompott köcheln (15 Min.).", `cookSteps: ein Schritt pro Satz, «Min.» trennt nicht (${st.join(" | ")})`);
   check(C.cookSteps("1. Lauch rüsten\n2) Braten\n\n- Servieren").join("|") === "Lauch rüsten|Braten|Servieren" && C.cookSteps("").length === 0 && C.cookSteps(undefined).length === 0, "cookSteps: eigene Zeilen und Nummern");
+  const secs = t => C.cookTimes(t).filter(p => p.sec).map(p => p.sec).join();
+  check(secs("Köcheln (ca. 15 Min.). Dann 30 Sek. mixen") === "900,30" && secs("10–15 Minuten braten") === "600" && secs("1 Std. 30 Min. schmoren") === "5400" && secs("½ Stunde") === "1800" && secs("1½ Stunden") === "5400" && secs("1,5 h") === "5400", "cookTimes: Minuten, Bereich (kürzere Zeit), Stunden, halbe");
+  check(secs("bei 200 °C, 3 Handvoll, 5 Minutensteaks") === "" && C.cookTimes("Bei 180 °C 45 Min. backen").map(p => p.text).join("") === "Bei 180 °C 45 Min. backen" && C.cookTimes("").length === 0, "cookTimes: nur Zeiten, Text bleibt vollständig");
   const mem = [{ id: "a", diet: "fleisch" }, { id: "b", diet: "fleisch" }, { id: "c", diet: "vegi" }];
   const ex = C.dayExtras({ diet: "vegi", eaters: ["a", "b", "c"], leftover_buffer: 1 }, mem);
   check(ex.map(x => `${x.amount}${x.unit} ${x.who}`).join("|") === "300g 2 mit Fleisch|100g 1 vegi|200g ", `dayExtras: Fleisch, Grillkäse, Salat (${ex.map(x => x.amount).join()})`);

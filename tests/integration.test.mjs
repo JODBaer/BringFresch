@@ -215,7 +215,8 @@ A2.document.getElementById("dupDialog").open && A2.document.getElementById("dupC
 bringList.push({ name: "Salz", specification: "von Leonie" }); // jemand anderes
 A2.document.getElementById("openStaplesBtn").click();
 await wait(300);
-const tile = name => [...A2.document.querySelectorAll("#staplesList .qt[data-staple]")].find(t => t.querySelector(".n").textContent.trim() === name);
+// Name ohne den Vermerk «🛒»: ob Pfeffer gerade auf Bring! steht, hängt von den Gerichten der Woche ab (Monatsabgleich 25.12.)
+const tile = name => [...A2.document.querySelectorAll("#staplesList .qt[data-staple]")].find(t => t.querySelector(".n").firstChild.textContent.trim() === name);
 check(!!tile("Pfeffer") && !!tile("Olivenöl"), "Vorrat zeigt Bring!-Artikel als Kacheln (Pfeffer, Olivenöl)");
 check(A2.document.querySelectorAll("#staplesList .bsec h3")[0].textContent.length > 0, "Vorrat in Bring!-Abteilungen");
 check(/~10 Znacht/.test(tile("Olivenöl").textContent), "alter Vorrat ohne Menge = eine volle Packung (~10 Znacht)");

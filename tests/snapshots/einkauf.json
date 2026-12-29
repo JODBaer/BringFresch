@@ -426,7 +426,7 @@
    "Erdnussöl | 2 EL",
    "Feste Tomaten | 12 Stk",
    "Fettreduzierter Frischkäse | 380 g",
-   "Fladenbrötchen | 5 Stk",
+   "Fladenbrot | 360 g",
    "Frischkäse | 150 g",
    "Frischkäse mit Kräutern | 450 g",
    "Gemischtes Gemüse | 300 g",
@@ -2206,24 +2206,51 @@
    "Weissmehl | 350 g"
   ]
  },
- "migusto-veganer-schichtkohl-mit-rauchertofu": {
+ "migusto-veganer-schichtkohl-mit-rauchertofu + gemuese-topinambur-suppe-mit-pilzen + schweizerfleisch-selbst-gemachte-rindsbouillon + schweizerfleisch-kalbszunge-mit-meerrettich-dazu-apfel-und-suppen": {
   "toBuy": [
+   "Apfel | 1 Stk",
+   "Apfelsaft | 0.5 dl",
    "Basilikum | 3 Zweig",
+   "Butter | 3 EL",
+   "Frischer Meerrettich | 10 g",
+   "Gemischte Pilze | 300 g",
    "Geräucherter Tofu | 690 g",
-   "Grillkäse / Halloumi | 100 g, Schweizer",
-   "Nüsslisalat / Saisonsalat | 300 g",
+   "Glatte Petersilie | 5 EL",
+   "Grillkäse / Halloumi | 400 g, Schweizer",
+   "Halbrahm | 3 dl",
+   "Kartoffeln | 1 kg",
+   "Knochen vom Schweizer Rind – unbedingt auch Markknochen | 1.2 kg",
+   "Knollensellerie | 1 Stk",
+   "Lauch | 2 Stk",
+   "Nüsslisalat / Saisonsalat | 1.2 kg",
    "Passierte Tomatensauce | 1.1 kg",
+   "Pfefferkörner | 2 TL",
+   "Rindsbouillon | 1.5 l",
    "Rotkohl | 900 g",
-   "Speckwürfeli / Rindssteak | 450 g, Schweizer",
+   "Rüebli | 3 Stk",
+   "Saurer Halbrahm | 100 g",
+   "Schnittlauch | 1 Stk",
+   "Speckwürfeli / Rindssteak | 900 g, Schweizer",
+   "Suppen- bzw. Siedfleisch | 750 g",
+   "Suppengemüse | 1.5 kg",
+   "Topinambur | 750 g",
    "Vegane Käsealternative | 80 g",
+   "Wachholderbeeren | 1 TL",
+   "Weisswein | 1.5 dl",
    "Wirz | 900 g",
    "Würzmischung Italien | 3 TL",
-   "Zwiebel | 3 Stk"
+   "Zungen vom Schweizer Kalb | 2 Stk",
+   "Zwiebel | 8 Stk"
   ],
   "staples": [
+   "Gemüsebouillon | 7.5 dl",
+   "Knoblauchzehe | 2 Stk",
+   "Lorbeerblätter | 5 Stk",
+   "Meerrettich oder Pfeffer | 3 EL",
    "Olivenöl | 6 EL",
    "Pfeffer | ",
-   "Salz | "
+   "Salz | ",
+   "Schwarzer Pfeffer aus der Mühle | 1 TL"
   ]
  }
 }

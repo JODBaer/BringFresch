@@ -478,6 +478,20 @@ check(viaSrc.some(x => x.title === "Allmen-Rösti" && x.id === "x-allmen-custom-
   j = await (await call(`/join/${sid}`, { pin: null })).json();
   check(j.wg === "sonnenhof", "Einladung der zweiten WG nennt ihren Namen");
 }
+// 7d. Neue WG gründen (Seite neue-wg.html): nur mit dem PIN der ersten WG, PIN nur als Hash, Einladung gleich dabei
+{
+  const neu = (b, o = {}) => call("/wgs", { method: "POST", body: b, ...o });
+  check((await neu({ name: "Neuhof", pin: "4711" }, { pin: "0000" })).status === 401, "neue WG: falscher Freigabe-PIN -> 401");
+  check((await neu({ name: "Neuhof", pin: "4711" }, { wg: "Sonnenhof", pin: "9876" })).status === 403 && !store.has("wgs:neuhof"), "neue WG: andere WGs dürfen keine anlegen");
+  check((await neu({ name: "Neuhof", pin: "1" })).status === 400 && (await neu({ name: "!!", pin: "4711" })).status === 400, "neue WG: zu kurzer PIN / leerer Name abgelehnt");
+  check((await neu({ name: "sonnenhöf", pin: "4711" })).status === 409 && (await neu({ name: "Allmen", pin: "4711" })).status === 409, "neue WG: vergebener oder reservierter Name -> 409");
+  const id = "d".repeat(64);
+  r = await neu({ name: "Neuhof", pin: "4711", invite: { id, iv: "iv", box: "box" } });
+  check(r.status === 200 && (await r.json()).slug === "neuhof" && !store.get("wgs:neuhof").includes("4711"), "neue WG angelegt, PIN nur als Hash");
+  check((await call("/wg", { wg: "Neuhof", pin: "4711" })).status === 200 && (await call("/wg", { wg: "Neuhof", pin: "4712" })).status === 401, "neue WG: Anmelden geht nur mit ihrem PIN");
+  check((await (await call(`/join/${id}`, { pin: null })).json()).wg === "neuhof", "neue WG: erste Einladung führt in die neue WG");
+  check(store.get("cal:" + JSON.parse(store.get("wgs:neuhof")).calToken) === "neuhof", "neue WG: Kalender-Link eingetragen");
+}
 env.MAIN_WG = "Bärenhaus";
 r = await call("/wg", { wg: "barenhaus" });
 check(r.status === 200 && (await r.json()).main, "erste WG geht auch mit ihrem Namen (Umlaute egal)");
