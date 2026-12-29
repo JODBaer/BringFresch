@@ -1,30 +1,16 @@
-# Übergabe – Stand 24.12.2026
+# Übergabe – Stand 29.12.2026
 
 Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 
 ## Stand
 
-- **Bei der WG:** v1.20.0.
-- **In `main` und in der Test-App, wartet auf «Freigeben»** (PR 66 bis 98, Freigeben schickt alles zusammen):
-  - Name «BringFresh» mit «FerObsonia hebdomadis» klein daneben, Ausprobieren ohne unsere Namen (PR 86)
-  - «Foto mit KI», Text einfügen (PR 78)
-  - Gericht durchstreichen = gekocht (PR 83)
-  - Reiter «Auf Bring!» mit der ganzen Liste (PR 79), «Vorschlag»/«Wählen» im Plan (PR 77), Wochenwahl-Kacheln (PR 66)
-  - Zurück auf Android (PR 81), am echten Handy noch nicht geprüft
-  - Beim nächsten Release zusätzlich unter `https://obsonare.pages.dev` (PR 87); bis dahin gibt es die Adresse nicht
-- **Vor dem Freigeben beheben:** #93 und #94, sonst kauft die WG doppelt oder zu wenig.
-- **Offene PRs:** 92 (Wischen wie beim Mail-Archivieren, #89) und 101 (Lücke unter dem Titelbalken). Aktuelles immer auf GitHub nachsehen.
-
-## Offene Issues
-
-| Issue | Was | Stand |
-|---|---|---|
-| #93, #94, #95 | Wochentest, Einkauf: Abgehaktes steht wieder unter «Kaufen» · höhere Menge wird nicht gemeldet · Zutaten gewechselter Gerichte bleiben auf Bring! | in Arbeit, in dieser Reihenfolge |
-| #96, #97 | Wochentest, neue Woche: alter Plan steht als «Wochenplan» da · «von letzter Woche» fehlt am Montag | zuerst Vorschlag an Joshua, dann bauen |
-| #82, #84, #91, #100 | Titel der Wochenwahl soll beim Scrollen stehen bleiben, «alte Wochenwahl bitte» | widerspricht #65 (PR 66 lässt ihn verschwinden). Joshua fragen, welche Fassung gemeint ist |
-| #82 (zweiter Teil) | Titel «BringFresh» beim Scrollen verkleinern, Filter der Rezepte oben anheften | offen |
-| #85, #99 | Grundvorrat im Einkauf: «rückgängig machen» · Darstellungsfehler bei der nächsten Woche | offen, bei #85 zuerst nachfragen, was gemeint ist |
-| #90 | Woche wechseln durch Wischen geht nur auf den Menüs | offen |
+- **Bei der WG:** v1.23.1.
+- **In `main` und in der Test-App, wartet auf «Freigeben»** (Freigeben schickt alles zusammen):
+  - Umzug der WG auf `obsonare.pages.dev`, alte Adresse zeigt die Umzugsseite (PR 110)
+  - 13 % weniger: Kochseite, eigene Fotos und doppelte Rezeptlisten weg, Vorrat nur da oder leer (PR 118)
+  - einfacher bedienen, doppelte Wege weg (PR 119)
+- Der Tag `v1.23.2` fehlt (nur Doku, PR 117): ausgeliefert, aber GitHub lehnte den Tag ab, weil inzwischen ein Workflow auf `main` geändert war. Kein Handlungsbedarf.
+- **Offene Issues und PRs:** am 29.12. keine. Aktuelles immer auf GitHub nachsehen.
 
 ## Entschieden, nicht mehr fragen
 
@@ -38,7 +24,7 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 
 ## Als Nächstes
 
-1. Issues oben, zuerst #93 und #94. Joshua testet in der Test-App und gibt frei.
+1. Joshua testet in der Test-App und gibt frei.
 2. **Praxistest**: eine echte Woche mit der WG. Neues erst danach.
 3. Danach `plan.md`, «UX: einfach von Anfang an»: Rest von Schritt 3 (eigene Rezepte überall anpassen, gemeinsame Rezept-Seite), dann 4 (Senden) und 7 (Einstellungen). Zuerst HTML-Entwurf, Joshua entscheidet.
 4. Umzug der WG auf `obsonare.pages.dev`: entschieden 25.12., Ablauf in `docs/umzug-obsonare.md`.
