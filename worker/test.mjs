@@ -57,7 +57,8 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (url.includes("/bringlists/list-1") && init.method === "PUT") {
     const p = new URLSearchParams(init.body);
-    if (p.get("remove")) { const i = bringList.findIndex(x => x.name === p.get("remove")); if (i >= 0) bringList.splice(i, 1); return new Response(null, { status: 204 }); }
+    const off = p.get("remove") || p.get("recently"); // gelöscht oder abgehakt
+    if (off) { const i = bringList.findIndex(x => x.name === off); if (i >= 0) bringList.splice(i, 1); return new Response(null, { status: 204 }); }
     const ex = bringList.find(x => x.name === p.get("purchase"));
     if (ex) ex.specification = p.get("specification"); else bringList.push({ name: p.get("purchase"), specification: p.get("specification"), uuid: "u-single-" + ++uuidNo });
     return new Response(null, { status: 204 });
@@ -767,6 +768,17 @@ check(snap3["w:sonnenhof:plan"] && !snap3["lock:sonnenhof"], `Sicherung enthält
   await pcall("/push/off", { method: "POST", body: { id: "phone-lukas" } });
   check(!JSON.parse(store.get("push")).subs.length && !JSON.parse(store.get("push:index")).main, "Ausschalten löscht das Abo (und die WG aus dem Verzeichnis)");
   globalThis.fetch = before;
+}
+
+// --- Live-Test: von Hand in Bring! abhaken und eintragen, nur auf dem Test-Server
+{
+  const person = (e, body) => worker.fetch(new Request("https://w.test/bring/person", { method: "POST", headers: { "X-WG-PIN": "1234", "Content-Type": "application/json" }, body: JSON.stringify(body) }), e);
+  bringList.push({ name: "Test-Zopf", specification: "", uuid: "u-zopf" });
+  check((await person(env, { tick: ["Test-Zopf"] })).status === 404 && bringList.some(x => x.name === "Test-Zopf"), "WG-Server: /bring/person gibt es nicht, nichts geändert");
+  const r = await person(stageEnv, { tick: ["Test-Zopf"], add: [{ name: "Test-Kerzen", spec: "2" }] });
+  check(r.status === 200 && !bringList.some(x => x.name === "Test-Zopf") && bringList.some(x => x.name === "Test-Kerzen"), "Test-Server: abhaken und eintragen wie in der Bring!-App");
+  await person(stageEnv, { remove: ["Test-Kerzen"] });
+  check(!bringList.some(x => x.name === "Test-Kerzen"), "Test-Server: wieder gelöscht");
 }
 
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");

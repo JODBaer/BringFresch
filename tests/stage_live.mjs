@@ -5,7 +5,8 @@
 //   GitHub Actions:                        Secret STAGE_PIN, siehe .github/workflows/stage.yml
 //
 // Ablauf: Server erreichbar -> nur «Home-test» sichtbar -> Artikel setzen/ändern/wegnehmen
-//         -> Test-App (dist-stage) in jsdom: verbinden, «Bring! füllen», alles auf «Home-test» -> aufräumen.
+//         -> Test-App (dist-stage) in jsdom: verbinden, «Bring! füllen», alles auf «Home-test»
+//         -> von Hand in Bring! abgehakt = «Gekauft», eingetragen = «Sonst noch auf Bring!» -> aufräumen.
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,6 +44,15 @@ const removeMine = async () => {
   return mine.length;
 };
 
+const person = body => api("/bring/person", { method: "POST", body }); // wie jemand in der Bring!-App
+const FOREIGN = `Obsonare Von Hand ${RUN}`, WEEK = "2026-W46"; // Woche der festen Test-Uhr (determinism.js)
+let ticked = "";
+// Gekauftes der Test-Woche wieder freigeben, sonst fehlt es dem nächsten Lauf unter «Kaufen»
+const unbuyAll = async () => {
+  const rows = Object.values((await api("/bring/list")).bought[WEEK] || {}).flat();
+  for (const r of rows) await api("/bring/unbuy", { method: "POST", body: { week: WEEK, name: r.name, unit: r.unit } });
+};
+
 console.log(`Test-Server: ${SERVER}\nBring!-Liste: ${LIST}\n`);
 
 // 1. Server + Sicherheitsnetz: es darf nur «Home-test» geben, sonst sofort abbrechen (nichts schreiben)
@@ -71,6 +81,9 @@ const shared = await api("/recipes/shared").catch(() => ({ recipes: [] }));
 console.log(`INFO  Rezepte anderer WGs in der Test-App: ${shared.recipes.length}`);
 
 // Reste eines früheren Laufs wegräumen (nur was der Bot selbst gesetzt hat)
+await unbuyAll();
+const strays = (await api("/bring/list")).items.filter(n => n.startsWith("Obsonare Von Hand "));
+if (strays.length) await person({ remove: strays });
 const old = await removeMine();
 if (old) console.log(`(aufgeräumt: ${old} Artikel aus einem früheren Lauf)`);
 
@@ -151,6 +164,27 @@ try {
   l = await api("/bring/list");
   check(l.mine.length > 0 && l.mine.length <= n, `${l.mine.length} Artikel auf «${LIST}», z.B. ${l.details.slice(0, 4).map(d => `${d.name} [${d.spec}]`).join(", ")}`);
   check(l.details.every(d => !/\d\.\d{3}/.test(d.spec)), "Mengen sauber formatiert");
+
+  // 3b. Einkaufen in der Bring!-App: abhaken = «Gekauft», direkt eintragen = «Sonst noch auf Bring!»
+  const shop = () => $("shopList"), tab = f => W.document.querySelector(`[data-filter="${f}"]`).click();
+  const row = W.BF_APP.state.shopping.find(it => !it.isStaple && it.isOnBring && l.mineDetails.some(m => m.rows && m.rows.length === 1 && m.rows[0].name === it.name));
+  if (check(!!row, `ein gesendeter Artikel zum Abhaken: ${row ? row.name : "keiner"}`)) {
+    await wait(62000); // so lange nach dem Senden gilt ein Artikel nie als gekauft (JUST_SENT_MS)
+    ticked = l.mineDetails.find(m => m.rows && m.rows.length === 1 && m.rows[0].name === row.name).name;
+    await person({ tick: [ticked], add: [{ name: FOREIGN, spec: "2 Stk" }] });
+    l = await api("/bring/list");
+    for (let i = 0; i < 8 && (l.items.includes(ticked) || !l.items.includes(FOREIGN)); i++) { await wait(1500); l = await api("/bring/list"); }
+    check(!l.items.includes(ticked) && l.items.includes(FOREIGN), `in Bring! abgehakt: «${ticked}», eingetragen: «${FOREIGN}»`);
+    check(!l.mine.includes(FOREIGN), "der von Hand eingetragene Artikel gehört nicht dem Bot");
+    W.document.querySelector('.bnav [data-tab="shop"]').click(); // Einkauf öffnen lädt den Stand von Bring!
+    tab("onBring");
+    check(await waitFor(() => !!shop().querySelector(`[data-other="${FOREIGN}"]`), 20000) && /Sonst noch auf Bring!/.test(shop().textContent), "App: von Hand Eingetragenes steht unter «Sonst noch auf Bring!»");
+    tab("toBuy");
+    const bought = () => [...shop().querySelectorAll("[data-unbuy]")].some(b => b.dataset.unbuy === row.name);
+    check(await waitFor(bought, 5000) && !W.BF_APP.toBuyItems().some(it => it.name === row.name && it.unit === row.unit), `App: abgehakt = «${row.name}» steht unter «Gekauft», nicht mehr unter «Kaufen»`);
+    const rm3 = await api("/bring/remove", { method: "POST", body: { names: [FOREIGN] } });
+    check(rm3.notMine.includes(FOREIGN) && (await api("/bring/list")).items.includes(FOREIGN), "der Bot nimmt von Hand Eingetragenes nicht weg");
+  }
   check(errors.length === 0, `keine JS-Fehler ${errors.slice(0, 3).join(" | ")}`);
   W.close();
 } catch (e) {
@@ -160,6 +194,8 @@ try {
   try {
     const n = await removeMine();
     const left = (await api("/bring/list")).mine.length;
+    await unbuyAll();
+    await person({ remove: [FOREIGN, ...(ticked ? [ticked] : [])] });
     check(left === 0, `aufgeräumt: ${n} Artikel von «${LIST}» entfernt`);
   } catch (e) { check(false, `Aufräumen: ${e.message}`); }
 }

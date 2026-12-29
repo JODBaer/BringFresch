@@ -12,6 +12,7 @@
 //   GET  /health                      -> { ok: true }
 //   GET  /bring/list                  -> { items: ["Rüebli", ...] }  (was schon auf der Bring!-Liste steht)
 //   POST /bring/sync  {items:[{name,spec,w?,rows?}]} -> { ok, pushed, errors }  (w = Woche, rows = Zeilen: abgehakt = gekauft)
+//   POST /bring/person {tick,add,remove} -> wie von Hand in der Bring!-App (nur Test-Server, für den Live-Test)
 //   POST /bring/unbuy {week,name,unit} -> { ok, bought }  (doch nicht gekauft)
 //   GET  /week/:week                  -> { candidates, votes }      (Wochenwahl, week = "2026-W46")
 //   PUT  /week/:week/candidates {candidates:[ids]}
@@ -48,7 +49,7 @@ import { createWg } from "./neue_wg.js";
 import { body, corsHeaders, httpError, json } from "./http.js";
 import { requireWg, scoped } from "./auth.js";
 import { backup, countWeek, getPopular, getWeek, putDoc } from "./speicher.js";
-import { bringList, bringLists, bringRemove, bringSetTarget, bringSync, bringUnbuy } from "./bring.js";
+import { bringAsPerson, bringList, bringLists, bringRemove, bringSetTarget, bringSync, bringUnbuy } from "./bring.js";
 import { calendar } from "./kalender.js";
 import { importRecipe, recipeImage, storeSmallImage } from "./rezept.js";
 import { getShared, publishShared } from "./geteilt.js";
@@ -112,6 +113,7 @@ async function route(request, env, url) {
   if (path === "/bring/target" && method === "PUT") return json(await bringSetTarget(env, await body(request)));
   if (path === "/bring/remove" && method === "POST") return json(await bringRemove(env, await body(request)));
   if (path === "/bring/unbuy" && method === "POST") return json(await bringUnbuy(env, await body(request)));
+  if (path === "/bring/person" && method === "POST") return json(await bringAsPerson(env, await body(request)));
   if (path === "/bring/sync" && method === "POST") return json(await bringSync(env, await body(request)));
 
   const week = path.match(/^\/week\/(\d{4}-W\d{2})(?:\/(candidates|vote)(?:\/([\w-]+))?)?$/);
