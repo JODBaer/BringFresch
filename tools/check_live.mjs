@@ -1,4 +1,4 @@
-// Live-Check der ganzen Kette: App (GitHub Pages) -> Worker (Cloudflare) -> Bring!
+// Live-Check der ganzen Kette: App (Cloudflare Pages) -> Worker (Cloudflare) -> Bring!
 //
 //   node tools/check_live.mjs                 # fragt nach dem WG-PIN (wird nicht angezeigt)
 //   node tools/check_live.mjs --out datei.txt # Ergebnis zusätzlich in eine Datei
@@ -8,8 +8,8 @@
 import readline from "node:readline";
 import { writeFileSync, readFileSync, readdirSync } from "node:fs";
 
-const APP = "https://jodbaer.github.io/BringFresch/";
-const ORIGIN = "https://jodbaer.github.io";
+const APP = "https://obsonare.pages.dev/";
+const ORIGIN = "https://obsonare.pages.dev";
 const appJsLocal = readFileSync(new URL("../static/app.js", import.meta.url), "utf8");
 const WORKER = (appJsLocal.match(/DEFAULT_SYNC_URL = "([^"]*)"/) || [])[1];
 const TEST_ITEM = "Obsonare Test";
@@ -67,7 +67,7 @@ log(`App:    ${APP}`);
 log(`Server: ${WORKER || "(nicht gesetzt!)"}`);
 log("");
 
-// --- 1. App (GitHub Pages) ---------------------------------------------------------------
+// --- 1. App (Cloudflare Pages) ---------------------------------------------------------------
 log("[App]");
 await step("App-Seite erreichbar, neue Version (Wochenwahl)", async () => {
   const html = await (await fetch(APP + "static/index.html", { cache: "no-store" })).text();

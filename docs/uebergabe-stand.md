@@ -40,7 +40,7 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 1. Issues oben, zuerst #93 und #94. Joshua testet in der Test-App und gibt frei.
 2. **Praxistest**: eine echte Woche mit der WG. Neues erst danach.
 3. Danach `plan.md`, «UX: einfach von Anfang an»: Rest von Schritt 3 (eigene Rezepte überall anpassen, gemeinsame Rezept-Seite), dann 4 (Senden) und 7 (Einstellungen). Zuerst HTML-Entwurf, Joshua entscheidet.
-4. Umzug der WG auf die neue Adresse erst auf Joshuas Go, siehe `docs/umzug-obsonare.md` (vorher entscheiden, ob eine eigene Domain kommt).
+4. Umzug der WG auf `obsonare.pages.dev`: entschieden 25.12., Ablauf in `docs/umzug-obsonare.md`.
 
 ## Zweige auf GitHub, die nicht in `main` sind
 

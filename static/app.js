@@ -59,7 +59,7 @@
   const DONATE_URL = "";
   const REPO_URL = "https://github.com/jodbaer/BringFresch";
   const TEST_URL = "https://bringfrisch-test.bringfrisch-worker.workers.dev"; // Test-Version (tools/build_stage.mjs)
-  const LIVE_URL = "https://jodbaer.github.io/BringFresch/";
+  const LIVE_URL = "https://obsonare.pages.dev/";
   const DEFAULT_SYNC_URL = "https://bringfrisch.bringfrisch-worker.workers.dev";
 
   // Speicher auf dem Handy: alle Schlüssel, Lesen und Schreiben stehen in store.js

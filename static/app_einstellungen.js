@@ -226,7 +226,7 @@
   // ---------------------------------------------------------------------------
   // Erster Start: WG-Name + PIN, dann «Wer bist du?». Wer schon verbunden ist, sieht das nie.
   // ---------------------------------------------------------------------------
-  const TERMS_VERSION = "2026-11";
+  const TERMS_VERSION = "2026-12";
   function openWelcome() {
     $("welcomeJoin").hidden = false;
     ["welcomeWho", "welcomeBring", "welcomeDone"].forEach(id => { $(id).hidden = true; });

@@ -1,22 +1,24 @@
 # Umzug BringFrisch → Obsonare
 
-> **Stand 24.12.2026:** Es gilt der Abschnitt «Entscheid 24.12.2026». Schritt 1 ist in `main` (PR 87) und wird mit dem nächsten Release wirksam. Alles ab «Stand 14.11.2026» ist der alte Plan: Speicher und Cache heissen in `main` weiter `bringfrisch_*`, die Umbenennung liegt nur auf dem Zweig `ccr-315f8b43-5aq49r`.
+> **Stand 25.12.2026:** Joshua hat entschieden: Die WG zieht auf `https://obsonare.pages.dev` um. Schritt 1 läuft seit v1.21.0. Schritt 2 gilt ab dem Release, der diesen Text enthält. Alles ab «Stand 14.11.2026» ist der alte Plan: Speicher und Cache heissen in `main` weiter `bringfrisch_*`, die Umbenennung liegt nur auf dem Zweig `ccr-315f8b43-5aq49r`.
 
 ## Entscheid 24.12.2026: App-Adresse `https://obsonare.pages.dev`
 
 Joshua will die Adresse so kurz wie möglich mit «obsonare», gratis. Das ersetzt Abschnitt 3 (Repo umbenennen).
-Dazu will er eine eigene, internationale Domain **bear-eng.com** kaufen (noch nicht gekauft). Soll die App später dort laufen
-(z.B. `obsonare.bear-eng.com`, gleiches Cloudflare-Pages-Projekt), dann **vor** Schritt 2 entscheiden, sonst zieht die WG zweimal um.
+Zur Wahl standen am 25.12. auch `obsonare.bear-eng.com` (eigene Domain, noch nicht gekauft) und Bleiben; Joshua wählte pages.dev.
 
 1. **Zusätzlich veröffentlichen** (Job `neue-adresse` in `deploy-pages.yml`, CORS in `worker/src/http.js`): Jeder Release geht an
    beide Adressen, für die WG ändert sich nichts. Der Token `CLOUDFLARE_API_TOKEN` braucht «Account · Cloudflare Pages · Edit».
    Joshua testet dort Anmelden, Einladungslink, Home-Bildschirm und Benachrichtigungen.
-2. **Umstellen, erst auf Joshuas Go:** `LIVE_URL`, README und Tests auf die neue Adresse. Unter der alten Adresse bleibt nur eine
-   Weiterleitung (`index.html` und `static/index.html`), die `location.search` und `location.hash` mitnimmt (Einladungslinks,
-   `#plan=`), und ein `static/sw.js`, das die alten Caches löscht und sich abmeldet.
+2. **Umstellen:** Der Release lädt die App nur noch auf `obsonare.pages.dev`. Unter der alten Adresse steht danach die
+   Umzugsseite (`umzug/`, gebaut mit `tools/build_umzug.mjs`, getestet mit `tests/umzug.test.mjs`): Der Knopf nimmt die Anmeldung
+   als verschlüsselte Einladung mit, Einladungslinks und `#plan=` gehen direkt weiter, `sw.js` räumt die alte App vom Handy.
    Das Repo nicht umbenennen, sonst verschwindet die alte Adresse.
 
-Andere Adresse = leerer Speicher: Jedes Handy meldet sich einmal neu an (Einladungslink oder WG-Name + PIN), stellt Farben und
+**Zurück:** Den PR zurücknehmen und neu freigeben, dann steht die App wieder unter der alten Adresse. Die Umzugsseite löscht
+nichts aus dem Speicher des Handys, die alte Anmeldung gilt also wieder.
+
+Andere Adresse = leerer Speicher: Jedes Handy tippt auf der Umzugsseite auf den Knopf und wählt «Wer bist du?» (das neue Symbol auf dem iPhone fragt nochmals nach WG-Name + PIN), stellt Farben und
 Benachrichtigungen neu ein und legt das Symbol neu an. Plan, Vorrat, Rezepte und Stimmen liegen auf dem WG-Server und bleiben.
 Die Kalender-Abos zeigen auf den WG-Server und bleiben auch.
 
