@@ -437,6 +437,15 @@ check(C.formatAmount(4.5, "Zweig") === "5 Zweig" && C.formatAmount(1.5, "Flasche
   check(C.aiUrl("chatgpt", "a b").endsWith("?q=a%20b") && C.aiUrl("gemini", "x") === "https://gemini.google.com/app" && C.aiUrl("andere", "x") === null, "Lieblings-KI: Adresse mit Prompt, wo möglich");
   // Foto mit KI / Text einfügen (plan.md Schritt 5): Antworten, wie ChatGPT, Claude und Gemini sie schreiben, und freier Text
   const P = C.parseRecipeText;
+  check(C.cleanIngredient("1⁄4 Mango").name === "Mango" && C.cleanIngredient("2 EL Rapsöl").name === "Rapsöl" && C.cleanIngredient("Gehackte Tomaten (Pelati) oder frisch").name === "Gehackte Tomaten oder frisch", "Einkaufsname ohne liegengebliebene Menge, ohne doppelte Lücke");
+  { // Nacht-Test 29.12.: was Leute wirklich schicken
+    const m = P("Älplermagronen für 4 Personen\n\nZutaten\n1'000 g Kartoffeln\n1.000 ml Wasser\n2 x 400 g Dosen Tomaten\n1.5 dl Rahm\n\nZubereitung\nkochen");
+    check(m.title === "Älplermagronen" && m.servings === 4, `Titel und Portionen in einer Zeile (${m.title}, ${m.servings})`);
+    check(m.ingredients.join("|") === "1000 g Kartoffeln|1000 ml Wasser|800 g Tomaten|1.5 dl Rahm", `Tausender und «2 x 400 g» (${m.ingredients.join(" | ")})`);
+    const b = P("Bananenbrot\n3 Bananen\n200 g Mehl\n180 Grad, 50 min backen");
+    check(b.ingredients.length === 2 && /180 Grad/.test(b.steps), "«180 Grad» ist ein Schritt, keine Zutat");
+    check(P("Titel: X\nZeit total: 1½ Std.\nZutaten:\n1 Ei").total === 90, "«1½ Std.» = 90 Minuten");
+  }
   const ai = P("```\nOBSONARE-REZEPT\nTitel: Älplermagronen\nPortionen: 4\nZeit aktiv: 25 Min.\nZeit total: 1 Std. 10 Min.\nErnährung: Vegi\nZutaten:\n400 g Kartoffeln\n½ TL Salz\n2-3 Zwiebeln\nSchritte:\n1. Kochen.\n2. 10 Min. backen.\n```\nMöchtest du noch etwas?");
   check(ai.title === "Älplermagronen" && ai.servings === 4 && ai.active === 25 && ai.total === 70 && ai.diet === "vegi" && ai.ingredients.join("|") === "400 g Kartoffeln|0.5 TL Salz|3 Zwiebeln" && ai.steps === "1. Kochen.\n2. 10 Min. backen.", "KI-Antwort im Codeblock: alles gelesen, Nachsatz weg");
   const md = P("Klar, hier ist dein Rezept:\n\n**OBSONARE-REZEPT**\n**Titel:** Lachs-Curry\n**Hinweis:** geschätzt\n**Portionen:** 2\n**Ernährung:** Fleisch\n**Zutaten:**\n* 300 g Lachs\n* 2 Dosen Kokosmilch\n* 1 1/2 EL Currypaste\n**Schritte:**\n1. Anbraten.");

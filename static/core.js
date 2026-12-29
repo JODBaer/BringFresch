@@ -115,6 +115,7 @@
     const notes = [];
     name = name.replace(/\*+/g, "").trim();
     name = name.replace(/\s*\(([^)]*)\)/g, (_, x) => { if (x.trim()) notes.push(x.trim()); return ""; });
+    name = name.replace(/\s+/g, " ").replace(/^(?:\d+\s*[⁄/]\s*\d+|\d+(?:[.,]\d+)?\s*(?:EL|TL|g|ml|dl))\s+(?=\S)/, ""); // «1⁄4 Mango»: Menge blieb beim Import im Namen
     name = name.replace(/\s+(à|a)\s+(ca\.?\s*)?\d.*$/i, m => { notes.push(m.trim()); return ""; });
     if (/^schweizer\s+/i.test(name)) { name = name.replace(/^schweizer\s+/i, ""); notes.unshift("Schweizer"); }
     name = name.replace(/^(stängel|stängeli|liter|zweig|zweige|zweiglein|prise|bund)\s+/i, "").trim();
@@ -1510,7 +1511,9 @@
   const UNITS = "kg|g|gramm|gr|kilo|kilogramm|dl|deziliter|ml|milliliter|cl|l|liter|el|tl|esslöffel|essl|teelöffel|kaffeelöffel|tbsp|tsp|stk|st|stücke?|bund|bünde|prisen?|glas|gläser|dosen?|büchsen?|becher|päckchen|päckli|pack|packung|packungen|pkg|pck|beutel|tranchen?|scheiben?|zehen?";
   const cleanLine = l => String(l).replace(/\*\*|__|`/g, "").replace(/^\s*#{1,6}\s+/, "").replace(/^\s*[-–•*·▪◦☐✓]+\s+/, "").replace(/[\u200b\ufe0f]/g, "").replace(/\s+/g, " ").trim();
   function ingredientLine(line) {
-    let s = cleanLine(line).replace(/^(ca\.?|circa|etwa|ungefähr)\s+(?=[\d½¼¾⅓⅔⅛])/i, "");
+    let s = cleanLine(line).replace(/^(ca\.?|circa|etwa|ungefähr)\s+(?=[\d½¼¾⅓⅔⅛])/i, "")
+      .replace(/(\d)['’](?=\d{3}(?!\d))/g, "$1").replace(/^(\d{1,2})\.(?=\d{3}\s*(?:g|ml|gramm|milliliter)\b)/i, "$1") // «1'000 g», «1.000 ml»
+      .replace(/^(\d+)\s*[x×]\s*(\d+)\s*(?=(?:g|ml)\b)/i, (_, n, a) => `${n * a} `).replace(/^(\d+ (?:g|ml)) Dosen? /i, "$1 "); // «2 x 400 g Dosen Tomaten» → 800 g Tomaten
     const back = s.match(new RegExp(`^([^\\d½¼¾⅓⅔⅛]+?)[:,]?\\s+((?:\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔⅛])\\s*(?:${UNITS})\\.?)$`, "i")); // «Mehl 200 g»
     if (back) s = `${back[2]} ${back[1].trim()}`;
     s = s.replace(/^(\d+)\s*([½¼¾⅓⅔⅛])/, (_, a, f) => String(+a + FRACTIONS[f]))
@@ -1523,7 +1526,7 @@
     return `${m[1]} ${u ? u[1] : m[2]} ${m[3]}`;
   }
   const minutesIn = t => {
-    const s = String(t || "").replace(",", ".");
+    const s = String(t || "").replace(",", ".").replace(/(\d*)\s*([½¼¾])/g, (_, a, f) => String(+a + FRACTIONS[f])); // «1½ Std.»
     const h = s.match(/(\d+(?:\.\d+)?)\s*(?:h\b|std|stunde)/i), m = s.match(/(\d+)\s*(?:m\b|min|')/i);
     const n = Math.round((h ? h[1] * 60 : 0) + (m ? +m[1] : 0)) || (/^\s*\d+\s*$/.test(s) ? +s : 0);
     return n > 0 && n <= 1440 ? n : null;
@@ -1547,7 +1550,7 @@
     const out = { title: "", servings: null, active: null, total: null, diet: "", ingredients: [], steps: "", url, estimated: false };
     const steps = [];
     let part = "";
-    const amount = new RegExp(`^(ca\\.?\\s+)?(\\d+([.,]\\d+)?|[½¼¾⅓⅔⅛])(?!\\s*[.)]\\s)(?!\\s*(min|std|stunde|h\\b|°|grad|personen|portionen))`, "i");
+    const amount = new RegExp(`^(ca\\.?\\s+)?(\\d+([.,]\\d+)?|[½¼¾⅓⅔⅛])(?!\\d)(?!\\s*[.)]\\s)(?!\\s*(min|std|stunde|h\\b|°|grad|personen|portionen))`, "i");
     for (const l of lines) {
       const serv = l.match(/(?:^(?:portionen|personen|für)\s*:?\s*(?:ca\.?\s*)?(\d+))|(?:(\d+)\s*(?:portionen|personen|pers\b))/i);
       const kv = l.match(/^(titel|rezept|zeit aktiv|aktive zeit|arbeitszeit|zubereitungszeit|zeit total|gesamtzeit|zeit|ernährung|hinweis)\s*:\s*(.*)$/i);
@@ -1567,7 +1570,12 @@
         if (head[3]) (part === "ing" ? out.ingredients.push(...head[3].split(/,\s+/).map(ingredientLine)) : steps.push(head[3]));
         continue;
       }
-      if (part !== "steps" && serv && l.length < 40) { if (!out.servings) out.servings = +(serv[1] || serv[2]); continue; }
+      if (part !== "steps" && serv && l.length < 40) {
+        if (!out.servings) out.servings = +(serv[1] || serv[2]);
+        const name = l.match(/^(\D{3,}?)[\s,(–-]+(?:für|ca\.?)\s*\d+\s*(?:portionen|personen|pers\b)/i); // «Älplermagronen für 4 Personen»
+        if (name && !out.title && !part && !/^(rezept|zutaten|portionen)$/i.test(name[1])) out.title = name[1];
+        continue;
+      }
       if (part === "ing") { if (!/:$/.test(l)) out.ingredients.push(ingredientLine(l)); continue; } // «Für die Sauce:» = Zwischentitel
       if (part === "steps") { steps.push(l); continue; }
       if (!out.title && !amount.test(l)) { out.title = l; continue; }
