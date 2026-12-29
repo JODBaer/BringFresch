@@ -55,6 +55,8 @@ const errors = [];
 const vc = new VirtualConsole();
 vc.on("jsdomError", e => errors.push(e.message));
 let conflicts = 0;
+const offline = new Set(); // Handys (Fenster) ohne Netz
+let putMs = 0;             // so lange braucht ein Speichern unterwegs
 
 // skew = so viele Millisekunden geht die Uhr dieses Handys falsch
 function phone(me, { skew = 0, preset = {} } = {}) {
@@ -68,8 +70,10 @@ function phone(me, { skew = 0, preset = {} } = {}) {
       Object.entries({ bringfrisch_sync: { url: "https://wg.test", pin: "4711" }, bringfrisch_me: me, bringfrisch_welcome: true, ...preset })
         .forEach(([k, v]) => w.localStorage.setItem(k, JSON.stringify(v)));
       w.fetch = async (u, init = {}) => {
+        if (offline.has(w)) throw new TypeError("Failed to fetch");
         const res = await worker.fetch(new Request(String(u), { ...init, headers: { ...(init.headers || {}), Origin: "https://jodbaer.github.io" } }), env);
         if (res.status === 409) conflicts++;
+        if (putMs && init.method === "PUT") await wait(putMs);
         return res;
       };
     },
@@ -213,6 +217,114 @@ check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s =>
   pull(L2);
   await wait(900);
   check(localPlan(L2).map(d => d.title).join() === old.plan.map(d => d.title).join() && L2.document.getElementById("openWeek").hidden, "«Letzte Woche übernehmen» auf einem Handy gilt auch auf dem anderen");
+}
+
+// 8. Ohne Netz geändert, danach nichts mehr angefasst: beim nächsten Abgleich geht die Änderung hoch
+{
+  store.set("plan", JSON.stringify({ ...JSON.parse(store.get("plan")), week: "2026-W46" }));
+  const O = phone("joshua"), P = phone("jo");
+  await wait(600);
+  offline.add(O);
+  setBuf(O, 1, 6);
+  await wait(2000);
+  check(serverPlan()[1].leftover_buffer !== 6, "ohne Netz: der Server weiss noch nichts");
+  offline.delete(O);
+  pull(O);
+  await wait(2400);
+  check(serverPlan()[1].leftover_buffer === 6, "wieder Netz: die Plan-Änderung geht beim Abgleich hoch");
+
+  // 9. Zwei erfassen gleichzeitig je ein Rezept und eine Person: beides bleibt
+  const add = (w, id, name) => {
+    w.BF_APP.importer.customRecipes.push({ id, title: `Rezept ${id}`, servings: 4, diet: "vegetarian", ingredients: [{ name: "Reis", amount: "300", unit: "g" }], custom: true });
+    w.BF_APP.importer.saveCustomRecipes();
+    w.BF_APP.state.members.push({ id: name.toLowerCase(), name, diet: "vegetarian" });
+    w.BF_APP.settingsChanged();
+  };
+  pull(P);
+  await wait(900);
+  add(O, "c-eins", "Mia");
+  add(P, "c-zwei", "Tim");
+  await wait(2000);
+  pull(O); pull(P);
+  await wait(1200);
+  const st = JSON.parse(store.get("settings")).settings;
+  const both = l => ["c-eins", "c-zwei"].every(id => l.some(r => r.id === id));
+  check(both(st.customRecipes), `Server hat beide neuen Rezepte (${st.customRecipes.map(r => r.id)})`);
+  check([O, P].every(w => both(w.BF_APP.importer.customRecipes)), "beide Handys zeigen beide Rezepte");
+  check(["mia", "tim"].every(id => st.members.some(m => m.id === id)), `Server hat beide neuen Personen (${st.members.map(m => m.id)})`);
+  // löschen gilt weiter für alle
+  O.BF_APP.importer.customRecipes.splice(O.BF_APP.importer.customRecipes.findIndex(r => r.id === "c-eins"), 1);
+  O.BF_APP.settingsChanged();
+  await wait(1400);
+  pull(P);
+  await wait(900);
+  check(!P.BF_APP.importer.customRecipes.some(r => r.id === "c-eins"), "gelöschtes Rezept verschwindet auch auf dem anderen Handy");
+
+  // 10. Weitergetippt, während das Speichern unterwegs ist
+  pull(O);
+  await wait(900);
+  putMs = 800;
+  setBuf(O, 2, 1);
+  await wait(1900);       // erstes Speichern ist unterwegs
+  setBuf(O, 3, 6);
+  offline.add(O);         // das zweite kommt nicht mehr durch
+  await wait(2400);
+  putMs = 0;
+  offline.delete(O);
+  pull(O);
+  await wait(2400);
+  check(serverPlan()[2].leftover_buffer === 1 && serverPlan()[3].leftover_buffer === 6, "während des Sendens geändert: auch das kommt an");
+
+  // 11. Ohne Netz gewählt: die Stimme geht beim nächsten Abgleich hoch, auch wenn die Wochenwahl zu ist
+  offline.add(O);
+  O.document.getElementById("openVoteBtn").click();
+  await wait(100);
+  const card = O.document.querySelector("#voteDialog .vcard");
+  card.querySelector(".vfront").click();
+  await wait(900);
+  offline.delete(O);
+  pull(O);                // schliesst die Wochenwahl
+  await wait(900);
+  const votes = [...store.entries()].filter(([k]) => k.includes("vote") || k.startsWith("week:")).map(x => x[1]).join();
+  check(votes.includes(card.dataset.id) && !Object.keys(O.BF_APP.state.vote.unsent || {}).length, "ohne Netz gewählt: die Stimme kommt nach");
+}
+
+// 12. Montag, die Woche war geplant. Handy O sah zuletzt den Stand vom Donnerstag, am Wochenende änderte jemand den Mittwoch:
+//     O darf den alten Stand nicht über den neuen schreiben, die eigene Änderung (Sonntag, ohne Netz) bleibt.
+{
+  const R = phone("joshua");
+  await wait(600);
+  const app = R.BF_APP, list = app.allRecipes().filter(r => !r.addons);
+  const plan = list.slice(0, 7).map((r, i) => app.makeDay(r, i));
+  const view = d => [d.id, d.title, [...d.eaters].sort(), d.leftover_buffer, d.extra_guests || 0, "", false, d.servings || 0];
+  const weekend = plan.map((d, i) => (i === 2 ? app.makeDay(list[10], 2) : d));
+  const old = { ...JSON.parse(store.get("plan")), week: "2026-W45" };
+  const sunday = plan.map((d, i) => (i === 5 ? { ...d, leftover_buffer: 6 } : d));
+  const preset = next => ({
+    bringfrisch_members: app.state.members, bringfrisch_current_plan: old.plan, bringfrisch_plan_updated: old.updated, bringfrisch_plan_week: "2026-W45",
+    bringfrisch_base_plan: { updated: old.updated, data: old.plan.map(view) },
+    bringfrisch_next_plan: { week: "2026-W46", ...next }, bringfrisch_base_next: { week: "2026-W46", updated: 1000, data: plan.map(view) },
+  });
+  R.close();
+  for (const [name, next, buf] of [["unverändert", { plan, updated: 1000 }, plan[5].leftover_buffer], ["Sonntag ohne Netz geändert", { plan: sunday, updated: 1500 }, 6]]) {
+    // der laufende Plan wurde NACH dem Planen der nächsten Woche nochmals gespeichert (Stempel neuer als plan:2026-W46)
+    store.set("plan", JSON.stringify(old));
+    store.set("plan:2026-W46", JSON.stringify({ week: "2026-W46", plan: weekend, updated: 2000 }));
+    const M = phone("joshua", { preset: preset(next) });
+    await wait(700);
+    pull(M);
+    await wait(2300);
+    const now = JSON.parse(store.get("plan"));
+    check(now.week === "2026-W46" && now.plan[2].title === weekend[2].title && localPlan(M)[2].title === weekend[2].title, `Montag (${name}): die Änderung der anderen vom Wochenende bleibt`);
+    check(now.plan[5].leftover_buffer === buf && now.plan[0].title === plan[0].title, `Montag (${name}): eigene Änderung und Rest stimmen`);
+    M.close();
+  }
+  // Handy, das die geplante Woche nie gesehen hat
+  store.set("plan", JSON.stringify(old));
+  const { bringfrisch_next_plan, bringfrisch_base_next, ...rest } = preset({});
+  const Z = phone("jo", { preset: rest });
+  await wait(1000);
+  check(localPlan(Z).map(d => d.title).join() === weekend.map(d => d.title).join(), "Montag: ein Handy ohne die geplante Woche holt sie");
 }
 
 check(errors.length === 0, "keine JS-Fehler " + errors.join(" | "));
