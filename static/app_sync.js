@@ -466,9 +466,12 @@
     state.sentInfo = Object.fromEntries(((data && data.mineDetails) || []).map(d => [d.name.toLowerCase(), d]));
     state.boughtWeeks = (data && data.bought) || {};
     const on = new Set(state.bringItems.map(n => n.toLowerCase()));
+    // was der Bot noch als seins führt, ist nicht gekauft: Bring! liest kurz nach dem Senden manchmal noch die alte Liste
+    const mine = new Set(state.bringMine.map(n => n.toLowerCase()));
     let changed = false;
     state.staples.forEach(st => {
-      if (st.sent && !on.has(app.stapleTarget(st).toLowerCase())) {
+      const k = app.stapleTarget(st).toLowerCase();
+      if (st.sent && !on.has(k) && !mine.has(k)) {
         st.in_stock = true;
         st.sent = false;
         changed = true;

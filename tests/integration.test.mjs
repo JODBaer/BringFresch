@@ -28,6 +28,8 @@ const env = {
   },
 };
 const bringList = [];
+let frozen = null;           // Bring! liest noch den alten Stand (kommt kurz nach dem Schreiben vor)
+const refuse = new Set();    // diese Artikel nimmt Bring! nicht an
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
@@ -35,15 +37,17 @@ globalThis.fetch = async (url, init = {}) => {
   if (url.endsWith("/bringusers/u/lists")) return Response.json({ lists: [{ listUuid: "L", name: "WG" }] });
   if (url.endsWith("/bringlists/L/items") && init.method === "PUT") { // Batch (ein Aufruf für viele Änderungen)
     for (const c of JSON.parse(init.body).changes) {
+      if (refuse.has(c.itemId)) continue;
       const i = bringList.findIndex(x => x.name === c.itemId);
       if (c.operation === "REMOVE") { if (i >= 0) bringList.splice(i, 1); } else if (i >= 0) bringList[i].specification = c.spec; else bringList.push({ name: c.itemId, specification: c.spec });
     }
     return new Response(null, { status: 204 });
   }
-  if (url.endsWith("/bringlists/L") && (init.method || "GET") === "GET") return Response.json({ purchase: bringList });
+  if (url.endsWith("/bringlists/L") && (init.method || "GET") === "GET") return Response.json({ purchase: frozen || bringList });
   if (url.endsWith("/bringlists/L") && init.method === "PUT") {
     const p = new URLSearchParams(init.body);
     if (p.get("remove")) { const i = bringList.findIndex(x => x.name === p.get("remove")); if (i >= 0) bringList.splice(i, 1); return new Response(null, { status: 204 }); }
+    if (refuse.has(p.get("purchase"))) return new Response("?", { status: 500 });
     const ex = bringList.find(x => x.name === p.get("purchase"));
     if (ex) ex.specification = p.get("specification"); else bringList.push({ name: p.get("purchase"), specification: p.get("specification") });
     return new Response(null, { status: 204 });
@@ -231,6 +235,57 @@ A2.BF_APP.setBringList(await A2.BF_APP.api("/bring/list")); // wie beim Öffnen 
 A2.document.getElementById("openStaplesBtn").click();
 check(/^da/.test(line(extra).querySelector(".r").textContent), "in Bring! gekauft = der leere Artikel wieder da");
 A2.document.getElementById("staplesDialog").close();
+// Nur diese Vorrat-Artikel senden (die Zeilen aus dem Plan abwählen)
+const sendVorrat = async names => {
+  names.forEach(n => { if (vrowOf(n).getAttribute("aria-pressed") !== "true") vrowOf(n).click(); });
+  A2.BF_APP.openCompare();
+  A2.document.querySelectorAll('#compareCols [data-cmp^="p:"][aria-pressed="true"]:not(:disabled)').forEach(c => c.click());
+  A2.document.getElementById("compareSendBtn").click();
+  await wait(500);
+};
+const isLeerNow = n => vrowOf(n).getAttribute("aria-pressed") === "true";
+{
+  const [s1, s2, s3] = [...A2.document.querySelectorAll("#shopList .vsec.rest [data-vleer]")].filter(offBring).map(r => r.querySelector(".l").textContent.trim());
+  // Bring! liefert direkt nach dem Senden noch die alte Liste: der Artikel ist nicht «gekauft»
+  frozen = bringList.map(x => ({ ...x }));
+  await sendVorrat([s1]);
+  check(bringList.some(x => x.name === s1) && isLeerNow(s1), `Bring! liest kurz alt: ${s1} bleibt leer, gilt nicht als gekauft`);
+  frozen = null;
+  A2.BF_APP.setBringList(await A2.BF_APP.api("/bring/list"));
+  bringList.splice(bringList.findIndex(x => x.name === s1), 1);
+  A2.BF_APP.setBringList(await A2.BF_APP.api("/bring/list"));
+  A2.BF_APP.refresh();
+  check(!isLeerNow(s1), `${s1} danach gekauft = wieder da`);
+  // Bring! nimmt einen von zwei Artikeln nicht an: das steht da, und er bleibt zu kaufen
+  refuse.add(s3);
+  await sendVorrat([s2, s3]);
+  const toastText = A2.document.querySelector(".toast").textContent;
+  check(/nicht angekommen/.test(toastText) && toastText.includes(s3), `nur teilweise angekommen: die Meldung sagt es (${toastText})`);
+  await sendVorrat([s3]);
+  check(A2.document.getElementById("compareDialog").open && isLeerNow(s3) && /nichts angekommen/.test(A2.document.querySelector(".toast").textContent), "nichts angekommen: keine Erfolgsmeldung, die Auswahl bleibt offen");
+  A2.document.getElementById("compareDialog").close();
+  refuse.clear();
+  vrowOf(s3).click();
+  bringList.splice(bringList.findIndex(x => x.name === s2), 1);
+  A2.BF_APP.setBringList(await A2.BF_APP.api("/bring/list"));
+  A2.BF_APP.refresh();
+  // Vorgemerkt, dann fällt das Gericht weg: der Knopf zählt wieder alles statt 0
+  A2.document.querySelector('#tab-shop .seg [data-filter="toBuy"]').click();
+  A2.BF_APP.setBringList({ items: [] }); // als wäre noch nichts gesendet
+  A2.BF_APP.refresh();
+  const plan0 = A2.BF_APP.state.plan.slice(), all = +A2.document.getElementById("shopFabN").textContent;
+  A2.document.querySelector("#shopList [data-shop]").click();
+  const gone = A2.BF_APP.state.shopping.find(it => A2.BF_APP.shopMarked.has(it.name)).from;
+  A2.BF_APP.state.plan = plan0.map((d, i) => (gone.includes(d.title) ? A2.BF_APP.emptyDay(i) : d));
+  A2.BF_APP.refresh();
+  check(A2.BF_APP.shopMarked.size === 0, "vorgemerkt und Gericht weg: Vormerkung weg, der Knopf zählt nicht 0 von etwas Unsichtbarem");
+  A2.BF_APP.state.plan = plan0;
+  A2.BF_APP.refresh();
+  check(+A2.document.getElementById("shopFabN").textContent === all, "danach zählt der Knopf wieder alles");
+  A2.BF_APP.setBringList(await A2.BF_APP.api("/bring/list"));
+  A2.BF_APP.refresh();
+  A2.document.querySelector('#tab-shop .seg [data-filter="staples"]').click();
+}
 // Leeres, das der Plan ohnehin braucht, steht nur einmal da: links aus dem Plan mit der Menge
 vrowOf(needed).click();
 await wait(100);
