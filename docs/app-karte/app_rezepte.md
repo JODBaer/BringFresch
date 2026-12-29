@@ -18,15 +18,17 @@
 
 ## Wird benutzt von
 
-- [app_plan.js](app_plan.md) (4): `linkIn`, `openRecipeForm`, `renderSites`, `useRecipe`
+- [app_plan.js](app_plan.md) (3): `linkIn`, `openRecipeForm`, `renderSites`
 - [app_einlesen.js](app_einlesen.md) (2): `openRecipeForm`, `renderSites`
 - [app_alle.js](app_alle.md) (2): `openRecipeForm`, `renderSites`
-- [app_wahl.js](app_wahl.md) (1): `openRecipeForm`
+- [app_wahl.js](app_wahl.md) (1): `renderSites`
 - [app_sync.js](app_sync.md) (1): `renderSites`
 
 ## Bietet an (BF_APP)
 
 `useRecipe`, `openRecipeForm`, `linkIn`, `renderSites`
+
+Von keiner anderen Datei benutzt: `useRecipe`
 
 ---
 Zurück: [App-Karte](../app-karte.md)

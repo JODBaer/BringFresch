@@ -52,7 +52,6 @@
     if (!b) return;
     save(AI_KEY, b.dataset.ai);
     renderAiStep();
-    app.renderAi(); // gleiche Wahl unter Einstellungen
   });
   // Echter Link statt window.open: so öffnet das Handy die installierte App; das Kopieren startet noch im Antippen
   const goAi = () => {

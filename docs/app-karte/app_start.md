@@ -2,7 +2,7 @@
 
 *Start: Dialoge schliessen, Navigation (Tabs), Plan laden (Link, Wochenwechsel), erstes Zeichnen, Service Worker.*
 
-`static/app_start.js` · 154 Zeilen · Platz 24 von 24 in der Ladereihenfolge
+`static/app_start.js` · 153 Zeilen · Platz 24 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -10,8 +10,8 @@
 - [app_sync.js](app_sync.md) (4): `connected`, `pullShared`, `rebasePlan`, `reloadBring`
 - [app_plan.js](app_plan.md) (3): `fitDensity`, `renderHeader`, `renderSeasonHint`
 - [app_einstellungen.js](app_einstellungen.md) (3): `openWelcome`, `renderMembers`, `renderSyncSettings`
-- [app_wahl.js](app_wahl.md) (2): `markWahl`, `openVoteFor`
 - [app_alle.js](app_alle.md) (1): `renderRecipes`
+- [app_wahl.js](app_wahl.md) (1): `markWahl`
 - [app_einladen.js](app_einladen.md) (1): `joinFromLink`
 - [app_push.js](app_push.md) (1): `openFromUrl`
 - [app_einlesen.js](app_einlesen.md) (1): `resumePhoto`

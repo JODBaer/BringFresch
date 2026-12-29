@@ -5,7 +5,7 @@
   "use strict";
   const app = window.BF_APP;
   if (!app) return;
-  const { portionsFor, DAYS, APP_VERSION, DONATE_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, load, save, SYNC_KEY,
+  const { APP_VERSION, DONATE_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, load, save, SYNC_KEY,
     PLAN_UPDATED_KEY, SETTINGS_UPDATED_KEY, DINNER_KEY, ME_KEY, WELCOME_KEY, TERMS_KEY, state, otherPlan, savePlan,
     saveMembers, $, esc, initialsMap, toast, copyText, DIET_LABEL, refresh } = app;
 
@@ -22,23 +22,6 @@
   const chip = (attr, id, val, label, on, name) =>
     `<button type="button" class="mchip" ${attr}="${esc(id)}" data-val="${val}" aria-pressed="${on}" aria-label="${esc(name)}: ${label}" title="${label}">${ICON[val] || label}</button>`;
   let editingMember = null, removeArmed = null;
-  // Lieblings-KI (pro Handy, Review Joshua 25.11.): für «Foto mit KI» (app_einlesen.js)
-  const AI_KEY = window.BF_STORE.KEYS.AI_KEY;
-  const AIS = [["chatgpt", "ChatGPT"], ["claude", "Claude"], ["gemini", "Gemini"], ["andere", "andere"]];
-  function renderAi() {
-    const cur = load(AI_KEY, "chatgpt");
-    $("aiPick").innerHTML = AIS.map(([v, l]) => `<button type="button" class="mchip" data-ai="${v}" aria-pressed="${v === cur}">${l}</button>`).join("");
-  }
-  $("aiPick").addEventListener("click", e => {
-    const b = e.target.closest("[data-ai]");
-    if (!b) return;
-    save(AI_KEY, b.dataset.ai);
-    renderAi();
-    toast(`Lieblings-KI: ${b.textContent} ✓`);
-  });
-  renderAi();
-  app.renderAi = renderAi;
-
   function renderMembers() {
     if ($("meSelect")) {
       const me = load(ME_KEY, null);
@@ -65,19 +48,6 @@
     $("inviteRow").hidden = !app.connected();
   }
 
-  function renderAttendance() {
-    const short = initialsMap();
-    const head = `<tr><th></th>${DAYS.map(d => `<th>${d.slice(0, 2)}</th>`).join("")}</tr>`;
-    const rows = state.members.map(m => `<tr><td>${esc(m.name)}</td>${state.plan.map((day, idx) => {
-      const on = day.eaters.includes(m.id);
-      return `<td><button type="button" class="att${on ? "" : " off"}" data-day="${idx}" data-member="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(m.name)} am ${DAYS[idx]}">${esc(short[m.id])}</button></td>`;
-    }).join("")}</tr>`).join("");
-    // Gäste an allen 7 Tagen eintragbar (Issue #42), zählen immer mit (Zahl rechts + Einkauf, CORE.guestsOf)
-    const guests = `<tr><td>Gäste</td>${state.plan.map((day, idx) =>
-      `<td><button type="button" class="att guest" data-guests="${idx}" aria-label="Gäste am ${DAYS[idx]}: ${day.extra_guests || 0}">${day.extra_guests || 0}</button></td>`).join("")}</tr>`;
-    const totals = `<tr><td class="muted">Portionen</td>${state.plan.map(day => `<td class="muted">${portionsFor(day)}</td>`).join("")}</tr>`;
-    $("attendance").innerHTML = head + rows + guests + totals;
-  }
   // «Du bist» in den Einstellungen (pro Handy)
   $("meSelect").onchange = () => {
     if (!$("meSelect").value) return;
@@ -165,18 +135,6 @@
     refresh();
   });
 
-  $("attendance").addEventListener("click", e => {
-    const att = e.target.closest("[data-member]");
-    if (att) return app.toggleEater(+att.dataset.day, att.dataset.member);
-    const g = e.target.closest("[data-guests]");
-    if (g) {
-      const day = state.plan[+g.dataset.guests];
-      day.extra_guests = ((day.extra_guests || 0) + 1) % 5;
-      savePlan();
-      refresh();
-    }
-  });
-
   function renderSyncSettings() {
     $("syncPin").value = state.sync.pin || "";
     $("syncWg").value = state.sync.wg || "";
@@ -197,9 +155,10 @@
     openMore(on);
     if (on) requestAnimationFrame(() => $("setMoreBtn").scrollIntoView({ block: "start", behavior: "smooth" })); // man sieht gleich, was aufging
   };
-  // Oben neben der Bring!-Liste: verbunden = «Abgleichen», sonst «Verbinden» (springt zum WG-PIN)
+  // Oben neben der Bring!-Liste: «Verbinden» (springt zum WG-PIN), solange nicht verbunden. Abgeglichen wird von selbst oder
+  // durch Herunterziehen (Joshua 29.12.: kein eigener Knopf)
   function connLabel() {
-    $("syncNowBtn").textContent = app.connected() ? "Abgleichen" : "Verbinden";
+    $("connectBtn").hidden = app.connected();
     const name = $("bringListName");
     if (!app.connected()) name.textContent = "Noch nicht verbunden";
     else if (name.textContent === "Noch nicht verbunden") name.textContent = "…"; // bis die Liste vom Server da ist
@@ -385,9 +344,8 @@
     }
   });
 
-  $("syncNowBtn").onclick = () => {
-    if (app.connected()) return app.runPullSync();
-    openMore(true); // nicht verbunden: direkt zum WG-PIN
+  $("connectBtn").onclick = () => {
+    openMore(true); // direkt zum WG-PIN
     $("syncForm").scrollIntoView({ block: "center", behavior: "smooth" });
     $("syncPin").focus({ preventScroll: true });
   };
@@ -454,41 +412,25 @@
   const IS_TEST = DEFAULT_SYNC_URL === TEST_URL;
   const otherHtml = () => `<a id="repoLinkTop" href="${esc(IS_TEST ? LIVE_URL : TEST_URL)}" target="_blank" rel="noopener">${IS_TEST ? "WG-Version" : "Test-Version"} ↗</a>`;
   $("updateState").innerHTML = otherHtml();
-  async function checkUpdate(quiet) {
+  async function checkUpdate() {
     try {
       const latest = await latestVersion();
       if (latest && isNewer(latest, APP_VERSION)) {
         setUpdateState(`Neue Version <b>${esc(latest)}</b> verfügbar · ${otherHtml()}`, true);
-        if (quiet) toast(`Neue Version ${latest} verfügbar`, { label: "Laden", run: () => $("updateBtn").click() });
-        return latest;
+        $("updateBtn").hidden = false;
+        toast(`Neue Version ${latest} verfügbar`, { label: "Laden", run: () => $("updateBtn").click() });
       }
-      if (!quiet) setUpdateState(`Neueste Version ✓ · ${otherHtml()}`);
-      return null;
-    } catch (e) {
-      if (!quiet) setUpdateState(`Offline – später nochmals · ${otherHtml()}`);
-      return null;
-    }
+    } catch (e) { /* offline: beim nächsten Start wieder */ }
   }
+  // «Laden» steht nur da, wenn es eine neue Version gibt
   $("updateBtn").onclick = async () => {
-    const btn = $("updateBtn");
-    btn.disabled = true;
-    setUpdateState("Wird abgeglichen …");
-    try {
-      if (app.connected()) await app.syncNow(); // eigene Änderungen zuerst hoch, dann Stand der WG holen
-      const latest = await checkUpdate(false);
-      if (latest) {
-        setUpdateState(`Version ${esc(latest)} wird geladen …`, true);
-        toast(`Version ${latest} wird geladen …`);
-        setTimeout(hardReload, 600);
-        return;
-      }
-      toast(app.connected() ? `Alles aktuell: Version ${APP_VERSION}, synchronisiert ✓` : `Neueste Version ${APP_VERSION} ✓ (nicht verbunden)`);
-    } finally {
-      btn.disabled = false;
-    }
+    $("updateBtn").disabled = true;
+    setUpdateState("Wird geladen …", true);
+    if (app.connected()) await app.syncNow(); // eigene Änderungen zuerst hoch
+    hardReload();
   };
-  setTimeout(() => checkUpdate(true), 4000); // beim Start leise nachsehen
+  setTimeout(checkUpdate, 4000); // beim Start leise nachsehen
   if (DONATE_URL) { $("donateLink").href = DONATE_URL; $("donateRow").hidden = false; }
 
-  Object.assign(app, { renderMembers, renderAttendance, renderSyncSettings, openWelcome, closeWelcome, connectWelcome });
+  Object.assign(app, { renderMembers, renderSyncSettings, openWelcome, closeWelcome, connectWelcome });
 })();

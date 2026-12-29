@@ -86,7 +86,7 @@ const B = phone("jo");
 await wait(200);
 check(A.document.getElementById("syncStatus").textContent.startsWith("Verbunden"), "Handy A verbunden");
 check(A.document.getElementById("bringListName").textContent === "WG" && A.document.getElementById("setMore").hidden, "Einstellungen zeigen die Bring!-Liste, «Mehr» bleibt zu");
-check(A.document.getElementById("syncNowBtn").textContent === "Abgleichen", "verbunden: oben «Abgleichen»");
+check(A.document.getElementById("connectBtn").hidden, "verbunden: oben kein «Verbinden», abgeglichen wird von selbst");
 
 // Wochenwahl: A öffnet zuerst -> Kandidaten landen im Worker
 A.document.getElementById("openVoteBtn").click();
@@ -147,9 +147,10 @@ const ics = await (await worker.fetch(new Request(`${WORKER_URL}/cal/cal-xyz.ics
 check(ics.includes(`SUMMARY:🍲 ${titles[1].replace(/,/g, "\\,")}`), "Kalender-Abo enthält das gewählte Gericht");
 
 // Bring! füllen über den Worker
-const n = parseInt(A2.document.getElementById("ctaCount").textContent.replace(/\D/g, ""), 10);
-A2.document.getElementById("syncBtn").click();
-await waitFor(() => /✓ in Bring!/.test(A2.document.getElementById("ctaCount").textContent), 4000); // ein Aufruf pro Artikel, je nach Woche verschieden lang
+const doc2 = A2.document;
+const send = async () => { A2.BF_APP.openCompare(); const c = doc2.getElementById("compareCols").textContent; if (!doc2.getElementById("compareSendBtn").disabled) doc2.getElementById("compareSendBtn").click(); else doc2.getElementById("compareDialog").close(); await waitFor(() => !doc2.getElementById("compareDialog").open, 4000); return c; };
+const n = A2.BF_APP.state.shopping.filter(it => !it.isStaple).length;
+await send();
 const names = new Set(bringList.map(i => i.name.toLowerCase()));
 check(names.size === bringList.length && bringList.length > 0 && bringList.length <= n, `alle ${n} Positionen in Bring!, gleiche Namen zusammengefasst (${bringList.length} Einträge)`);
 check(bringList.some(i => / \+ /.test(i.specification)) || bringList.length === n, "zusammengefasste Mengen z.B. «2 dl + 100 g»");
@@ -157,29 +158,22 @@ const catalog = A2.BRING_CATALOG || {};
 const known = bringList.filter(i => catalog[i.name]);
 check(known.length / bringList.length >= 0.8, `${known.length}/${bringList.length} Einträge sind Bring!-Katalogartikel (mit Bild); ohne Bild: ${bringList.filter(i => !catalog[i.name]).map(i => i.name).join(", ")}`);
 check(bringList.every(i => i.specification && !/\d\.\d{3}/.test(i.specification)), "Mengen sauber formatiert");
-check(/✓ in Bring!/.test(A2.document.getElementById("ctaCount").textContent), `nach dem Füllen: Chip «✓ in Bring!» (${A2.document.getElementById("ctaCount").textContent}, ${bringList.length} Einträge)`);
+check(A2.BF_APP.toBuyItems().length === 0, `nach dem Füllen: nichts mehr unter «Kaufen» (${bringList.length} Einträge)`);
 
 // Nochmals «Bring! füllen»: alles schon drauf, nichts geändert -> nichts senden, nicht fragen
 const before2 = bringList.length;
-A2.document.getElementById("syncBtn").click();
-await wait(300);
-check(!A2.document.getElementById("dupDialog").open && bringList.length === before2, "zweites «Bring! füllen» ohne Änderung: nichts doppelt, keine Frage");
+A2.BF_APP.openCompare();
+check(doc2.getElementById("compareSendBtn").disabled && bringList.length === before2, "zweites «Bring! füllen» ohne Änderung: nichts zu senden, nichts doppelt");
+doc2.getElementById("compareDialog").close();
 
-// Ein zweites Rezept braucht dasselbe (mehr Gäste am Montag) -> nachfragen, Menge erhöhen
+// Ein zweites Rezept braucht dasselbe (mehr Gäste am Montag) -> Menge erhöhen
 const p2 = JSON.parse(A2.localStorage.getItem("bringfrisch_current_plan"));
 const firstIng = p2[0].ingredients[0];
 const specBefore = JSON.stringify(bringList.map(i => [i.name, i.specification]));
 A2.document.querySelectorAll("#days .prow")[0].querySelector(".buf").value = "6";
 A2.document.querySelectorAll("#days .prow")[0].querySelector(".buf").dispatchEvent(new A2.Event("change", { bubbles: true }));
 await wait(100);
-check(/mehr/.test(A2.document.getElementById("ctaCount").textContent), `Knopf zeigt «mehr» (${A2.document.getElementById("ctaCount").textContent})`);
-A2.document.getElementById("syncBtn").click();
-await wait(300);
-const dlg = A2.document.getElementById("dupDialog");
-check(dlg.open && dlg.querySelectorAll("#dupList input:checked").length > 0, "fragt nach: schon vorhandene Artikel, Mengen-Erhöhung vorausgewählt");
-check(/für /.test(dlg.querySelector("#dupList").textContent), "zeigt, für welches Rezept");
-A2.document.getElementById("dupSendBtn").click();
-await wait(400);
+check(/bisher/.test(await send()), "Gegenüberstellung zeigt die bisherige Menge");
 const specAfter = JSON.stringify(bringList.map(i => [i.name, i.specification]));
 check(specAfter !== specBefore && bringList.length === before2, "Mengen auf Bring! erhöht, keine doppelten Einträge");
 
@@ -198,19 +192,12 @@ A2.document.getElementById("openStaplesBtn").click(); // App lädt die Liste neu
 await wait(400);
 A2.document.getElementById("staplesDialog").close();
 bringList.push({ name: victim, specification: "1 Pack (Leonie)" });
-A2.document.getElementById("syncBtn").click();
-await wait(400);
-// nach dem Artikelnamen suchen, nicht im ganzen Text («für Kürbis-Risotto» steht auch bei Rahm)
-const rowF = [...A2.document.querySelectorAll("#dupList .duprow")].find(r => r.querySelector("b").textContent === victim);
-check(!!rowF && /von jemand anderem/.test(rowF.textContent) && !rowF.querySelector("input").checked, `fremder Eintrag «${victim}» wird gefragt, nicht vorausgewählt`);
-rowF.querySelector("input").checked = true;
-A2.document.getElementById("dupSendBtn").click();
-await wait(400);
-check(/^1 Pack \(Leonie\) \+ /.test(bringList.find(i => i.name === victim).specification), "Menge ergänzt, Leonies Angabe bleibt stehen");
-A2.document.getElementById("syncBtn").click();
-await wait(300);
-A2.document.getElementById("dupDialog").open && A2.document.getElementById("dupCancelBtn").click();
+A2.BF_APP.setBringList(await A2.BF_APP.api("/bring/list"));
+A2.BF_APP.refresh();
+await send();
+check(bringList.find(i => i.name === victim).specification === "1 Pack (Leonie)" && bringList.filter(i => i.name === victim).length === 1, `fremder Eintrag «${victim}» bleibt, wie Leonie ihn geschrieben hat`);
 
+await wait(10500); // der Knopf unten rechts zeigt nach dem Senden 10 s «Rückgängig»
 // Grundvorrat: «leer» merkt nur – auf Bring! erst nach der Gegenüberstellung
 bringList.push({ name: "Salz", specification: "von Leonie" }); // jemand anderes
 A2.document.getElementById("openStaplesBtn").click();
@@ -290,7 +277,7 @@ N1.document.getElementById("weekChip").click();
 N1.document.querySelectorAll("#days .prow")[1].querySelector(".t").click();
 const pickN = N1.document.querySelector("#mlist .mcard[data-id]");
 const nextTitle = pickN.querySelector(".n").textContent;
-pickN.click();
+pickN.querySelector(".vpick").click();
 await wait(1900); // nächste Woche wird nach 1.5 s an den Worker gesendet
 check(!!store.get("plan:2026-W47") && JSON.parse(store.get("plan:2026-W47")).plan[1].title === nextTitle, `nächste Woche im WG-Server (${nextTitle})`);
 const curTitle = JSON.parse(store.get("plan")).plan[1].title;
@@ -308,7 +295,7 @@ S1.document.getElementById("newMemberName").value = "Mia";
 S1.document.getElementById("addMemberForm").dispatchEvent(new S1.Event("submit", { cancelable: true }));
 S1.document.getElementById("dinnerTime").value = "19:00";
 S1.document.getElementById("dinnerTime").dispatchEvent(new S1.Event("change"));
-S1.document.getElementById("syncNowBtn").click(); // kein Speichern-Knopf mehr (Issue #36): «Abgleichen» schickt sofort
+S1.BF_APP.runPullSync(); // kein Speichern-Knopf mehr (Issue #36): «Abgleichen» schickt sofort
 await wait(600);
 const savedSettings = JSON.parse(store.get("settings") || "{}").settings || {};
 check(savedSettings.members && savedSettings.members.length === 5 && savedSettings.dinnerTime === "19:00", `«Abgleichen» schickt sofort: 5 Mitbewohner + Znacht 19:00 im WG-Server (${(savedSettings.members || []).length})`);
@@ -319,7 +306,7 @@ await wait(800);
 const s2Members = JSON.parse(S2.localStorage.getItem("bringfrisch_members") || "[]");
 check(s2Members.length === 5 && s2Members.some(m => m.name === "Mia") && S2.document.getElementById("dinnerTime").value === "19:00", `Jo hat nach dem Herunterziehen 5 Mitbewohner und 19:00 (${s2Members.map(m => m.name).join(", ")})`);
 const who = S2.document.querySelector("#days .prow .who");
-check(who.classList.contains("many") && who.style.getPropertyValue("--cols") === "3" && who.querySelectorAll(".av").length === 5 && who.querySelectorAll(".av.r2").length === 2, "Plan bei 5 Personen: zwei Reihen, 3 oben + 2 unten");
+check(who.classList.contains("many") && who.style.getPropertyValue("--cols") === "3" && who.querySelectorAll(".av:not(.guest)").length === 5 && who.querySelectorAll(".av.r2").length === 2, "Plan bei 5 Personen: zwei Reihen, 3 oben + 2 unten");
 
 // Zweite WG: neues Handy, erster Start -> WG-Name + PIN -> «Wer bist du?»; Daten getrennt von der ersten WG
 store.set("wgs:sonnenhof", JSON.stringify({ name: "Sonnenhof", salt: "ab", pinHash: await workerMod.pinHash("ab", "135790"), calToken: "cal-sonnenhof-xxxxxxxxxx" }));

@@ -14,8 +14,8 @@
 
 ## Wird benutzt von
 
-- [app_einkauf.js](app_einkauf.md) (6): `leerShopHtml`, `onBringVorratHtml`, `renderTray`, `stapleTarget`, `toggleOnBring`, `vorratShopHtml`
-- [app_sync.js](app_sync.md) (2): `onBringNow`, `stapleTarget`
+- [app_einkauf.js](app_einkauf.md) (7): `leerShopHtml`, `onBringNow`, `onBringVorratHtml`, `renderTray`, `stapleTarget`, `toggleOnBring`, `vorratShopHtml`
+- [app_sync.js](app_sync.md) (1): `stapleTarget`
 
 ## Bietet an (BF_APP)
 

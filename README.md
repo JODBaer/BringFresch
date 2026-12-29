@@ -112,9 +112,10 @@ Neue Abläufe gehören in `tests/ui_e2e.mjs` in einen der Abläufe A (iPhone, oh
 
 ```js
 await step(A, "Gäste am Montag: +1", async () => {
-  await goTab(A, "wg");                                   // plan | shop | season | wg
-  await tap(A, '#attendance [data-guests="0"]');           // antippen wie mit dem Finger (muss sichtbar sein)
-  await until(A, () => document.querySelector('#attendance [data-guests="0"]').textContent === "1", "Gäste zählen nicht");
+  await goTab(A, "plan");                                 // plan | shop | season | wg
+  await tap(A, '.prow[data-i="0"] .pday');                 // antippen wie mit dem Finger (muss sichtbar sein)
+  await tap(A, '.prow[data-i="0"] [data-guests]');
+  await until(A, () => document.querySelector('.prow[data-i="0"] [data-guests]').textContent === "G", "Gäste zählen nicht");
 });
 ```
 

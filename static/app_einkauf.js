@@ -1,16 +1,20 @@
-// Obsonare – Einkauf: Liste (zu kaufen / auf Bring! / Grundvorrat), kopieren, Bring! füllen per Teilen/Kopieren.
+// Obsonare – Einkauf: Liste (zu kaufen / auf Bring! / Grundvorrat).
 // Teil der App (Aufbau und Namensraum BF_APP: siehe Kopf von app.js).
 (() => {
   "use strict";
   const app = window.BF_APP;
   if (!app) return;
-  const { isoWeek, plusWeek, bringPayload, isOpenWeek, state, $, esc, toast, copyText, toBuyItems, listLine, refresh, CORE, DAYS, STORE, load, save } = app;
+  const { isoWeek, plusWeek, bringPayload, isOpenWeek, state, $, esc, toast, toBuyItems, refresh, CORE, DAYS, STORE, load, save } = app;
   // Sortierung (pro Handy): nach Rezept wie im Plan oder nach Kategorie wie in Bring!
   const sortMode = () => (load(STORE.KEYS.SHOP_SORT_KEY, "rezept") === "kat" ? "kat" : "rezept");
   // In «Kaufen» angetippt = für Bring! vorgemerkt (durchgestrichen, bleibt stehen); gesendet wird erst mit dem Knopf
   // unten rechts. Gemerkt wird der Bring!-Name (wie in der Gegenüberstellung).
   const marked = new Set();
   const bringName = it => bringPayload([it])[0].name;
+  // In «Auf Bring!» weggenommen: die Zeile bleibt stehen, nochmals antippen legt sie zurück (Joshua 29.12., falls man
+  // sich vertippt). Bring!-Name (klein) -> { before: so stand es drauf, rows: Zeilenname -> Angabe }; weg beim Reiterwechsel.
+  const taken = new Map();
+  const takenRow = it => { const x = taken.get(bringName(it).toLowerCase()); return x && x.rows.has(it.name) ? x : null; };
 
   // «Auf Bring!» zeigt die ganze Liste: was jemand direkt in Bring! eingetragen hat, steht unten nur zum Anschauen –
   // abgehakt und eingekauft wird in der Bring!-App (Joshua 24.12.)
@@ -66,7 +70,9 @@
   // Drei Bereiche wie bisher: «Kaufen» (aus dem Plan + leerer Vorrat), «Auf Bring!», «Vorrat» (Liste aus app_vorrat.js)
   function renderShop() {
     const toBuy = toBuyItems();
-    const onBring = state.shopping.filter(it => (it.isOnBring || it.now) && !it.isStaple).map(it => (it.now ? { ...it, isOnBring: true, spec: it.now } : it));
+    for (const k of taken.keys()) if (app.onBringNow(k)) taken.delete(k); // steht wieder drauf
+    const onBring = state.shopping.filter(it => !it.isStaple && (it.isOnBring || it.now || takenRow(it)))
+      .map(it => { const x = takenRow(it); return x ? { ...it, isOnBring: false, spec: x.rows.get(it.name) } : it.now ? { ...it, isOnBring: true, spec: it.now } : it; });
     const unneeded = unneededNow();
     const leer = app.leerShopHtml();
     const vorrat = app.vorratShopHtml();
@@ -103,7 +109,7 @@
     $("shopList").innerHTML = (extra ? `<h3 class="vplan">Aus dem Plan</h3>` : "") + groups.map(g => `
       <div class="aisle dish">
         <h3>${g.several || g.cat || g.title === "Sonstiges" ? esc(g.title) : `<span class="dd-day">${esc(daysOf(g.title))}</span> ${esc(g.title)}`}</h3>
-        ${g.items.map(it => { const mk = state.shopFilter === "toBuy" && marked.has(it.name); return `<button type="button" class="item tap-item${it.isOnBring ? " on" : ""}${mk ? " marked" : ""}" data-shop="${esc(it.name)}" aria-pressed="${it.isOnBring || mk}"><span>${esc(it.name)}${g.several ? `<small class="from">${esc((it.from || []).length)} Gerichte</small>` : ""}</span><span class="amt">${esc(it.spec)}${it.now && state.shopFilter === "toBuy" ? `<small class="from">auf Bring! erst ${esc(it.now)}</small>` : ""}</span></button>`; }).join("")}
+        ${g.items.map(it => { const mk = state.shopFilter === "toBuy" && marked.has(it.name); return `<button type="button" class="item tap-item${it.isOnBring ? " on" : ""}${mk ? " marked" : ""}" data-shop="${esc(it.name)}" aria-pressed="${it.isOnBring || mk}"><span>${esc(it.name)}${g.several ? `<small class="from">${esc((it.from || []).length)} Gerichte</small>` : ""}</span><span class="amt">${esc(it.spec)}${it.now && state.shopFilter === "toBuy" ? `<small class="from">auf Bring! erst ${esc(it.now)}</small>` : !it.isOnBring && !toBuyTab ? `<small class="from">weggenommen</small>` : ""}</span></button>`; }).join("")}
       </div>`).join("") + extra + bought;
   }
 
@@ -114,6 +120,7 @@
     const b = e.target.closest("[data-filter]");
     if (!b) return;
     state.shopFilter = b.dataset.filter;
+    taken.clear();
     renderShop();
     app.reloadBring();
   });
@@ -138,16 +145,11 @@
       const k = order.indexOf(state.shopFilter) + (dx < 0 ? 1 : -1);
       if (k < 0 || k > 2) return;
       state.shopFilter = order[k];
+      taken.clear();
       renderShop();
       app.reloadBring();
     }, { passive: true });
   })();
-
-  $("copyListBtn").onclick = async () => {
-    const items = toBuyItems();
-    const ok = await copyText(items.map(listLine).join("\n"));
-    toast(ok ? `${items.length} Artikel kopiert` : "Kopieren nicht möglich");
-  };
 
   $("shopList").addEventListener("click", async e => {
     if (e.target.closest("[data-unneeded]")) { e.target.closest("button").disabled = true; return takeUnneeded(); }
@@ -164,48 +166,19 @@
       toast(marked.has(k) ? `${it.name}: vorgemerkt – mit «Auf Bring!» unten rechts senden` : `${it.name}: nicht mehr vorgemerkt`);
       return renderShop();
     }
-    if (!app.connected()) return toast("Ohne WG-Server: «Bring! füllen» → Teilen/Kopieren");
+    if (!app.connected()) return toast("Ohne WG-Server: mit «Auf Bring!» kopieren");
     b.disabled = true;
-    const [payload] = bringPayload([it]);
-    await app.toggleOnBring(payload.name, payload.spec, payload.rows);
+    const name = bringName(it), k = name.toLowerCase(), back = taken.get(k);
+    if (back) await app.toggleOnBring(name, back.before.spec, back.before.rows);
+    else {
+      const before = app.sentBefore(name); // alle Zeilen dieses Artikels (Appenzeller und Gruyère = «Käse») gehen zusammen weg
+      const rows = new Map(state.shopping.filter(x => !x.isStaple && (x.isOnBring || x.now) && bringName(x).toLowerCase() === k).map(x => [x.name, x.now || x.spec]));
+      if (await app.toggleOnBring(name) === "off") taken.set(k, { before, rows });
+    }
     refresh();
   });
 
-  // ---------------------------------------------------------------------------
-  // Bring! füllen (Übergabe per Teilen / Kopieren)
-  // ---------------------------------------------------------------------------
-  function openHandoff() {
-    const items = toBuyItems();
-    $("handoffSubtitle").textContent = `${items.length} Artikel · Teilen-Menü, Kopieren oder direkt in Bring! einfügen`;
-    $("handoffPreview").textContent = items.map(listLine).join("\n");
-    $("handoffDialog").showModal();
-  }
-
-  $("syncBtn").onclick = () => (app.connected() ? app.syncToBring() : openHandoff());
-
-  $("shareListBtn").onclick = async () => {
-    const text = toBuyItems().map(listLine).join("\n");
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "BringFresh Einkaufsliste", text });
-        return;
-      } catch (e) { /* abgebrochen → kopieren */ }
-    }
-    toast((await copyText(text)) ? "Liste kopiert" : "Kopieren nicht möglich");
-  };
-
-  $("copyOnlyBtn").onclick = async () => {
-    const items = toBuyItems();
-    toast((await copyText(items.map(listLine).join("\n"))) ? `${items.length} Artikel kopiert` : "Bitte Text oben markieren und kopieren");
-  };
-
-  $("copyOpenBringBtn").onclick = async () => {
-    await copyText(toBuyItems().map(listLine).join("\n"));
-    toast("Kopiert – Bring! wird geöffnet");
-    setTimeout(() => { location.href = "bring://"; }, 300);
-  };
-
   // Bring!-Namen der vorgemerkten Zeilen (für den Bring!-Knopf und die Gegenüberstellung)
   const markedBring = () => new Set(state.shopping.filter(it => marked.has(it.name)).map(bringName));
-  Object.assign(app, { shopMarked: marked, markedBring, renderShop, openHandoff });
+  Object.assign(app, { shopMarked: marked, markedBring, renderShop });
 })();

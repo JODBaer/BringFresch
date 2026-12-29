@@ -30,7 +30,7 @@
   const serverUrl = () => (state.sync.url || DEFAULT_SYNC_URL).replace(/\/+$/, "");
 
   // ---------------------------------------------------------------------------
-  // Einladen (Einstellungen → Mitbewohner): Link erstellen, per WhatsApp / Teilen / Kopieren senden
+  // Einladen (Einstellungen → Mitbewohner): Link erstellen, senden
   // ---------------------------------------------------------------------------
   let inviteUrl = "";
   async function createInvite() {
@@ -51,16 +51,20 @@
     try {
       inviteUrl = await createInvite();
       $("inviteLink").textContent = inviteUrl;
-      $("inviteWa").href = "https://wa.me/?text=" + encodeURIComponent(inviteText());
-      $("inviteShare").hidden = !navigator.share;
+      $("inviteSend").textContent = navigator.share ? "Link senden" : "Link kopieren";
       $("inviteActions").hidden = false;
     } catch (e) {
       $("inviteLink").textContent = `✗ ${e.message || "Link konnte nicht erstellt werden"} – nochmals versuchen`;
     }
   }
   $("inviteBtn").onclick = openInvite;
-  $("inviteCopy").onclick = async () => { if (inviteUrl && await copyText(inviteUrl)) toast("Link kopiert – gilt 7 Tage"); };
-  $("inviteShare").onclick = () => { if (inviteUrl && navigator.share) navigator.share({ title: "BringFresh", text: "Komm in unsere WG bei BringFresh 🥕", url: inviteUrl }).catch(() => {}); };
+
+  // Ein Knopf: Teilen-Blatt des Handys (WhatsApp, Nachrichten …), ohne Teilen wird der Link kopiert
+  $("inviteSend").onclick = async () => {
+    if (!inviteUrl) return;
+    if (navigator.share) return navigator.share({ title: "BringFresh", text: "Komm in unsere WG bei BringFresh 🥕", url: inviteUrl }).catch(() => {});
+    if (await copyText(inviteText())) toast("Link kopiert – gilt 7 Tage");
+  };
 
   // ---------------------------------------------------------------------------
   // Link öffnen: Einladung holen, PIN entschlüsseln, verbinden → «Wer bist du?»

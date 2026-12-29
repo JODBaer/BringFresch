@@ -232,8 +232,8 @@
       const r = recipeById(id);
       const on = mine.likes.includes(id);
       const wish = mine.days[id];
-      // Memory-Karte: Umdrehen = wählen. Titel, Beschreibung und 🌐-Link stehen vorne wie hinten an derselben Stelle;
-      // hinten oben Wunschtag (oder «egal») und «Doch nicht». Antippen irgendwo dreht zurück (bleibt gewählt).
+      // Memory-Karte: Umdrehen = wählen. Umgedreht nimmt sie eine ganze Zeile ein;
+      // hinten Wunschtag (oder «egal») und «Doch nicht». Antippen irgendwo dreht zurück (bleibt gewählt).
       const href = recipeHref(r);
       const nt = app.nutritionOf(r); // achte ich auf Kalorien/Protein? Dann steht es auf der Karte («proteinreich», «leicht» …)
       const meta = `${r.is_leftovers ? "♻️ Reste" : r.quick ? "⚡ schnell" : DIET_LABEL[r.diet] || "Vegi"} · ${CORE.timeText(r)}${nt && nt.tag ? ` · <span class="ntag${/wenig|reichhaltig/.test(nt.tag) ? " warn" : ""}">${nt.tag}</span>` : ""}`;
@@ -251,14 +251,11 @@
               <span class="vv">${votersOf(id).map(m => `<span class="mini" title="${esc(m.name)}">${esc(short[m.id])}</span>`).join("")}</span>
             </div>
             <div class="vback" role="group" aria-label="${esc(r.title)}">
-              <span class="vtop">
-                <span class="vt" hidden>${esc(r.title)}</span>
-                <span class="vm" hidden>${meta}</span>
+                <span class="ab-t vt">${esc(r.title)}</span>
+                <span class="ab-m vm">${meta}</span>
                 <span class="days-l">${on ? "✓ Gewählt · Wunschtag?" : "Nicht gewählt"}</span>
                 ${on ? `<span class="days-pick" role="group" aria-label="Wunschtag">${DAYS.map((d, i) => `<button type="button" data-wish="${esc(id)}" data-day="${i}" aria-pressed="${wish === i}">${d.slice(0, 2)}</button>`).join("")}<button type="button" class="egal" data-wish="${esc(id)}" data-day="-1" aria-pressed="${wish == null}">egal</button></span>` : ""}
-                <button class="vpick" type="button" data-like="${esc(id)}" aria-pressed="${on}">${on ? "Doch nicht" : "Wählen"}</button>
-              </span>
-              ${band}
+                <span class="ab-row"><button class="vpick" type="button" data-like="${esc(id)}" aria-pressed="${on}">${on ? "Doch nicht" : "Wählen"}</button>${app.recipeCards.goLink(r)}</span>
             </div>
           </div>
         </div>`;
@@ -302,10 +299,9 @@
   // Karte antippen = umdrehen, «Wählen» = kommt in die Wochenwahl und ist gleich meine Stimme.
   // ---------------------------------------------------------------------------
   let moreQuery = "", moreOpen = null;
-  const moreFilter = {}, moreClosed = new Set(), moreMore = new Set();
+  const moreClosed = new Set(), moreMore = new Set();
   function moreCard(r, month) {
     const id = String(r.id);
-    const href = recipeHref(r);
     const meta = `${r.is_leftovers ? "♻️" : r.quick ? "⚡" : DIET_LABEL[r.diet] || "Vegi"} · ${CORE.timeText(r)}`;
     return `
       <div class="vcard acard${moreOpen === id ? " open" : ""}${app.inSeason(r, month) ? "" : " off"}" data-id="${esc(id)}">
@@ -315,9 +311,8 @@
             <span class="vband"><span class="vbt">${esc(r.title)}</span><span class="vbm">${esc(meta)}</span></span>
           </div>
           <div class="vback" role="group" aria-label="${esc(r.title)}">
-            <span class="ab-t">${esc(r.title)}</span>
-            <button type="button" class="vpick" data-addvote="${esc(id)}">Wählen</button>
-            ${href ? `<a class="ab-go" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(recipeLinkLabel(r))}">🌐 Rezept</a>` : ""}
+            ${app.recipeCards.backHead(r)}${app.recipeCards.backIngs(r)}
+            <span class="ab-row"><button type="button" class="vpick" data-addvote="${esc(id)}">Wählen</button>${app.recipeCards.goLink(r)}</span>
           </div>
         </div>
       </div>`;
@@ -333,8 +328,8 @@
     const inVote = new Set(state.vote.candidates.map(String));
     const found = allRecipes().filter(r => !inVote.has(String(r.id)) && CORE.recipeMatches(r, q));
     const diet = (app.meMember() || {}).diet;
-    const list = found.filter(r => CORE.recipeFilter(r, moreFilter, diet, rc.vegName));
-    $("voteFilters").innerHTML = rc.filterChips(found, moreFilter, diet, "voteVeg");
+    const list = found.filter(r => CORE.recipeFilter(r, rc.filter, diet, rc.vegName));
+    $("voteFilters").innerHTML = rc.filterChips(found, diet, "voteVeg");
     const month = currentMonth();
     const groups = CORE.recipeGroups(list, mode, month, rc.vegName);
     $("voteMore").innerHTML = groups.length
@@ -346,14 +341,7 @@
   $("voteBackBtn").onclick = () => { const b = $("voteDialog").querySelector(".sheet-body"); if (b.scrollTo) b.scrollTo({ top: 0, behavior: "smooth" }); };
   $("voteSearch").oninput = () => { moreQuery = $("voteSearch").value; moreOpen = null; renderMore(); };
   $("voteSort").onchange = () => { save(STORE.KEYS.RECIPE_SORT_KEY, $("voteSort").value); moreOpen = null; moreClosed.clear(); moreMore.clear(); renderMore(); };
-  $("voteFilters").addEventListener("click", e => {
-    if (e.target.closest("[data-reset]")) { Object.keys(moreFilter).forEach(k => delete moreFilter[k]); return renderMore(); }
-    const b = e.target.closest("[data-filter]");
-    if (!b) return;
-    moreFilter[b.dataset.filter] = !moreFilter[b.dataset.filter];
-    moreOpen = null; renderMore();
-  });
-  $("voteFilters").addEventListener("change", e => { if (e.target.id === "voteVeg") { moreFilter.veg = e.target.value; moreOpen = null; renderMore(); } });
+  app.redrawMore = () => { moreOpen = null; renderMore(); };
   $("voteMore").addEventListener("keydown", e => {
     if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("vfront")) { e.preventDefault(); e.target.click(); }
   });
@@ -382,7 +370,7 @@
     const c = e.target.closest(".acard");
     if (!c) return;
     moreOpen = moreOpen === c.dataset.id ? null : c.dataset.id;
-    $("voteMore").querySelectorAll(".acard").forEach(x => x.classList.toggle("open", x.dataset.id === moreOpen));
+    app.recipeCards.openCard($("voteMore"), moreOpen && c);
   });
 
   // Tage im WG-Ranking (Entwurf A, docs/design/wahl-tage-entwurf.html): Vorschlag wie beim Übernehmen, von Hand umstellbar.
@@ -507,19 +495,9 @@
     if (off && voteOpen === id) flipTo(null); // abgewählt: zurück aufs Bild
   });
 
-  // Karten drehen: nur Klassen umschalten (nicht neu zeichnen), damit die Drehung sichtbar ist; immer nur eine Karte offen
   function flipTo(id) {
     voteOpen = id;
-    document.querySelectorAll("#voteGrid .vcard").forEach(c => {
-      const open = c.dataset.id === voteOpen;
-      if (open === c.classList.contains("open")) return;
-      void c.offsetWidth; // frisch gezeichnete Karte: Ausgangslage festhalten, sonst springt sie ohne Drehung
-      // Karte hebt sich beim Drehen an (grösser, Schatten), landet danach wieder
-      c.classList.add("lift");
-      clearTimeout(c._lift);
-      c._lift = setTimeout(() => c.classList.remove("lift"), 280);
-      c.classList.toggle("open", open);
-    });
+    app.recipeCards.openCard($("voteGrid"), id && [...document.querySelectorAll("#voteGrid .vcard")].find(c => c.dataset.id === id));
   }
 
   // Nur Gerichte ohne Stimme werden durch saisonale Reserve ersetzt
@@ -542,11 +520,13 @@
     toast(swapped ? `${swapped} Gerichte neu gemischelt` : "Alle Gerichte haben schon Stimmen");
   };
 
-  // Neues Rezept direkt in die Wochenwahl (Joshua 18.11.): Formular, nach dem Speichern steht es unter den Gerichten
+  // «Einfügen» in der Wochenwahl: dasselbe Blatt wie überall (Foto mit KI, Text, Link, von Hand); das Rezept kommt in die Wahl.
+  // Ohne Rezept geschlossen = zurück in die Wochenwahl (app_rezepte.js)
   $("voteNewBtn").onclick = () => {
-    state.catalogMode = "vote";
     $("voteDialog").close();
-    app.openRecipeForm();
+    state.addMode = "vote";
+    app.renderSites();
+    $("addDialog").showModal();
   };
 
   // Faire Tagesverteilung: Gericht auf Tag, an dem seine Fans zuhause sind (+2 je Fan), Wunschtag +3

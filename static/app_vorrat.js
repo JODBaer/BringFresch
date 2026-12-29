@@ -286,7 +286,7 @@
     if ($("staplesDialog").open) renderStaples();
   });
 
-  // Bring! füllen per Knopf (alte Bedienung, z.B. Einkaufszeile antippen) – jederzeit, auch nach «Bring! füllen».
+  // Bring! füllen per Knopf (Zeile in «Auf Bring!» antippen): weg oder wieder drauf.
   // Wegnehmen nur, was der Bot selbst gesetzt hat. Rückgabe: "on", "off", "foreign" oder null (Fehler).
   async function toggleOnBring(target, spec, rows) {
     try {
@@ -297,7 +297,7 @@
           toast(`${target} hat jemand anderes auf Bring! gesetzt – dort abhaken`);
           result = "foreign";
         } else {
-          toast(`${target} von Bring! genommen`);
+          toast(`${target} von Bring! genommen – nochmals antippen legt es zurück`);
           result = "off";
         }
       } else {

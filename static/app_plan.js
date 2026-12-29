@@ -55,26 +55,7 @@
       .map(it => it.name.replace(/^Schweizer\s+/i, "").replace(/\s*\(.*\)$/, ""));
     $("seasonHint").textContent = names.length ? `Saison im ${MONTHS[m - 1]}: ${names.slice(0, 8).join(", ")}.` : "";
     // Was heissen «+2» und die grosse Zahl in der Zeile? (Issue #73)
-    $("seasonHint").insertAdjacentHTML("afterbegin", `<span class="legend">Zahl rechts = Portionen, davon «+2» = zwei für Reste. Antippen ändert die Reste.</span>`);
-  }
-
-  // Bring!-Chip oben: ruhig «24 Artikel» · nach Sync «24 für Bring!» (hervorgehoben) · danach «✓ in Bring!»
-  function renderCta() {
-    const diff = app.bringDiff();
-    const n = diff.missing.length;
-    const more = diff.changed.length;
-    const wanted = state.shopping.filter(it => !it.isStaple).length;
-    const allOn = n === 0 && more === 0 && wanted > 0;
-    if (!allOn && chipState === "done") chipState = "quiet";
-    if (n === 0 && chipState === "ready") chipState = "quiet";
-    const chip = $("syncBtn");
-    chip.classList.toggle("ready", chipState === "ready");
-    $("ctaCount").innerHTML = allOn ? "<b>✓</b> in Bring!"
-      : chipState === "ready" ? `<b>${n}</b> für Bring!`
-      : n === 0 && more ? `<b>${more}</b> mehr`
-      : `<b>${n}</b> Artikel${more ? ` · ${more} mehr` : ""}`;
-    chip.setAttribute("aria-label", allOn ? "Alles ist in Bring! – antippen zum Prüfen" : `${n} Artikel für Bring!${more ? `, ${more} mit mehr Menge` : ""} – antippen zum Füllen`);
-    chip.disabled = wanted === 0; // auch bei «alles drauf» antippbar -> fragt nach
+    $("seasonHint").insertAdjacentHTML("afterbegin", `<span class="legend">Zahl rechts = Portionen, davon «+2» = zwei für Reste. Antippen ändert die Reste. Gericht halten und ziehen = Tage tauschen.</span>`);
   }
 
   // ---------------------------------------------------------------------------
@@ -169,12 +150,12 @@
   }
 
   const totalLabel = (day, idx) =>
-    `${DAYS[idx]}: für ${portionsFor(day)} kochen (${day.eaters.length + app.CORE.guestsOf(day)} Personen + ${day.leftover_buffer || 0} Reste). Antippen: plus eins`;
+    `${DAYS[idx]}: für ${portionsFor(day)} kochen (${day.eaters.length + app.CORE.guestsOf(day)} Personen + ${day.leftover_buffer || 0} Reste)`;
 
-  // Gast = zusätzliche Person (eingetragen unter Einstellungen → Wer isst wann), an jedem Tag mit Gast sichtbar (Issue #42)
-  function guestHTML(day) {
+  // Gast = zusätzliche Person. Im offenen Tag «+G» antippen = ein Gast mehr, nach vier wieder keiner (Joshua 29.12.)
+  function guestHTML(day, idx) {
     const g = day.extra_guests || 0;
-    return g ? `<span class="av guest" role="img" aria-label="${g} ${g === 1 ? "Gast isst" : "Gäste essen"} mit">G${g > 1 ? g : ""}</span>` : "";
+    return `<button type="button" class="av guest${g ? "" : " none"}" data-guests="${idx}" aria-label="${DAYS[idx]}: ${g === 1 ? "1 Gast isst" : `${g || "keine"} Gäste essen`} mit. Antippen: einer mehr">${g ? `G${g > 1 ? g : ""}` : "+G"}</button>`;
   }
 
   function rowHTML(day, idx, short, today) {
@@ -194,9 +175,9 @@
         <div class="who${many ? " many" : ""}"${many ? ` style="--cols:${cols}"` : ""}>${state.members.map((m, k) => {
           const on = day.eaters.includes(m.id);
           return `<button type="button" class="av${on ? "" : " off"}${m.id === meId ? " me" : ""}${many && k >= cols && state.members.length % 2 ? " r2" : ""}" data-day="${idx}" data-member="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(m.name)} isst am ${DAYS[idx]} ${on ? "mit" : "nicht mit"}">${esc(short[m.id])}</button>`;
-        }).join("")}${guestHTML(day)}<span class="plus${b ? "" : " zero"}" aria-hidden="true">+${b}</span></div>
+        }).join("")}${guestHTML(day, idx)}<span class="plus${b ? "" : " zero"}" aria-hidden="true">+${b}</span></div>
         <div class="tot">
-          <button type="button" class="num" data-inc="${idx}" aria-label="${esc(totalLabel(day, idx))}">${portionsFor(day)}</button>
+          <span class="num" role="img" aria-label="${esc(totalLabel(day, idx))}">${portionsFor(day)}</span>
           <span class="dd">${CHEV}<select class="buf" data-buffer="${idx}" aria-label="Reste am ${DAYS[idx]}">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === b ? " selected" : ""}>+${n}</option>`).join("")}</select></span>
         </div>
       </div>
@@ -302,12 +283,17 @@
     if (wasScroll(() => scroller.scrollTop)) { e.preventDefault(); return; }
     if (e.target.closest("a")) return; // «Zum Rezept» normal öffnen
     const idx = +row.dataset.i;
-    // Wochentag oder Gericht antippen = aufklappen (Issue #29); wechseln erst aufgeklappt mit «Wechseln» oder nach links wischen.
+    // Wochentag oder Gericht antippen = aufklappen (Issue #29); wechseln erst aufgeklappt mit «Wechseln».
     // Offener Tag ohne Menü: gleich das Blatt zum Wählen (es gibt nichts zu ersetzen).
     if (e.target.closest(".pday") || e.target.closest(".t:not([data-pick])")) { setOpen(openIdx === idx ? -1 : idx); return setTimeout(showOpen, 360); }
     const chip = e.target.closest("[data-member]");
     if (chip) return toggleEater(idx, chip.dataset.member);
-    if (e.target.closest("[data-inc]")) return setBuffer(idx, ((state.plan[idx].leftover_buffer || 0) + 1) % 7);
+    if (e.target.closest("[data-guests]")) {
+      state.plan[idx].extra_guests = ((state.plan[idx].extra_guests || 0) + 1) % 5;
+      savePlan();
+      refresh();
+      return bumpNum(idx);
+    }
     const veg = e.target.closest("[data-veg]");
     if (veg) return setVeg(idx, veg.dataset.veg);
     if (e.target.closest("[data-pick]")) return openMenuSheet(idx, e.target.closest("button"));
@@ -408,7 +394,6 @@
 
   // Menü wählen = dieselben Karten wie im Reiter Rezepte (Joshua 15.12.: nur noch zwei Ansichten zum Wählen – Wochenwahl
   // und die Karten). 3 pro Zeile, Abschnitte nach «Ordnen» (pro Handy, wie im Reiter); «Mehr» = Ordnen, Filter, «+ Einfügen».
-  const mFilter = {}; // Filter im Blatt (nicht gemerkt, wie im Reiter)
   const mClosed = new Set(), mMore = new Set();
   function sheetOptions() {
     const C = app.recipeCards;
@@ -419,18 +404,19 @@
       return;
     }
     const pc = app.popularCounts(), counts = Object.keys(pc).length ? pc : dishCounts(); // WG-Stimmen, sonst dieses Handy
-    // Wochenwahl «+ Gericht»: was schon in der Wahl steht, nicht nochmals anbieten; sonst das Gericht des Tages
-    const skip = new Set(sheetMode === "vote" ? ((state.vote && state.vote.candidates) || []).map(String) : state.plan[sheetDay] ? [String(state.plan[sheetDay].id)] : []);
+    // das Gericht des Tages nicht nochmals anbieten
+    const skip = new Set(state.plan[sheetDay] ? [String(state.plan[sheetDay].id)] : []);
     const found = allRecipes().filter(r => !skip.has(String(r.id)) && app.CORE.recipeMatches(r, f, dayMeta(r))); // gleiche Suchregel wie Katalog/«Alle Rezepte»
     const diet = (app.meMember() || {}).diet;
-    const all = found.filter(r => app.CORE.recipeFilter(r, mFilter, diet, C.vegName));
+    const all = found.filter(r => app.CORE.recipeFilter(r, C.filter, diet, C.vegName));
     const mode = C.sortMode(), month = currentMonth();
     $("mSort").innerHTML = C.sortOptions(mode);
     $("mSortLabel").textContent = C.sortLabel(mode);
-    $("mFilters").innerHTML = C.filterChips(found, mFilter, diet, "mVeg");
-    const active = Object.values(mFilter).filter(Boolean).length;
+    $("mFilters").innerHTML = C.filterChips(found, diet, "mVeg");
+    const active = Object.values(C.filter).filter(Boolean).length;
     $("mMoreN").textContent = active ? `· ${active}` : "";
-    const card = r => C.pickCard(r, month, counts[r.id]);
+    const label = `Für ${DAYS[sheetDay]}`;
+    const card = r => C.pickCard(r, month, counts[r.id], label);
     let h = "";
     if (!f) {
       const popular = all.filter(r => counts[r.id]).sort((a, b) => counts[b.id] - counts[a.id]).slice(0, 3);
@@ -453,18 +439,12 @@
   }
   $("mMoreBtn").onclick = () => { setMore($("mmore").hidden); if (!$("mmore").hidden) tall(true); };
   $("mSort").onchange = () => { save(app.STORE.KEYS.RECIPE_SORT_KEY, $("mSort").value); mClosed.clear(); mMore.clear(); sheetOptions(); };
-  $("mFilters").addEventListener("click", e => {
-    if (e.target.closest("[data-reset]")) { Object.keys(mFilter).forEach(k => delete mFilter[k]); return sheetOptions(); }
-    const b = e.target.closest("[data-filter]");
-    if (b) { mFilter[b.dataset.filter] = !mFilter[b.dataset.filter]; sheetOptions(); }
-  });
-  $("mFilters").addEventListener("change", e => { if (e.target.id === "mVeg") { mFilter.veg = e.target.value; sheetOptions(); } });
   // «+ Einfügen»: dasselbe Blatt wie im Reiter Rezepte (Link, Rezeptseiten, Text, Von Hand) – das neue Rezept kommt auf diesen Tag
   $("mAddBtn").onclick = () => {
-    const idx = sheetDay, vote = sheetMode === "vote";
-    closeMenuSheet(false);
+    const idx = sheetDay;
+    closeMenuSheet();
     state.catalogDay = idx;
-    state.addMode = vote ? "vote" : "day"; // aus der Wochenwahl: neues Rezept kommt in die Wahl
+    state.addMode = "day";
     app.renderSites();
     $("addDialog").showModal();
   };
@@ -480,25 +460,11 @@
     window.visualViewport.addEventListener("scroll", fitKeyboard);
   }
 
-  // mode "vote": dasselbe Blatt für «+ Gericht» in der Wochenwahl (Issue #53: Rezepte überall gleich) – Karte antippen = in die Wahl
-  let sheetMode = "day";
-  function openMenuSheet(idx, from, mode = "day") {
+  function openMenuSheet(idx, from) {
     sheetDay = idx;
     sheetReturn = from || null;
-    sheetMode = mode;
-    const vote = mode === "vote";
-    $("mswap").hidden = vote;
-    if (vote) {
-      $("msheetTitle").innerHTML = `Gericht zur Wochenwahl<small>Karte antippen = kommt in die Wochenwahl</small>`;
-      $("mswap").innerHTML = "";
-      $("mseason").hidden = true;
-      return showSheet();
-    }
     const day = state.plan[idx];
     $("msheetTitle").innerHTML = `${esc(DAYS[idx].slice(0, 2))}: Menü wechseln<small>jetzt: ${esc(day.title)}</small>`;
-    // Gericht auf einen anderen Tag verschieben (tauschen): Esser, Gäste und Zeit bleiben am Tag
-    $("mswap").innerHTML = `<span class="mswap-l">Tauschen mit</span>` + DAYS.map((d, j) => j === idx ? "" :
-      `<button type="button" class="mswap-d" data-swap="${j}" title="${esc(state.plan[j] ? state.plan[j].title : "")}">${esc(d.slice(0, 2))}</button>`).join("");
     // Grundrezept: Add-on «Saison» – Gemüse wechseln (Rezept, Esser, Gäste bleiben)
     const base = !day.empty && day.base_id ? allRecipes().find(r => r.base_id === day.base_id && r.addons) : null;
     const choices = base ? app.CORE.seasonChoices(base, currentMonth()) : [];
@@ -520,7 +486,7 @@
     $("mscrim").classList.add("show");
     // Auf dem Handy die Tastatur nicht ungefragt öffnen (sie würde die Liste verdecken)
     if (!coarse) setTimeout(() => $("msearch").focus(), 60);
-    else { const first = $("mlist").querySelector(".opt"); if (first) first.focus({ preventScroll: true }); }
+    else { const first = $("mlist").querySelector(".vfront"); if (first) first.focus({ preventScroll: true }); }
   }
   // Menü-Blatt: zuerst halbe Höhe; sobald man sucht, in der Liste scrollt oder oben nach oben wischt = ganzer Bildschirm
   // (Joshua 27.11.). Oben nach unten wischen: zuerst wieder halb, dann zu.
@@ -541,31 +507,15 @@
       else if (dy > 50) { if (top.classList.contains("tall")) tall(false); else closeMenuSheet(); }
     }, { passive: true });
   })();
-  // back = false: es geht anderswo weiter (Formular, Einfügen, Gericht gewählt); sonst aus der Wochenwahl zurück in die Wahl
-  function closeMenuSheet(back = true) {
+  function closeMenuSheet() {
     sheetBack();
     sheetBack = () => {};
     $("msearch").blur();
     $("msheet").classList.remove("show");
     $("mscrim").classList.remove("show");
-    const fromVote = sheetMode === "vote";
-    sheetMode = "day";
-    if (fromVote) { if (back !== false) { app.renderVote(); $("voteDialog").showModal(); } return; }
     if (sheetReturn && sheetReturn.isConnected) sheetReturn.focus({ preventScroll: true });
   }
-  function pickForVote(btn) {
-    closeMenuSheet(false);
-    if (btn.dataset.link) { state.catalogMode = "vote"; return app.openRecipeForm(btn.dataset.link); }
-    let recipe;
-    if (btn.dataset.new) {
-      recipe = importer.createCustomRecipe({ title: $("msearch").value.trim(), diet: "vegi", servings: DEFAULT_SERVINGS });
-      app.settingsChanged();
-    } else recipe = allRecipes().find(r => String(r.id) === btn.dataset.id);
-    if (recipe) app.useRecipe(recipe, "vote"); // in die Wahl, Wochenwahl geht wieder auf
-    else { app.renderVote(); $("voteDialog").showModal(); }
-  }
   function pickFromSheet(btn) {
-    if (sheetMode === "vote") return pickForVote(btn);
     const idx = sheetDay;
     if (btn.dataset.link) {
       closeMenuSheet();
@@ -592,7 +542,7 @@
       run: () => { state.plan[idx] = previous; savePlan(); refresh(); toast("Rückgängig gemacht"); }
     });
   }
-  // Zwei Gerichte tauschen (Menü-Blatt «Tauschen mit» oder lange drücken + ziehen): Esser, Gäste, Zeit bleiben am Tag
+  // Zwei Gerichte tauschen (lange drücken + ziehen): Esser, Gäste, Zeit bleiben am Tag
   function swapDays(a, j) {
     const before = state.plan.slice();
     state.plan.splice(0, 7, ...app.CORE.swapDishes(state.plan, a, j));
@@ -603,14 +553,6 @@
       run: () => { state.plan.splice(0, 7, ...before); savePlan(); refresh(); toast("Rückgängig gemacht"); }
     });
   }
-  $("mswap").addEventListener("click", e => {
-    const b = e.target.closest("[data-swap]");
-    if (!b) return;
-    const a = sheetDay;
-    closeMenuSheet();
-    swapDays(a, +b.dataset.swap);
-  });
-
   // Plan verschieben (Review Joshua 25.11., nur diese Funktion): Gericht lange drücken = es hebt sich und wackelt
   // (wie Apps auf dem iPhone-Homescreen), auf einen anderen Tag ziehen und loslassen = die zwei Gerichte tauschen.
   // Loslassen daneben = nichts. Das Gericht wandert unverändert (swapDishes), sonst bleibt der Plan, wie er ist.
@@ -680,10 +622,11 @@
     if (sec) { const k = sec.dataset.sec; mClosed.has(k) ? mClosed.delete(k) : mClosed.add(k); return sheetOptions(); }
     const mo = e.target.closest("[data-more]");
     if (mo) { mMore.add(mo.dataset.more); return sheetOptions(); }
+    if (e.target.closest("a") || wasScroll(() => $("mlist").scrollTop)) return;
     const b = e.target.closest(".opt");
-    if (!b) return;
-    if (wasScroll(() => $("mlist").scrollTop)) return;
-    pickFromSheet(b);
+    if (b) return pickFromSheet(b);
+    const c = e.target.closest(".mcard");
+    if (c) { app.recipeCards.openCard($("mlist"), c.classList.contains("open") ? null : c); tall(true); }
   });
   // Touch: schon beim Loslassen wählen. Ist das Suchfeld aktiv, schliesst der Browser beim Antippen zuerst die Tastatur
   // (blur) und der nachfolgende Klick ging ins Leere (Treffer nach der Suche liess sich nicht wählen). preventDefault
@@ -697,32 +640,19 @@
   $("mscrim").onclick = () => closeMenuSheet();
   $("msheetClose").onclick = () => closeMenuSheet();
   $("msheet").addEventListener("keydown", e => {
-    const opts = [...$("mlist").querySelectorAll(".opt")];
+    const opts = [...$("mlist").querySelectorAll(".mcard:not(.open) .vfront, .mcard.open .vpick, .opt:not(.vpick)")];
     const at = opts.indexOf(document.activeElement);
     if (e.key === "Escape") { e.preventDefault(); closeMenuSheet(); }
     else if (e.key === "ArrowDown") { e.preventDefault(); (opts[at + 1] || opts[0]).focus(); }
     else if (e.key === "ArrowUp") { e.preventDefault(); if (at <= 0) $("msearch").focus(); else opts[at - 1].focus(); }
     else if (e.key === "Enter" && document.activeElement === $("msearch")) {
       e.preventDefault();
-      if ($("msearch").value.trim() && opts[0]) pickFromSheet(opts[0]); else $("msearch").blur();
-    }
+      if ($("msearch").value.trim() && opts[0]) opts[0].click(); else $("msearch").blur();
+    } else if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("vfront")) { e.preventDefault(); e.target.click(); }
   });
   $("msearch").addEventListener("focus", () => setTimeout(() => { fitKeyboard(); if ($("msearch").scrollIntoView) $("msearch").scrollIntoView({ block: "nearest" }); }, 250));
   $("msearch").addEventListener("blur", () => setTimeout(fitKeyboard, 250));
 
-
-  // Bring!-Chip: ruhig «24 Artikel» · nach Sync hervorgehoben «24 für Bring!» · nach dem Füllen «✓ in Bring!»
-  let chipState = "quiet";
-  function setChip(stateName) {
-    chipState = stateName;
-    renderCta();
-    if (stateName === "ready") {
-      const c = $("syncBtn");
-      c.classList.remove("bump");
-      void c.offsetWidth;
-      c.classList.add("bump");
-    }
-  }
 
   // Woche wechseln: Chip in der Abschnittszeile oder seitlich über die Tage wischen
   $("weekChip").onclick = () => setWeekView(!state.viewNext);
@@ -730,16 +660,14 @@
     let sx = null, sy = 0;
     let startRow = -1, slide = null; // slide = Zeile, die gerade am Finger hängt: { row, field, act, dx, armed }
     const GO = 88; // ab hier gilt es beim Loslassen
-    const ICON = { cook: "M9 16.2l-3.5-3.5L4 14.2l5 5L20 8.2l-1.5-1.5z", undo: "M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z", menu: "M7 7h11l-3-3 1.4-1.4L21.8 8l-5.4 5.4L15 12l3-3H7zm10 10H6l3 3-1.4 1.4L2.2 16l5.4-5.4L9 12l-3 3h11z" };
-    const WORD = { cook: "Gekocht", undo: "Doch nicht", menu: "Wechseln" };
-    // Was macht Wischen auf dieser Zeile? Heute oder offener Tag: rechts = gekocht, links nimmt es zurück;
-    // aufgeklappt nach links = Menü wechseln (Issue #29). Sonst null = Woche wechseln
+    const ICON = { cook: "M9 16.2l-3.5-3.5L4 14.2l5 5L20 8.2l-1.5-1.5z", undo: "M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 20.1 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z" };
+    const WORD = { cook: "Gekocht", undo: "Doch nicht" };
+    // Was macht Wischen auf dieser Zeile? Heute oder offener Tag: rechts = gekocht, links nimmt es zurück. Sonst null = Woche wechseln
     const actionFor = dx => {
       const day = startRow >= 0 && state.plan[startRow];
       if (!day || day.empty) return null;
       if (dx > 0) return canStrike(startRow) && !day.cooked ? "cook" : null;
-      if (canStrike(startRow) && day.cooked) return "undo";
-      return startRow === openIdx ? "menu" : null;
+      return canStrike(startRow) && day.cooked ? "undo" : null;
     };
     function startSlide(dx) {
       const act = actionFor(dx);
@@ -806,9 +734,8 @@
       if (sx === null) return;
       if (slide) {
         const { act, armed } = slide, idx = startRow;
-        if (armed && act !== "menu") setCooked(idx, act === "cook");
+        if (armed) setCooked(idx, act === "cook");
         drop();
-        if (armed && act === "menu") openMenuSheet(idx);
         return;
       }
       if (app.zoomed()) { sx = null; return; } // gezoomt = Ansicht verschieben, nicht Woche wechseln
@@ -886,6 +813,6 @@
   })();
 
   app.subscribe(renderHeader);
-  Object.assign(app, { dayIngredients, openMenuSheet, renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
-    renderDays, scroller, fitDensity, countDish, setChip });
+  Object.assign(app, { dayIngredients, openMenuSheet, renderHeader, renderSeasonHint, sheetOptions, swapDays, toggleEater, planRandomWeek, setWeekView,
+    renderDays, scroller, fitDensity, countDish });
 })();

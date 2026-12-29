@@ -56,7 +56,7 @@ main {
 }
 .item { display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 14px; }
 .aisle h3 + .item { border-top: 0; }
-.item .amt { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.item .amt { text-align: right; font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
 button.item { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .item.on > span:first-child { text-decoration: line-through; color: var(--accent); }
 .item:disabled { opacity: .6; }
@@ -99,9 +99,6 @@ th, td { padding: 7px 4px; text-align: center; }
 th { font-size: 11px; color: var(--muted); font-weight: 700; }
 td:first-child, th:first-child { text-align: left; padding-left: 12px; font-weight: 600; white-space: nowrap; }
 tr + tr td { border-top: 1px solid var(--line); }
-.att { width: 30px; height: 30px; border-radius: 8px; border: 0; font-weight: 800; background: var(--fg); color: var(--bg); }
-.att.off { background: transparent; color: var(--chip-off); box-shadow: inset 0 0 0 1px var(--chip-off); }
-.att.guest { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--mono); }
 
 /* Buttons */
 .btn {
@@ -143,17 +140,12 @@ dialog::backdrop { background: rgba(12, 10, 9, 0.45); }
 .legal a { color: inherit; }
 
 /* Grundvorrat: Bring!-Abteilungen und -Artikel, kleine Pillen ohne Bild; auf Bring! = durchgestrichen */
-.duprow { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
-.duprow input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--accent); flex: 0 0 auto; }
-.duprow span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.duprow small { color: var(--muted); font-size: 12.5px; }
 html, body { overscroll-behavior-y: contain; } /* eigenes «Herunterziehen» statt Browser-Neuladen */
 .bsec h3 { font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 0 6px; }
 .btiles { display: flex; flex-wrap: wrap; gap: 6px; }
 .btile { border: 1px solid var(--line); background: none; color: inherit; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .btile.on { color: var(--accent); border-color: var(--accent); text-decoration: line-through; }
 .btile:disabled { opacity: .6; }
-.preview { font-family: var(--mono); font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 180px; overflow-y: auto; white-space: pre-wrap; margin: 0; }
 
 /* Einstellungen: Bring!-Liste und Mitbewohner oben, der Rest unter «Mehr» */
 .set-hero { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -226,8 +218,7 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
   .vote-grid .vcard .vtag.low { top: 32px; }
   .vote-grid .vcard .vv { top: 8px; left: 8px; right: 40px; }
   .vote-grid .vcard .vimg.none::after { font-size: 44px; margin-bottom: 40px; }
-  .vote-grid .vcard .vtop { padding: 10px; gap: 7px; }
-  .vote-grid .vback .vbm { display: none; }
+  .vote-grid   .vote-grid .vback .vbm { display: none; }
   .vote-grid .vback .vbt { -webkit-line-clamp: 2; }
   .vote-grid .vcard .days-pick button { font-size: 11.5px; padding: 5px 0; }
 }
@@ -241,8 +232,6 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
   content: ""; position: absolute; left: 8%; right: 8%; bottom: -2px; height: 22%; border-radius: 50%;
   background: rgba(0, 0, 0, .28); filter: blur(10px); opacity: .45; transition: opacity .28s, transform .28s; transform: translateY(0) scale(.95);
 }
-.vcard.lift { transform: scale(1.06); z-index: 2; }
-.vcard.lift::before { opacity: .8; transform: translateY(12px) scale(1.05); filter: blur(16px); }
 .vflip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.45, .05, .25, 1.15); }
 .vcard.open .vflip { transform: rotateY(180deg); }
 .vfront, .vback {
@@ -252,11 +241,28 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 }
 /* Licht beim Drehen: die Seite, die sich wegdreht, wird dunkler */
 .vfront::after, .vback::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(105deg, rgba(255, 255, 255, .18), rgba(0, 0, 0, .35)); opacity: 0; transition: opacity .3s; pointer-events: none; }
-.vcard.lift .vfront::after, .vcard.lift .vback::after { opacity: 1; }
 .vfront { display: block; color: #fff; background: var(--line); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .vback { cursor: pointer; }
 .vfront:focus-visible { outline: 2px solid var(--fg); outline-offset: 5px; }
 .vcard.open .vfront { visibility: hidden; }
+/* Umgedreht: eine ganze Zeile breit, damit die Rückseite Platz hat (Joshua 29.12.); die Karten daneben rücken nach */
+.agrid, .vote-grid { grid-auto-flow: dense; }
+.vcard.open { grid-column: 1 / -1; aspect-ratio: auto; min-height: 0; height: 194px; scroll-margin: 150px 0 170px; }
+.vcard.open::before { display: none; }
+.vcard.open .vback { display: flex; flex-direction: column; gap: 9px; padding: 14px; }
+.vcard.open:has(.ab-addon), .vcard.open:has(.days-l) { height: 222px; }
+.vcard .vback > * { flex: none; }
+.vcard .ab-t { font-size: 16px; font-weight: 750; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.vcard .ab-m { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-top: -6px; }
+.vcard .ab-i { font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.vcard .ab-row { display: flex; gap: 8px; margin-top: auto; }
+.vcard .ab-row > * { flex: 1; min-height: 40px; display: grid; place-items: center; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; background: var(--surface); color: var(--fg); font: 700 13.5px var(--font); text-decoration: none; cursor: pointer; }
+.vcard .ab-row > .vpick { flex: 2; border-color: transparent; background: var(--accent); color: var(--on-accent); }
+.vcard .ab-row > .vpick[aria-pressed="true"] { flex: 1; background: var(--surface); border-color: var(--line); color: var(--fg); }
+.vcard .ab-row > .ab-edit { flex: 0 0 48px; font-size: 16px; }
+.vcard .vback .days-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.vcard .vback .days-pick:has(.egal) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.vcard .vback .days-pick button { min-height: 40px; padding: 0; font-size: 13px; border-radius: 10px; }
 .vback { transform: rotateY(180deg); visibility: hidden; background: var(--surface); border: 1px solid var(--line); }
 .vcard.open .vback { visibility: visible; }
 /* gewählt = Umrandung (kein Haken): Rahmen in der Akzentfarbe rund um die Karte, vorne wie hinten */
@@ -278,7 +284,6 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 /* Link zum Rezept: blaue Weltkugel, 36 px Fläche zum Treffen */
 .vcard .vgo { position: absolute; right: 2px; bottom: 2px; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; font-size: 19px; line-height: 1; text-decoration: none; border-radius: 50%; }
 .vfront .vgo { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
-.vcard .vtop { position: absolute; left: 0; right: 0; top: 0; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
 .vcard .days-l { font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .vcard.on .days-l { color: var(--fg); }
 .vcard .vv { position: absolute; top: 8px; left: 8px; right: 40px; display: flex; gap: 3px; flex-wrap: wrap; }
@@ -288,10 +293,7 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 .vcard .vtag.easy { background: var(--accent); color: var(--on-accent); }
 .vcard .vtag.low { top: 30px; }
 .vcard .vwish { position: absolute; top: 8px; right: 8px; background: rgba(255, 255, 255, .92); color: #1d2a17; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 99px; }
-.vcard .days-pick { flex-wrap: wrap; gap: 3px; }
-.vcard .days-pick button { flex: 1 0 calc((100% - 9px) / 4); padding: 5px 0; }
-.vcard .vpick { align-self: stretch; border: 0; border-radius: 9px; padding: 8px 10px; font-weight: 700; font-size: 12.5px; background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--fg); }
-@media (prefers-reduced-motion: reduce) { .vcard, .vflip, .vfront, .vback { transition: none; } .vcard.lift { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vcard, .vflip, .vfront, .vback { transition: none; } }
 .mini { min-width: 20px; height: 20px; border-radius: 6px; font-size: 10px; font-weight: 800; display: inline-grid; place-items: center; background: var(--fg); color: var(--bg); padding: 0 3px; }
 .days-pick { display: flex; gap: 2px; }
 .days-pick button { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; font-size: 10.5px; font-weight: 700; padding: 3px 0; flex: 1; color: var(--muted); }
@@ -431,19 +433,6 @@ html.dark.glass, html.dark.m3 { --brand: #90ee90; }
 @keyframes dot { 50% { transform: scale(1.35); } }
 
 /* Bring!-Chip: immer am gleichen Platz */
-.bringchip { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 11px; border: 0; border-radius: 999px; cursor: pointer; font: 600 13.5px var(--font); white-space: nowrap; transition: background .3s, color .3s, border-radius .35s var(--spring), transform .35s var(--spring); }
-.bringchip .icon { width: 19px; height: 19px; }
-.bringchip b { font: 850 15px var(--font); font-stretch: 110%; }
-.bringchip:active { border-radius: 12px; transform: scale(.94); }
-.bringchip:disabled { opacity: .55; }
-.bringchip.bump { animation: bump .6s var(--spring); }
-.bringchip[hidden] { display: none; } /* Bring!-Chip oben weg (Joshua 16.12.): Bring! füllen über den Einkauf */
-@keyframes bump { 30% { transform: scale(1.15); } }
-.glass .bringchip { background: rgba(255,255,255,.45); color: var(--fg); box-shadow: inset 0 1px 1px var(--rim); }
-.glass .bringchip.ready { background: linear-gradient(160deg, rgba(255,255,255,.45), transparent 50%), var(--pist); color: var(--on-pist); box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 4px 14px rgba(60,110,40,.3); }
-.m3 .bringchip { background: var(--s3); color: var(--fg); }
-.m3 .bringchip.ready { background: var(--primary); color: var(--on-primary); }
-html.dark.glass .bringchip:not(.ready) { background: rgba(255,255,255,.12); }
 
 /* «Wochenplan»-Zeile: 10 px, fix, verschwindet nie */
 .sechead { display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 12px; padding: 0 10px; margin: -2px 0 -4px; line-height: 1; }
@@ -510,8 +499,8 @@ html:not(.d2):not(.d3) .prow:not(.open) .dish .t { white-space: normal; display:
 .av { position: relative; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 750 8.5px var(--font); font-stretch: 90%; border: 0; cursor: pointer; padding: 0; box-shadow: 0 0 0 2px var(--ring); transition: transform .3s var(--spring); }
 .av + .av { margin-left: var(--ov); }
 /* Gast = zusätzliche Person, gestrichelt (Joshua 3.12.); nicht antippbar – eingetragen unter Einstellungen */
-.av.guest { cursor: default; box-sizing: border-box; background: var(--surface) !important; color: var(--fg2) !important; border: 1.5px dashed var(--fg2); }
-.av.guest:active { transform: none; }
+.av.guest { box-sizing: border-box; background: var(--surface) !important; color: var(--fg2) !important; border: 1.5px dashed var(--fg2); }
+.prow:not(.open) .av.guest.none { display: none; }
 .av:active { transform: scale(.88); }
 .glass .av { background: var(--pc); color: var(--on-pc); }
 .m3 .av { background: var(--pc); color: var(--on-pc); }
@@ -529,14 +518,13 @@ html.dark .av.off { background: rgba(255,255,255,.1) !important; color: rgba(255
 
 /* Gesamtzahl: antippen = +1, ▾ = Auswahl */
 .tot { display: grid; grid-template-columns: auto 14px; align-items: center; min-width: 38px; padding-left: 6px; padding-top: calc((var(--dayh) - 26px) / 2); }
-.num { position: relative; border: 0; background: none; cursor: pointer; padding: 0 2px; font: 850 22px/1 var(--font); font-stretch: 112%; color: var(--fg); font-variant-numeric: tabular-nums; }
+.num { position: relative; padding: 0 2px; font: 850 22px/1 var(--font); font-stretch: 112%; color: var(--fg); font-variant-numeric: tabular-nums; }
 .m3 .num { color: var(--primary); }
-.num::before { content: ""; position: absolute; inset: -10px -4px -6px -10px; }
 .num.pop { animation: pop .35s var(--spring); }
 @keyframes pop { 40% { transform: scale(1.3); } }
 .dd { position: relative; width: 14px; height: 24px; display: grid; place-items: center; color: var(--fg2); }
 .dd svg { width: 16px; height: 16px; fill: currentColor; }
-.dd select { position: absolute; inset: -8px -8px -8px -4px; opacity: 0; cursor: pointer; font-size: 16px; width: auto; padding: 0; border: 0; }
+.dd select { position: absolute; inset: -10px -8px -8px -34px; /* liegt auch über der Zahl */ opacity: 0; cursor: pointer; font-size: 16px; width: auto; padding: 0; border: 0; }
 
 /* Aufklappen: nur der geöffnete Tag wächst, Kopfzeile bleibt stehen */
 .more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--emph); }
@@ -898,7 +886,6 @@ button.hof-vmore::after { content: none; }
 .vrow .r small { color: var(--warn); }
 
 /* Der eine Bring!-Knopf auf der Einkauf-Seite (unten rechts); oben kein Bring!-Chip mehr auf dieser Seite */
-html[data-tab="shop"] #syncBtn { display: none; }
 .shopfab { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(var(--bottom-pad) + var(--sab) + 12px); z-index: 15;
   display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 20px; padding: 14px 18px; cursor: pointer;
   background: var(--accent); color: var(--on-accent); font: 700 15px var(--font); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
@@ -968,15 +955,11 @@ html[data-tab="shop"] .toast { bottom: calc(var(--bottom-pad) + var(--sab) + 78p
 .acard .vbt { font-size: 11px; line-height: 1.2; -webkit-line-clamp: 2; }
 .acard .vbm { font-size: 10px; }
 .acard .vwish { top: 6px; right: 6px; font-size: 10px; padding: 1px 6px; }
-.acard .vback { display: flex; flex-direction: column; gap: 4px; padding: 6px; }
-.acard .ab-t { font-size: 10.5px; font-weight: 700; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.acard .days-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
-.acard .days-pick button { padding: 4px 0; font-size: 11px; font-weight: 700; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--fg); cursor: pointer; }
+.acard .days-pick button { font-weight: 700; border: 0; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--fg); cursor: pointer; }
 .acard .days-pick button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .acard .ab-edit { border: 0; border-radius: 8px; padding: 0; line-height: 1; color: var(--fg); cursor: pointer; }
 .acard .vfront .ab-edit { position: absolute; right: 5px; bottom: 5px; z-index: 2; width: 34px; height: 30px; font-size: 15px; background: var(--surface); }
 .acard:has(.vfront .ab-edit) .vband { padding-right: 42px; }
-.acard .ab-go { margin-top: auto; font-size: 11px; font-weight: 700; color: var(--fg); text-decoration: none; text-align: center; }
 .agrid.off .vfront { filter: saturate(.55); }
 
 /* Vorrat: Name antippen = für Bring! vormerken (grössere Tippfläche), Zeile = Blatt */
@@ -1060,7 +1043,7 @@ button.push-kb-sum { width: 100%; display: flex; justify-content: space-between;
 .asec .agrid { padding-bottom: 10px; }
 .acard.off .vfront { filter: saturate(.55); }
 .amore { grid-column: 1 / -1; border: 1px dashed var(--line); background: none; color: var(--fg); border-radius: 12px; padding: 8px; font: inherit; font-weight: 700; cursor: pointer; }
-.acard .ab-addon { border: 0; border-radius: 999px; padding: 2px 6px; font: inherit; font-size: 10px; font-weight: 700; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--fg); align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.acard .ab-addon { border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--fg); align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .add-link { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .add-link[hidden] { display: none; }
 .add-ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
@@ -1150,8 +1133,6 @@ html.dark.glass .wahlfab { background: rgba(40,40,40,.72); }
 .mmore-row .btn { flex: 1; margin: 0; }
 .mlist .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px 2px 8px; }
 .mlist .asec { padding: 0 2px; }
-.mlist .opt.mcard { display: block; padding: 0; border: 0; background: none; border-radius: 12px; text-align: left; font: inherit; color: #fff; width: auto; }
-.mlist .opt.mcard:focus-visible .vfront { outline: 2px solid var(--fg); outline-offset: 3px; }
 .mlist .mcard.off .vfront { filter: saturate(.55); }
 .mlist .mcard .n.vbt { font: 700 11px/1.2 var(--font); }
 .mlist .empty { padding: 16px; text-align: center; color: var(--muted); }

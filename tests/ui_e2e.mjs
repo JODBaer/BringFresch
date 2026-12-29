@@ -400,7 +400,22 @@ async function deleteRecipe(P, title) {
 const clearSearch = P => P.page.$eval("#allSearch", e => { e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); });
 const dayNum = async (P, i) => +(await text(P, `.prow[data-i="${i}"] .num`));
 const titles = P => P.page.$$eval("#days .prow .t", l => l.map(e => e.textContent));
-const ctaCount = async P => parseInt((await text(P, "#ctaCount")).replace(/\D/g, "") || "0", 10);
+const ctaCount = P => P.page.evaluate(() => window.BF_APP.CORE.bringPayload(window.BF_APP.toBuyItems()).length); // Artikel, die noch auf Bring! müssen
+// Menü-Blatt: Karte antippen = umdrehen (gross), dann «Für Mittwoch»
+async function pickMenu(P, card) {
+  const h = typeof card === "string" ? await P.page.waitForSelector(card) : card;
+  await tap(P, await h.$(".vfront"));
+  await P.page.waitForFunction(c => c.classList.contains("open") && getComputedStyle(c.querySelector(".vback")).visibility === "visible", { timeout: 5000 }, h);
+  await sleep(700); // Drehung und Nachrücken fertig
+  await tap(P, await h.$(".vpick"));
+}
+// Alles senden: Gegenüberstellung → «N auf Bring!» (der Knopf unten rechts zeigt nach dem Senden 10 s «Rückgängig»)
+async function sendAll(P) {
+  await P.page.evaluate(() => window.BF_APP.openCompare());
+  await until(P, () => document.getElementById("compareDialog").open, "Gegenüberstellung geht nicht auf");
+  await clearToasts(P);
+  await tap(P, "#compareSendBtn");
+}
 const ls = (P, k) => P.page.evaluate(k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return localStorage.getItem(k); } }, k);
 async function shot(P, name) { if (SHOTS) { await settle(P); await P.page.screenshot({ path: path.join(shotDir, `${P.name}-${name}.png`) }); } }
 
@@ -456,7 +471,7 @@ const A = await phone({ name: "A-iphone-hell", os: "ios", scheme: "light", now: 
 await step(A, "Start: oben keine Karte und kein Bring!-Chip, Kalender «KW 46» unten links, iPhone-Stil, hell", async () => {
   await until(A, () => document.getElementById("openVoteKw").textContent === "46", "Kalender-Knopf zeigt nicht KW 46");
   expect(!(await A.page.$("#nextCard")), "Karte «Nächster Schritt» gibt es noch");
-  expect(await A.page.$eval("#syncBtn", b => b.offsetParent === null), "Bring!-Chip oben noch sichtbar");
+  expect(!(await A.page.$("#syncBtn")), "Bring!-Chip oben gibt es noch");
   expect(!(await A.page.$("#wpop")), "Wochenwahl-Pop-up gibt es noch");
   expect(await A.page.$eval("#openVoteBtn", b => !b.hidden && b.classList.contains("due") && b.getBoundingClientRect().left < 60), "Wochenwahl-Knopf unten links fehlt");
   expect(await A.page.$eval("html", h => h.classList.contains("glass")), "nicht im iPhone-Stil");
@@ -495,7 +510,7 @@ await step(A, "Plan: jeden Tag auf- und zuklappen, alle 7 Tage bleiben sichtbar,
 
 await step(A, "Plan: Esser pro Person an- und abwählen (Portionen zählen mit, niemand = 0)", async () => {
   const start = await dayNum(A, 0);
-  const members = await A.page.$$eval('.prow[data-i="0"] .av', l => l.map(b => b.dataset.member));
+  const members = await A.page.$$eval('.prow[data-i="0"] .av:not(.guest)', l => l.map(b => b.dataset.member));
   expect(members.join() === "joshua,lukas,leonie,jo", `Personen: ${members}`);
   for (let k = 0; k < members.length; k++) {
     await tap(A, `.prow[data-i="0"] .av[data-member="${members[k]}"]`);
@@ -506,15 +521,12 @@ await step(A, "Plan: Esser pro Person an- und abwählen (Portionen zählen mit, 
   await until(A, n => +document.querySelector('.prow[data-i="0"] .num').textContent === n && !document.querySelector('.prow[data-i="0"] .av.off'), "alle wieder an: Portionen falsch", start);
 });
 
-await step(A, "Plan: Reste-Puffer per Auswahl (+5) und per Antippen der Zahl (+6, dann +0)", async () => {
+await step(A, "Plan: Reste-Puffer per Auswahl (+5), sie liegt auch über der Zahl", async () => {
   const eaters = 4;
   await choose(A, '.prow[data-i="1"] select.buf', "5");
   await until(A, n => +document.querySelector('.prow[data-i="1"] .num').textContent === n, "Auswahl +5 wirkt nicht", eaters + 5);
   expect((await text(A, '.prow[data-i="1"] .plus')) === "+5", "Anzeige +5 fehlt");
-  await tap(A, '.prow[data-i="1"] .num');
-  await until(A, n => +document.querySelector('.prow[data-i="1"] .num').textContent === n, "Antippen: +6 fehlt", eaters + 6);
-  await tap(A, '.prow[data-i="1"] .num');
-  await until(A, n => +document.querySelector('.prow[data-i="1"] .num').textContent === n, "Antippen nach +6: zurück auf +0 fehlt", eaters);
+  expect(await A.page.$eval('.prow[data-i="1"] .num', n => { const r = n.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).classList.contains("buf"); }), "Zahl antippen öffnet nicht die Auswahl");
   await choose(A, '.prow[data-i="1"] select.buf', "2");
   await until(A, n => +document.querySelector('.prow[data-i="1"] .num').textContent === n, "zurück auf +2", eaters + 2);
 });
@@ -543,7 +555,7 @@ await step(A, "Menü wechseln: Blatt öffnen, suchen, Gericht wählen, «Rückg�
   // Das Blatt schrumpft mit der kürzeren Liste (Animation): erst tippen, wenn es stillsteht – wie ein Mensch
   await A.page.waitForFunction(() => new Promise(r => { const y = () => document.getElementById("msheet").getBoundingClientRect().top; const a = y(); setTimeout(() => r(Math.abs(y() - a) < 1), 250); }), { timeout: 5000 }).catch(() => {});
   const opt = await A.page.evaluateHandle(t => [...document.querySelectorAll("#mlist .mcard[data-id]")].find(o => o.querySelector(".n").textContent === t), target);
-  await tap(A, opt);
+  await pickMenu(A, opt);
   await until(A, ([t]) => document.querySelector('.prow[data-i="2"] .t').textContent === t && !document.getElementById("msheet").classList.contains("show"), "Gericht nicht übernommen", [target]);
   await toastIs(A, new RegExp(`^Mi: `));
   await tap(A, ".toast button");
@@ -552,7 +564,7 @@ await step(A, "Menü wechseln: Blatt öffnen, suchen, Gericht wählen, «Rückg�
   await openMenu(A, 2);
   await until(A, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
   const first = await A.page.$eval("#mlist .mcard[data-id] .n", e => e.textContent);
-  await tap(A, "#mlist .mcard[data-id]");
+  await pickMenu(A, "#mlist .mcard[data-id]");
   await until(A, t => document.querySelector('.prow[data-i="2"] .t').textContent === t, "Gericht nicht übernommen", first);
   pickedTitle = first;
 });
@@ -561,7 +573,7 @@ await step(A, "Menü-Blatt schliessen: mit ✕ und durch Tippen daneben; scrolle
   await openMenu(A, 3);
   await until(A, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
   // Joshua 27.11.: halbe Höhe, sobald man in der Liste scrollt = ganzer Bildschirm
-  expect(await A.page.$eval("#msheet", m => !m.classList.contains("tall") && m.getBoundingClientRect().height < innerHeight * 0.6), "Blatt öffnet nicht auf halber Höhe");
+  await until(A, () => { const m = document.getElementById("msheet"); return !m.classList.contains("tall") && m.getBoundingClientRect().height < innerHeight * 0.6; }, "Blatt öffnet nicht auf halber Höhe");
   // mit dem Finger in der Liste scrollen (touchmove direkt an der Liste – puppeteer-Wischen landet je nach Lage im Blatt daneben)
   await A.page.$eval("#mlist", l => { const t = new Touch({ identifier: 1, target: l, clientX: 195, clientY: 600 }); l.dispatchEvent(new TouchEvent("touchmove", { bubbles: true, touches: [t], changedTouches: [t] })); });
   await until(A, () => document.getElementById("msheet").getBoundingClientRect().height > innerHeight * 0.85, "Scrollen in der Liste macht das Blatt nicht ganz hoch");
@@ -620,31 +632,15 @@ await step(A, "Eigenes Rezept löschen (Bleistift auf der Karte → Löschen →
   await goTab(A, "plan");
 });
 
-await step(A, "Bring! ohne WG-Server: Chip zählt, Übergabe mit Teilen (→ Kopieren), Nur kopieren, Kopieren & Bring! öffnen", async () => {
+await step(A, "Bring! ohne WG-Server: Gegenüberstellung, Senden kopiert die Artikel", async () => {
   const n = await ctaCount(A);
-  expect(n > 0 && /Artikel/.test(await text(A, "#ctaCount")), `Chip: ${await text(A, "#ctaCount")}`);
-  await A.page.$eval("#syncBtn", b => b.click()); // Chip oben ist weg (Joshua 16.12.), «Bring! füllen» läuft über denselben Knopf
-  await until(A, () => document.getElementById("handoffDialog").open, "Übergabe geht nicht auf");
-  const preview = await text(A, "#handoffPreview");
-  expect(preview.split("\n").length >= n, `Vorschau hat ${preview.split("\n").length} Zeilen, Chip ${n}`);
-  await shot(A, "07-uebergabe");
-  await dialogNoHScroll(A, "handoffDialog");
-  await tap(A, "#shareListBtn"); // ohne Teilen-Blatt (headless): App kopiert
-  await toastIs(A, /^Liste kopiert$/);
-  expect((await clip(A)) === preview, "kopierter Text ≠ Vorschau");
-  await clearToasts(A);
-  await tap(A, "#copyOnlyBtn");
-  await toastIs(A, /Artikel kopiert$/);
-  // bring:// kann headless nicht geöffnet werden – geprüft: Hinweis + der Sprung zur Bring!-App wurde ausgelöst
-  await clearToasts(A);
-  await tap(A, "#copyOpenBringBtn");
-  await toastIs(A, /Kopiert – Bring! wird geöffnet/);
-  await until(A, () => /bring:\/\//.test(window.__nav || ""), "Bring!-App wird nicht geöffnet");
-  expect(A.page.url().startsWith(BASE), "Seite ist weggesprungen");
-  await closeDialog(A, "handoffDialog");
+  expect(n > 0, "nichts zu kaufen");
+  await sendAll(A);
+  await toastIs(A, /Artikel kopiert – in Bring! einfügen/);
+  expect((await clip(A)).split("\n").length >= n, "kopierte Zeilen fehlen");
 });
 
-await step(A, "Einkauf: Abschnitte Kaufen/Auf Bring!/Vorrat, Liste kopieren", async () => {
+await step(A, "Einkauf: Abschnitte Kaufen/Auf Bring!/Vorrat", async () => {
   await goTab(A, "shop");
   await noHScroll(A, "Einkauf");
   // Kaufen = Zeilen aus dem Plan + leerer Vorrat; die Zahl beim Vorrat = was leer ist
@@ -657,9 +653,6 @@ await step(A, "Einkauf: Abschnitte Kaufen/Auf Bring!/Vorrat, Liste kopieren", as
     expect(rows === n, `${f}: ${rows} Zeilen, Zähler ${n}`);
   }
   await shot(A, "08-einkauf");
-  await tap(A, "#copyListBtn");
-  const t = await toastIs(A, /Artikel kopiert/);
-  expect((await clip(A)).split("\n").length === parseInt(t, 10), "kopierte Zeilen ≠ Anzahl");
 });
 
 await step(A, "Einkauf: Chip «Markt» (nicht im Vorrat) → Hofläden & Märkte nach Art: Karten, Spezialmärkte, Umkreis, «Alle zeigen», Wochenzeiten pro Ort, Google-Suche, Route, Lieblingsstern, Standort", async () => {
@@ -975,8 +968,13 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   expect(await A.page.evaluate(v => document.querySelector("#recipeFilters .rz-veg").textContent.includes(v) && document.getElementById("recipeSortLabel").textContent === "Herkunft"
     && [...document.querySelectorAll("#tab-season .rz-tools .rz-sort, #recipeFilters > *")].every(c => { const r = c.getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1; }), veg), "Ordnen/Filter: Chip abgeschnitten oder Wahl nicht sichtbar");
   await shot(A, "10e-rezepte-filter");
+  // letzte Auswahl ist gemerkt (Joshua 29.12.): nach dem Neuladen noch da, auch im Menü-Blatt
+  await A.page.reload({ waitUntil: "load" });
+  await goTab(A, "season");
+  await until(A, v => document.querySelector('#recipeFilters [data-filter="vegi"]').getAttribute("aria-pressed") === "true" && document.getElementById("recipeVeg").value === v, "Filter nach dem Neuladen weg", veg);
+  expect(await A.page.evaluate(() => { window.BF_APP.sheetOptions(); return document.getElementById("mMoreN").textContent === "· 2"; }), "Menü-Blatt hat eine andere Auswahl");
   await tap(A, "#recipeFilters [data-reset]");
-  await until(A, n => parseInt(document.getElementById("allCount").textContent, 10) === n && !document.querySelector("#recipeFilters [data-reset]") && !document.querySelector(".rz-veg.on"), "Filter lassen sich nicht ausschalten", n0);
+  await until(A, n => parseInt(document.getElementById("allCount").textContent, 10) === n && !document.querySelector("#recipeFilters [data-reset]") && !document.querySelector("#recipeFilters .rz-veg.on"), `Filter lassen sich nicht ausschalten (${n0} → ${await text(A, "#allCount")})`, n0);
   // «+ Einfügen» angeheftet (Joshua 27.11.): auch weit unten sichtbar
   await A.page.evaluate(() => { document.querySelector("main").scrollTop = 99999; });
   await sleep(200);
@@ -1094,14 +1092,10 @@ await step(A, "Einstellungen: Über BringFresh (Version, GitHub, Impressum)", as
   expect(issue.path === "https://github.com/jodbaer/BringFresch/issues/new" && /BringFresh \d+\.\d+\.\d+$/.test(issue.body) && issue.beside, `Issue-Knopf neben «Öffnen» fehlt: ${JSON.stringify(issue)}`);
 });
 
-await step(A, "Über BringFresh: Version + «Aktualisieren» in einer Zeile, gleicht ab und prüft die Version; Statusleiste im Design", async () => {
+await step(A, "Über BringFresh: Version, «Laden» nur bei einer neuen Version; Statusleiste im Design", async () => {
   await goTab(A, "wg");
-  const top = await A.page.evaluate(() => { const c = document.getElementById("versionCard"); return { inAbout: !!c.closest(".card") && c.closest(".card").previousElementSibling.textContent.includes("Über BringFresh"), btn: !!c.querySelector("#updateBtn"), v: document.getElementById("appVersionTop").textContent, repo: document.getElementById("repoLinkTop").href }; });
-  expect(top.inAbout && top.btn && /^\d+\.\d+\.\d+$/.test(top.v) && top.repo === "https://bringfrisch-test.bringfrisch-worker.workers.dev/", `Version/Aktualisieren nicht unter «Über»: ${JSON.stringify(top)}`);
-  await clearToasts(A);
-  await tap(A, "#updateBtn");
-  await toastIs(A, /Alles aktuell|Neueste Version/);
-  expect(/Neueste Version ✓/.test(await text(A, "#updateState")), "Status nach Aktualisieren fehlt");
+  const top = await A.page.evaluate(() => { const c = document.getElementById("versionCard"); return { inAbout: !!c.closest(".card") && c.closest(".card").previousElementSibling.textContent.includes("Über BringFresh"), btn: c.querySelector("#updateBtn").hidden, v: document.getElementById("appVersionTop").textContent, repo: document.getElementById("repoLinkTop").href }; });
+  expect(top.inAbout && top.btn && /^\d+\.\d+\.\d+$/.test(top.v) && top.repo === "https://bringfrisch-test.bringfrisch-worker.workers.dev/", `Version nicht unter «Über»: ${JSON.stringify(top)}`);
   const tc = await A.page.evaluate(() => ({ meta: document.getElementById("themeColor").getAttribute("content"), bg: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(), sb: document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content }));
   expect(tc.meta && tc.meta === tc.bg && tc.sb === "default", `Statusleiste nicht im Design: ${JSON.stringify(tc)}`);
 });
@@ -1111,7 +1105,7 @@ await step(A, "Einstellungen über ⋮: nicht verbunden, «Mehr» offen", async 
   await noHScroll(A, "Einstellungen");
   expect((await text(A, "#syncStatus")).startsWith("Nicht verbunden"), "Status");
   expect(await A.page.$eval("#setMore", d => !d.hidden), "«Mehr» zu");
-  expect((await text(A, "#syncNowBtn")) === "Verbinden", "oben fehlt «Verbinden»");
+  expect((await text(A, "#connectBtn")) === "Verbinden" && await A.page.$eval("#connectBtn", b => !b.hidden), "oben fehlt «Verbinden»");
   expect(await A.page.$eval("#bringListField", d => d.hidden), "Listenauswahl ohne Server sichtbar");
   await shot(A, "11-einstellungen");
 });
@@ -1124,17 +1118,11 @@ await step(A, "Einstellungen → Standort: an (aus den Hofläden), «Ausschalten
   expect(await A.page.evaluate(() => localStorage.getItem("bringfrisch_hof_geo") === "false"), "Zustimmung nicht zurückgenommen");
 });
 
-await step(A, "Du: Lieblings-KI wählen (pro Handy)", async () => {
-  expect(await A.page.$eval('#aiPick [aria-pressed="true"]', b => b.dataset.ai) === "chatgpt", "Standard sollte ChatGPT sein");
-  await tap(A, '#aiPick [data-ai="claude"]');
-  await until(A, () => localStorage.getItem("bringfrisch_fav_ai") === '"claude"' && document.querySelector('#aiPick [data-ai="claude"]').getAttribute("aria-pressed") === "true", "Lieblings-KI nicht gespeichert");
-});
-
 await step(A, "Mitbewohner kompakt: hinzufügen (Vegi), Bubbles Vegan + proteinreich + leicht, Namen antippen = umbenennen, entfernen", async () => {
   await typeInto(A, "#newMemberName", "Mia");
   await choose(A, "#newMemberDiet", "vegi");
   await tap(A, '#addMemberForm button[type="submit"]');
-  await until(A, () => document.querySelectorAll("#members .member").length === 5 && document.querySelectorAll('.prow[data-i="0"] .av').length === 5, "Mia fehlt im Plan");
+  await until(A, () => document.querySelectorAll("#members .member").length === 5 && document.querySelectorAll('.prow[data-i="0"] .av:not(.guest)').length === 5, "Mia fehlt im Plan");
   expect(await A.page.$eval('.prow[data-i="0"] .who', w => w.classList.contains("many")), "5 Personen: kompakte Kreise fehlen");
   await tap(A, '#members .member:last-child [data-diet][data-val="vegan"]');
   await until(A, () => (JSON.parse(localStorage.getItem("bringfrisch_members")).find(m => m.name === "Mia") || {}).diet === "vegan", "Ernährung nicht gespeichert");
@@ -1157,22 +1145,26 @@ await step(A, "Mitbewohner kompakt: hinzufügen (Vegi), Bubbles Vegan + proteinr
   await tap(A, "#members .member:last-child [data-remove]");
   await until(A, () => document.querySelector("#members .member:last-child [data-remove]").textContent === "Entfernen?", "Nachfrage fehlt");
   await tap(A, "#members .member:last-child [data-remove]");
-  await until(A, () => document.querySelectorAll("#members .member").length === 4 && document.querySelectorAll('.prow[data-i="0"] .av').length === 4, "Mia nicht entfernt");
+  await until(A, () => document.querySelectorAll("#members .member").length === 4 && document.querySelectorAll('.prow[data-i="0"] .av:not(.guest)').length === 4, "Mia nicht entfernt");
 });
 
-await step(A, "Wer isst wann: Person an einem Tag ab/an, Gäste +1 … zurück auf 0", async () => {
+await step(A, "Gäste im offenen Plan-Tag: «+G» antippen = 1 … 4, dann wieder keiner", async () => {
+  await goTab(A, "plan");
+  const row = '.prow[data-i="0"]';
+  if (await A.page.$eval(row, r => r.classList.contains("open"))) await tap(A, `${row} .pday`);
+  await sleep(400);
+  expect(await A.page.$eval(`${row} [data-guests]`, b => !b.offsetParent), "«+G» auch im zugeklappten Tag");
+  await tap(A, `${row} .pday`);
+  await until(A, s => !!document.querySelector(`${s} [data-guests]`).offsetParent, "«+G» fehlt im offenen Tag", row);
+  await sleep(400);
   const num0 = await dayNum(A, 0);
-  await tap(A, '#attendance [data-day="0"][data-member="joshua"]');
-  await until(A, () => document.querySelector('#attendance [data-day="0"][data-member="joshua"]').getAttribute("aria-pressed") === "false" && document.querySelector('.prow[data-i="0"] .av[data-member="joshua"]').classList.contains("off"), "Joshua am Montag nicht ab");
-  await tap(A, '#attendance [data-day="0"][data-member="joshua"]');
-  await until(A, () => document.querySelector('#attendance [data-day="0"][data-member="joshua"]').getAttribute("aria-pressed") === "true", "Joshua nicht zurück");
   for (let g = 1; g <= 5; g++) {
-    await tap(A, '#attendance [data-guests="0"]');
-    await until(A, ([g, n]) => document.querySelector('#attendance [data-guests="0"]').textContent === String(g % 5) && +document.querySelector('.prow[data-i="0"] .num').textContent === n + (g % 5)
-      && (g % 5 ? (document.querySelector('.prow[data-i="0"] .who .av.guest') || {}).textContent === (g % 5 > 1 ? `G${g % 5}` : "G") : !document.querySelector('.prow[data-i="0"] .av.guest')), `Gäste ${g % 5} (Kreis «G»)`, [g, num0]);
+    await tap(A, `${row} [data-guests]`);
+    await until(A, ([s, g, n]) => document.querySelector(`${s} [data-guests]`).textContent === (g ? (g > 1 ? `G${g}` : "G") : "+G") && +document.querySelector(`${s} .num`).textContent === n + g, `Gäste ${g % 5}`, [row, g % 5, num0]);
+    if (g === 2) await shot(A, "03b-gaeste");
   }
-  // Gäste an allen 7 Tagen eintragbar (Issue #42)
-  expect((await A.page.$$eval("#attendance [data-guests]", l => l.length)) === 7, "Gäste-Feld nicht an allen 7 Tagen");
+  await tap(A, `${row} .pday`);
+  await goTab(A, "wg");
 });
 
 await step(A, "Ohne Server: Kalender und Abgleichen sagen, was fehlt", async () => {
@@ -1180,9 +1172,9 @@ await step(A, "Ohne Server: Kalender und Abgleichen sagen, was fehlt", async () 
   await tap(A, "#calendarBtn");
   await toastIs(A, /Zuerst mit dem WG-Server verbinden/);
   // oben «Verbinden» statt «Abgleichen» (Issue #36): antippen = «Mehr» auf, gleich ins Feld WG-PIN
-  expect((await text(A, "#syncNowBtn")) === "Verbinden", "oben fehlt «Verbinden»");
+  expect((await text(A, "#connectBtn")) === "Verbinden" && await A.page.$eval("#connectBtn", b => !b.hidden), "oben fehlt «Verbinden»");
   await A.page.evaluate(() => { document.getElementById("setMore").hidden = true; });
-  await tap(A, "#syncNowBtn");
+  await tap(A, "#connectBtn");
   await until(A, () => !document.getElementById("setMore").hidden && document.activeElement === document.getElementById("syncPin"), "«Verbinden» führt nicht zum WG-PIN");
 });
 
@@ -1282,10 +1274,13 @@ await step(A, "Bring!-Liste wählen: «Ferien», dann zurück auf «WG»; «Home
   expect(kv.get("bringList") === "L", "WG nicht gewählt");
 });
 
-await step(A, "Abgleichen", async () => {
+await step(A, "Abgleichen durch Herunterziehen, verbunden ohne Knopf", async () => {
   await clearToasts(A);
-  await tap(A, "#syncNowBtn");
+  expect(await A.page.$eval("#connectBtn", b => b.hidden), "«Verbinden» trotz Verbindung");
+  await goTab(A, "plan");
+  await pullDown(A);
   await toastIs(A, /^Synchronisiert ✓/);
+  await goTab(A, "wg");
 });
 
 await step(A, "Kalender abonnieren (iPhone): persönlicher Link, Kalender-App öffnet, Abo enthält den Plan um 19:15", async () => {
@@ -1303,25 +1298,26 @@ await step(A, "Kalender abonnieren (iPhone): persönlicher Link, Kalender-App ö
   expect(A.page.url().startsWith(BASE), "Seite ist weggesprungen");
 });
 
-await step(A, "Einstellungen: direkt die Seite (kein Pop-up); «Abgleichen»", async () => {
+await step(A, "Einstellungen: direkt die Seite (kein Pop-up)", async () => {
   await goTab(A, "wg");
   expect(!(await A.page.$("#navMenu")), "altes ⋮-Menü ist noch da");
   expect(await A.page.$eval("#tab-wg", t => !t.hidden && t.querySelector(".set-hero").getBoundingClientRect().height > 40), "Einstellungen nicht direkt sichtbar");
   await shot(A, "15-einstellungen");
-  await clearToasts(A);
-  await tap(A, "#syncNowBtn"); // «Abgleichen» steht oben neben der Bring!-Liste (Issue #36)
-  await toastIs(A, /^Synchronisiert ✓/);
 });
 
-await step(A, "Einstellungen: Wochenwahl öffnen → «Einfach zufällig planen» → «Rückgängig»", async () => {
+await step(A, "Wochenwahl → «Einfach zufällig planen» → «Rückgängig»", async () => {
   await goTab(A, "plan");
   const before = await titles(A);
-  await goTab(A, "wg");
-  await A.page.evaluate(() => { document.getElementById("setMore").hidden = false; });
-  await tap(A, "#setVoteBtn");
+  await tap(A, "#openVoteBtn");
   await until(A, () => document.getElementById("voteDialog").open && document.querySelectorAll("#voteGrid .vcard").length === 14, "Wochenwahl geht nicht auf");
-  // «＋ Neues Rezept» öffnet das Formular direkt; Schliessen ohne Speichern führt zurück in die Wochenwahl
+  // «＋ Einfügen» öffnet dasselbe Blatt wie überall; Schliessen ohne Rezept führt zurück in die Wochenwahl
   await tap(A, "#voteNewBtn");
+  await until(A, () => document.getElementById("addDialog").open && !document.getElementById("voteDialog").open && !!document.getElementById("addPhotoBtn").offsetParent, "«Einfügen» mit Foto mit KI geht aus der Wochenwahl nicht auf");
+  await closeDialog(A, "addDialog");
+  await until(A, () => document.getElementById("voteDialog").open, "Einfügen geschlossen: nicht zurück in der Wochenwahl");
+  await tap(A, "#voteNewBtn");
+  await until(A, () => document.getElementById("addDialog").open, "«Einfügen» geht nicht nochmals auf");
+  await tap(A, "#addHandBtn");
   await until(A, () => document.getElementById("recipeDialog").open && !document.getElementById("voteDialog").open, "Rezept-Formular aus der Wochenwahl geht nicht auf");
   expect((await text(A, "#recipeSubmitBtn")) === "Speichern & zur Wochenwahl", `Knopf: ${await text(A, "#recipeSubmitBtn")}`);
   await closeDialog(A, "recipeDialog");
@@ -1440,7 +1436,7 @@ async function likeCard(P, k) {
   await until(P, s => document.querySelector(`${s} [data-like]`).getAttribute("aria-pressed") === "true", `Gericht ${k} nicht gewählt`, card(k));
 }
 async function unlikeCard(P, k) { await flipOpen(P, k); await tap(P, `${card(k)} [data-like]`); }
-await step(B, "Wochenwahl als Leonie (Memory: Umdrehen = wählen): 3 Gerichte, Wunschtag Mi, «egal», Titel + 🌐 vorne und hinten, zurückdrehen bleibt gewählt, eines abwählen", async () => {
+await step(B, "Wochenwahl als Leonie (Memory: Umdrehen = wählen): 3 Gerichte, Wunschtag Mi, «egal», Rückseite gross mit ganzer Woche, zurückdrehen bleibt gewählt, eines abwählen", async () => {
   await choose(B, "#voteMe", "leonie");
   for (const k of [0, 1, 2]) await likeCard(B, k);
   expect((await text(B, "#voteMine")) === "3 gewählt", "Zähler");
@@ -1453,11 +1449,11 @@ await step(B, "Wochenwahl als Leonie (Memory: Umdrehen = wählen): 3 Gerichte, W
   await tap(B, `${card(0)} [data-wish][data-day="2"]`);
   await until(B, s => document.querySelector(`${s} [data-wish][data-day="2"]`).getAttribute("aria-pressed") === "true", "Wunschtag nicht wieder gesetzt", card(0));
   const links = await B.page.$$eval(`${card(0)} .vgo`, l => l.map(a => ({ href: a.href, label: a.getAttribute("aria-label"), target: a.target, w: a.getBoundingClientRect().width })));
-  expect(links.length === 2 && links.every(a => a.w >= 32 && (/#rezept=/.test(a.href) ? a.label === "Zum Rezept" : a.href.startsWith("https://") && a.target === "_blank" && /^(Rezept auf .+|Auf .+ suchen) ↗$/.test(a.label))), `🌐-Link zum Rezept vorne und hinten (${JSON.stringify(links)})`);
-  const bands = await B.page.$$eval(`${card(0)} .vband`, l => l.map(b => b.textContent));
-  expect(bands.length === 2 && bands[0] === bands[1] && /Min\./.test(bands[0]), `Titel und Beschreibung vorne und hinten gleich (${JSON.stringify(bands)})`);
+  expect(links.length === 1 && links.every(a => a.w >= 32 && (/#rezept=/.test(a.href) ? a.label === "Zum Rezept" : a.href.startsWith("https://") && a.target === "_blank" && /^(Rezept auf .+|Auf .+ suchen) ↗$/.test(a.label))), `🌐-Link zum Rezept vorne (${JSON.stringify(links)})`);
+  const back = await B.page.$eval(`${card(0)} .vback`, b => ({ w: b.getBoundingClientRect().width, days: [...b.querySelectorAll("[data-wish]")].map(x => Math.round(x.getBoundingClientRect().top)), cut: b.scrollHeight > b.clientHeight + 1, go: !!b.querySelector(".ab-go"), t: b.querySelector(".vt").textContent }));
+  expect(back.w > 300 && new Set(back.days).size === 1 && back.days.length === 8 && !back.cut && back.go && back.t === cand[0], `Rückseite nicht gross mit der ganzen Woche in einer Zeile (${JSON.stringify(back)})`);
   await shot(B, "02a-wochenwahl-rueckseite");
-  await tap(B, `${card(0)} .vback .vbt`); // irgendwo auf die Rückseite tippen = zurück aufs Bild
+  await tap(B, `${card(0)} .vback .ab-t`); // irgendwo auf die Rückseite tippen = zurück aufs Bild
   await until(B, s => !document.querySelector(s).classList.contains("open"), "Antippen dreht nicht zurück aufs Bild", card(0));
   expect(await isLiked(B, 0), "zurückdrehen hat abgewählt");
   await unlikeCard(B, 2);
@@ -1626,16 +1622,15 @@ await step(B, "Wochenwahl: alle haben gewählt → beim Öffnen direkt beim WG-R
 });
 
 let n0 = 0, shopNames = [];
-await step(B, "Bring! füllen: alle Artikel landen in Bring! «WG», Chip «✓ in Bring!»", async () => {
+await step(B, "Bring! füllen: alle Artikel landen in Bring! «WG»", async () => {
   await waitPushed(B);
   n0 = await ctaCount(B);
   shopNames = await B.page.$$eval("#shopList [data-shop]", l => l.map(b => b.dataset.shop)); // Einkaufszeilen (Abschnitt «Kaufen»)
-  expect(n0 > 5 && wg().length === 0, `Chip ${n0}, Bring! hat schon ${wg().length}`);
-  await clearToasts(B);
-  await B.page.$eval("#syncBtn", b => b.click()); // Chip oben ist weg (Joshua 16.12.), «Bring! füllen» läuft über denselben Knopf
-  await toastIs(B, new RegExp(`^${n0} Artikel in Bring! ✓`));
-  expect(wg().length === n0 && bring.H.items.length === 0, `Bring! WG ${wg().length}, Ferien ${bring.H.items.length}`);
-  await until(B, () => document.getElementById("ctaCount").textContent === "✓ in Bring!", "Chip zeigt nicht ✓");
+  expect(n0 > 5 && wg().length === 0, `zu kaufen ${n0}, Bring! hat schon ${wg().length}`);
+  await sendAll(B);
+  await toastIs(B, /auf Bring! ✓/);
+  expect(wg().length >= n0 && bring.H.items.length === 0, `Bring! WG ${wg().length}, Ferien ${bring.H.items.length}`);
+  expect((await ctaCount(B)) === 0, "nach dem Füllen steht noch etwas unter «Kaufen»");
   await shot(B, "04-bring-gefuellt");
 });
 
@@ -1643,22 +1638,14 @@ await step(B, "«Rückgängig» nach dem Füllen: neue Artikel wieder weg; nochm
   await tap(B, ".toast button");
   await toastIs(B, /Rückgängig gemacht/);
   expect(wg().length === 0, `noch ${wg().length} auf Bring!`);
-  await until(B, n => parseInt(document.getElementById("ctaCount").textContent, 10) === n, "Chip zählt nicht wieder", n0);
-  await clearToasts(B);
-  await B.page.$eval("#syncBtn", b => b.click()); // Chip oben ist weg (Joshua 16.12.), «Bring! füllen» läuft über denselben Knopf
-  await toastIs(B, /Artikel in Bring! ✓/);
-  expect(wg().length === n0, "nicht wieder gefüllt");
-});
-
-await step(B, "Nochmals füllen ohne Änderung: fragt nichts", async () => {
-  await clearToasts(B);
-  await B.page.$eval("#syncBtn", b => b.click()); // Chip oben ist weg (Joshua 16.12.), «Bring! füllen» läuft über denselben Knopf
-  await toastIs(B, /Alles schon auf Bring! ✓/);
-  expect(!(await isOpen(B, "dupDialog")), "Nachfrage offen");
+  await until(B, n => window.BF_APP.CORE.bringPayload(window.BF_APP.toBuyItems()).length === n, "«Kaufen» zählt nicht wieder", n0);
+  await sendAll(B);
+  await toastIs(B, /auf Bring! ✓/);
+  expect(wg().length >= n0, "nicht wieder gefüllt");
 });
 
 let foreign = "";
-await step(B, "Plan ändert sich + fremder Eintrag: Nachfrage mit Vorauswahl (Bot-Artikel an, fremde aus), «Abbrechen» sendet nichts", async () => {
+await step(B, "Plan ändert sich + fremder Eintrag: neue Mengen vorausgewählt, fremder Eintrag bleibt; «Rückgängig» = alte Mengen", async () => {
   // Jemand hat den Artikel selbst in Bring! eingetragen -> gehört ihm, nicht dem Bot
   const fi = wg().findIndex(x => shopNames.includes(x.name)); // ein Artikel, der in der Einkaufsliste genau so heisst
   expect(fi >= 0, "kein passender Artikel");
@@ -1666,54 +1653,44 @@ await step(B, "Plan ändert sich + fremder Eintrag: Nachfrage mit Vorauswahl (Bo
   wg().splice(fi, 1);
   for (const k of [...kv.keys()].filter(x => x.startsWith("bot:"))) { const o = kvJson(k); delete o[foreign.toLowerCase()]; kv.set(k, JSON.stringify(o)); }
   wg().push({ name: foreign, specification: "1 Packung" });
+  await B.page.evaluate(async () => { const a = window.BF_APP; a.setBringList(await a.api("/bring/list")); a.refresh(); });
   await choose(B, '.prow[data-i="0"] select.buf', "6");
-  await until(B, () => /mehr/.test(document.getElementById("ctaCount").textContent), "Chip zeigt keine Mehrmenge");
-  const snap = wgSnap();
-  await B.page.$eval("#syncBtn", b => b.click()); // Chip oben ist weg (Joshua 16.12.), «Bring! füllen» läuft über denselben Knopf
-  await until(B, () => document.getElementById("dupDialog").open, "Nachfrage erscheint nicht");
-  const rows = await B.page.$$eval("#dupList .duprow", l => l.map(r => ({ name: r.querySelector("b").textContent, on: r.querySelector("input").checked, foreign: r.textContent.includes("von jemand anderem") })));
-  const f = rows.find(r => r.name === foreign);
-  expect(f && f.foreign && !f.on, `fremder Eintrag ${foreign}: ${JSON.stringify(f)}`);
-  expect(rows.filter(r => !r.foreign).length > 0 && rows.filter(r => !r.foreign).every(r => r.on), "Bot-Artikel nicht vorausgewählt");
-  await shot(B, "05-nachfrage");
-  await dialogNoHScroll(B, "dupDialog");
-  await tap(B, "#dupCancelBtn");
-  await until(B, () => !document.getElementById("dupDialog").open, "Nachfrage bleibt offen");
-  await sleep(300);
-  expect(wgSnap() === snap, "trotz Abbrechen gesendet");
-});
-
-await step(B, "Nachfrage: fremden Eintrag dazu ankreuzen, «Senden», dann «Rückgängig» = alte Mengen", async () => {
-  const snap = wgSnap();
-  await clearToasts(B);
-  await B.page.$eval("#syncBtn", b => b.click()); // Chip oben ist weg (Joshua 16.12.), «Bring! füllen» läuft über denselben Knopf
-  await until(B, () => document.getElementById("dupDialog").open, "Nachfrage erscheint nicht");
-  const i = await B.page.$$eval("#dupList .duprow", (l, n) => l.findIndex(r => r.querySelector("b").textContent === n), foreign);
-  await tap(B, `#dupList [data-dup="${i}"]`);
-  await until(B, i => document.querySelector(`#dupList [data-dup="${i}"]`).checked, "Ankreuzen klappt nicht", i);
-  await tap(B, "#dupSendBtn");
-  await toastIs(B, /Artikel in Bring! ✓/);
-  const spec = wg().find(x => x.name === foreign).specification;
-  expect(spec.startsWith("1 Packung + "), `fremde Menge nicht ergänzt: ${spec}`);
-  expect(wgSnap() !== snap && wg().length === n0, "Mengen nicht geändert / Artikel dazu");
+  await until(B, () => window.BF_APP.toBuyItems().some(it => it.now), "Mehrmenge fehlt unter «Kaufen»");
+  const snap = wgSnap(), len = wg().length;
+  await sendAll(B);
+  await toastIs(B, /auf Bring! ✓/);
+  expect(wg().find(x => x.name === foreign).specification === "1 Packung", "fremder Eintrag geändert");
+  expect(wgSnap() !== snap && wg().length === len, "Mengen nicht geändert / Artikel dazu");
   await tap(B, ".toast button");
   await toastIs(B, /Rückgängig gemacht/);
   expect(wgSnap() === snap, "Rückgängig stellt die alten Mengen nicht her");
   await choose(B, '.prow[data-i="0"] select.buf', "2");
 });
 
-await step(B, "Einkauf verbunden: Zeile «Auf Bring!» antippen = weg, in «Kaufen» antippen = wieder drauf; fremder Eintrag bleibt", async () => {
+await step(B, "Einkauf verbunden: Zeile «Auf Bring!» antippen = weg, nochmals = zurück, in «Kaufen» antippen = wieder drauf; fremder Eintrag bleibt", async () => {
   await goTab(B, "shop");
   await tap(B, '#tab-shop .seg [data-filter="onBring"]');
   await until(B, () => document.querySelectorAll("#shopList [data-shop]").length > 0, "nichts auf Bring!");
   const names = await B.page.$$eval("#shopList [data-shop]", l => l.map(b => b.dataset.shop));
   const pick = names.find(n => wg().some(x => x.name === n) && wg().filter(x => x.name.toLowerCase().includes(n.toLowerCase()) || n.toLowerCase().includes(x.name.toLowerCase())).length === 1 && n !== foreign);
   expect(pick, "keine eindeutige Zeile gefunden");
-  const len = wg().length;
+  const len = wg().length, specBefore = wg().find(x => x.name === pick).specification;
   await clearToasts(B);
   await tap(B, `#shopList [data-shop="${pick}"]`);
   await toastIs(B, /von Bring! genommen/);
   expect(wg().length === len - 1 && !wg().some(x => x.name === pick), `${pick} noch auf Bring!`);
+  // vertippt? Die Zeile bleibt stehen, nochmals antippen legt den Artikel mit derselben Angabe zurück (Joshua 29.12.)
+  const row = `#shopList [data-shop="${pick}"]`;
+  await until(B, s => /weggenommen/.test((document.querySelector(s) || {}).textContent || ""), "weggenommene Zeile bleibt nicht stehen", row);
+  await shot(B, "06-einkauf-weggenommen");
+  await clearToasts(B);
+  await tap(B, row);
+  await toastIs(B, /auf Bring! ✓/);
+  expect((wg().find(x => x.name === pick) || {}).specification === specBefore, `${pick} nicht mit «${specBefore}» zurück auf Bring!`);
+  await until(B, s => document.querySelector(s).classList.contains("on"), "Zeile nicht wieder drauf", row);
+  await clearToasts(B);
+  await tap(B, row);
+  await toastIs(B, /von Bring! genommen/);
   await tap(B, '#tab-shop .seg [data-filter="toBuy"]');
   await clearToasts(B);
   await tap(B, `#shopList [data-shop="${pick}"]`); // vormerken: durchgestrichen, noch nicht auf Bring!
@@ -1869,18 +1846,15 @@ await step(B, "Herunterziehen holt den neueren Plan eines anderen Handys", async
   await until(B, () => document.querySelector('.prow[data-i="6"] .t').textContent === "Fondue vom anderen Handy", "neuer Plan nicht geladen");
 });
 
-await step(B, "WG-Server nicht erreichbar: «Bring! füllen» zeigt Fehler und die Übergabe (Teilen/Kopieren)", async () => {
+await step(B, "WG-Server nicht erreichbar: Senden zeigt den Fehler, die Auswahl bleibt offen", async () => {
   await choose(B, '.prow[data-i="1"] select.buf', "4");
   B.offline = true;
   B.allow.push(/net::ERR|Failed to load resource|Failed to fetch/);
   await clearToasts(B);
-  await B.page.$eval("#syncBtn", b => b.click()); // Chip oben ist weg (Joshua 16.12.), «Bring! füllen» läuft über denselben Knopf
+  await sendAll(B);
   await toastIs(B, /^Bring!: /);
-  await until(B, () => document.getElementById("handoffDialog").open, "Übergabe erscheint nicht");
-  await shot(B, "08-offline-uebergabe");
-  await tap(B, "#copyOnlyBtn");
-  await toastIs(B, /Artikel kopiert/);
-  await closeDialog(B, "handoffDialog");
+  expect(await isOpen(B, "compareDialog"), "Auswahl ist weg");
+  await closeDialog(B, "compareDialog");
   B.offline = false;
   await waitPushed(B); // Plan-Änderung geht beim nächsten Mal mit
   await choose(B, '.prow[data-i="1"] select.buf', "2");
@@ -1976,7 +1950,7 @@ await step(B, "Rezepte-Tab: Link einfügen → Zutaten geholt, Personen anpassen
   await openMenu(B, 3);
   await typeInto(B, "#msearch", "Kürbis-Lasagne");
   await until(B, () => !!document.querySelector("#mlist [data-id^='custom-']"), "eigenes Rezept nicht in der Suche");
-  await tap(B, "#mlist [data-id^='custom-']");
+  await pickMenu(B, "#mlist .mcard[data-id^='custom-']");
   const ctaBefore = await ctaCount(B);
   const amt = () => document.querySelector('.prow[data-i="3"] .ing b') ? document.querySelector('.prow[data-i="3"] .ing b').textContent : "";
   await tap(B, '.prow[data-i="3"] .pday');
@@ -2018,13 +1992,14 @@ await step(B, "Geteilte Rezepte: eigene gehen standardmässig an alle WGs, Rezep
   kv.set("shared:index", JSON.stringify([...(kvJson("shared:index") || []), "sonnenhof"]));
   kv.set("shared:sonnenhof", JSON.stringify({ name: "Sonnenhof", updated: 1, recipes: [{ id: "custom-9", title: "Sonnenhof-Curry", diet: "vegi", servings: 4, prep_time_min: 30, ingredients: [{ name: "Kichererbsen", amount: "400", unit: "g" }], season_months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }] }));
   await goTab(B, "wg");
-  await tap(B, "#syncNowBtn");
+  await goTab(B, "plan");
+  await pullDown(B);
   await until(B, () => (JSON.parse(localStorage.getItem("bringfrisch_shared_recipes") || "[]")).some(r => r.title === "Sonnenhof-Curry"), "geteiltes Rezept nicht abgeholt");
   await goTab(B, "plan");
   await openMenu(B, 3);
   await typeInto(B, "#msearch", "Sonnenhof");
   await until(B, () => !!document.querySelector('#mlist [data-id="x-sonnenhof-custom-9"]'), "Rezept der anderen WG fehlt im Menü-Blatt");
-  await tap(B, '#mlist [data-id="x-sonnenhof-custom-9"]');
+  await pickMenu(B, '#mlist .mcard[data-id="x-sonnenhof-custom-9"]');
   await until(B, () => document.querySelector('.prow[data-i="3"] .t').textContent === "Sonnenhof-Curry", "Rezept der anderen WG nicht eingeplant");
   // neues eigenes Rezept: «Mit allen WGs teilen» ist vorgewählt
   await newByHand(B, 3);
@@ -2063,19 +2038,9 @@ await step(B, "Plan verschieben: Gericht lange drücken (hebt sich, wackelt), au
   await t.touchEnd();
   await sleep(150);
   expect((await text(B, '.prow[data-i="2"] .t')) === t2, "Loslassen daneben hat etwas geändert");
-  // Issue #29: aufgeklappten Tag nach links wischen = Menü wechseln
-  if (!(await B.page.$eval('.prow[data-i="3"]', r => r.classList.contains("open")))) await tap(B, '.prow[data-i="3"] .pday');
-  await until(B, () => document.querySelector('.prow[data-i="3"]').classList.contains("open"), "Tag 3 geht nicht auf");
-  const [x3, y3] = await box('.prow[data-i="3"] .t');
-  await t.touchStart(x3 + 60, y3);
-  for (let k = 1; k <= 6; k++) { await t.touchMove(x3 + 60 - k * 25, y3 + 2); await sleep(15); }
-  await t.touchEnd();
-  await until(B, () => document.getElementById("msheet").classList.contains("show") && /^Do: Menü wechseln/.test(document.getElementById("msheetTitle").textContent), "nach links wischen öffnet «Menü wechseln» nicht");
-  await tap(B, "#msheetClose");
-  await until(B, () => !document.getElementById("msheet").classList.contains("show"), "✕ schliesst nicht");
 });
 
-await step(B, "Gekocht: heute nach rechts wischen = gekocht (Zeile hängt am Finger, Feld «Gekocht»), nach links = zurück, nach links offen = Menü", async () => {
+await step(B, "Gekocht: heute nach rechts wischen = gekocht (Zeile hängt am Finger, Feld «Gekocht»), nach links = zurück", async () => {
   await goTab(B, "plan");
   const today = await B.page.evaluate(() => (new Date().getDay() + 6) % 7);
   const row = `.prow[data-i="${today}"]`;
@@ -2102,14 +2067,8 @@ await step(B, "Gekocht: heute nach rechts wischen = gekocht (Zeile hängt am Fin
   expect((await text(B, "#secTitle")) === "Wochenplan", "Woche hat gewechselt");
 });
 
-await step(B, "Menü tauschen (Blatt «Tauschen mit»), Einkauf nach Gericht, «Beliebt bei euch» zuoberst", async () => {
+await step(B, "Einkauf nach Gericht, «Beliebt bei euch» zuoberst", async () => {
   await goTab(B, "plan");
-  const t0 = await text(B, '.prow[data-i="0"] .t'), t1 = await text(B, '.prow[data-i="1"] .t');
-  await openMenu(B, 0);
-  await until(B, () => document.getElementById("msheet").classList.contains("show") && document.querySelectorAll("#mswap [data-swap]").length === 6, "«Tauschen mit» fehlt im Blatt");
-  await tap(B, '#mswap [data-swap="1"]');
-  await until(B, ([a, b]) => document.querySelector('.prow[data-i="0"] .t').textContent.trim() === b && document.querySelector('.prow[data-i="1"] .t').textContent.trim() === a, "Mo ↔ Di nicht getauscht", [t0, t1]);
-  await toastIs(B, /getauscht/);
   await goTab(B, "shop");
   // dieses Handy hat schon alles auf Bring! gefüllt -> «Auf Bring!» zeigt die Gerichte
   await tap(B, '#tab-shop .seg [data-filter="onBring"]');
@@ -2121,22 +2080,21 @@ await step(B, "Menü tauschen (Blatt «Tauschen mit»), Einkauf nach Gericht, «
   const pop = await B.page.evaluate(() => JSON.parse(localStorage.getItem("bringfrisch_popular") || "null"));
   expect(pop && Object.keys(pop.weeks || {}).length > 0, `Beliebtheit nicht vom WG-Server geholt: ${JSON.stringify(pop)}`);
   await openMenu(B, 2);
-  await until(B, () => document.querySelector("#mlist .msec")?.textContent === "Beliebt bei euch" && /♥|\d/.test(document.querySelector("#mlist .opt").textContent), "«Beliebt bei euch» steht nicht oben");
+  await until(B, () => document.querySelector("#mlist .msec")?.textContent === "Beliebt bei euch" && /♥|\d/.test(document.querySelector("#mlist .mcard").textContent), "«Beliebt bei euch» steht nicht oben");
   await tap(B, "#msheetClose");
   await until(B, () => !document.getElementById("msheet").classList.contains("show"), "✕ schliesst nicht");
 });
 
 let inviteLink = "";
-await step(B, "Mitbewohner einladen: Link erstellen (PIN nur verschlüsselt beim WG-Server), WhatsApp + Kopieren", async () => {
+await step(B, "Mitbewohner einladen: Link erstellen (PIN nur verschlüsselt beim WG-Server), «Link senden»", async () => {
   await goTab(B, "wg");
   await tap(B, "#inviteBtn");
   await until(B, () => document.getElementById("inviteDialog").open && /#join=/.test(document.getElementById("inviteLink").textContent) && !document.getElementById("inviteActions").hidden, "Einladungslink wird nicht erstellt");
   inviteLink = await text(B, "#inviteLink");
   const invKeys = [...kv.keys()].filter(k => k.startsWith("inv:"));
   expect(invKeys.length === 1 && !kv.get(invKeys[0]).includes(PIN), "Einladung beim WG-Server fehlt oder enthält den PIN");
-  expect(/^https:\/\/wa\.me\/\?text=/.test(await B.page.$eval("#inviteWa", a => a.href)) && decodeURIComponent(await B.page.$eval("#inviteWa", a => a.href)).includes(inviteLink), "WhatsApp-Link enthält die Einladung nicht");
-  await tap(B, "#inviteCopy");
-  await until(B, l => window.__clip === l, "Link nicht kopiert", inviteLink);
+  await tap(B, "#inviteSend"); // ohne Teilen-Blatt (headless) wird kopiert
+  await until(B, l => (window.__clip || "").includes(l), "Link nicht kopiert", inviteLink);
   await shot(B, "12-einladen");
   await closeDialog(B, "inviteDialog");
 });
@@ -2182,7 +2140,7 @@ await step(C, "Offenen Tag planen: Gericht wählen, Plan der KW 47 beim WG-Serve
   await openMenu(C, 0);
   await until(C, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
   const pid = await C.page.$eval("#mlist .mcard[data-id]", e => e.dataset.id);
-  await tap(C, "#mlist .mcard[data-id]");
+  await pickMenu(C, "#mlist .mcard[data-id]");
   // über die Id: ein Grundrezept heisst im Plan «… mit Lauch» (Add-on Saison)
   await until(C, pid => String(window.BF_APP.state.plan[0].id) === pid && !document.querySelector('.prow[data-i="0"]').classList.contains("unplanned"), "Tag nicht geplant", pid);
   const t = await text(C, '.prow[data-i="0"] .t');
