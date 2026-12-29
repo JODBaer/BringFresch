@@ -33,13 +33,24 @@
     const reg = await navigator.serviceWorker.ready;
     return reg.pushManager.getSubscription();
   }
-  async function sendPrefs() {
+  async function sendPrefs(onlyNew) {
     const p = P();
     if (!p.on || !app.connected()) return;
     const sub = await currentSub();
     if (!sub) return;
     const market = p.marketOn && p.market && p.market.name && p.market.day != null ? p.market : null;
-    await app.api("/push", { method: "PUT", body: { id: p.id, member: load(ME_KEY, null), sub: sub.toJSON(), prefs: { ...p.prefs, market } } });
+    const body = { id: p.id, member: load(ME_KEY, null), sub: sub.toJSON(), prefs: { ...p.prefs, market } };
+    if (onlyNew && p.sent === JSON.stringify(body)) return;
+    await app.api("/push", { method: "PUT", body });
+    put({ ...P(), sent: JSON.stringify(body) }); // was der Server von diesem Handy weiss
+  }
+  const subscribe = (reg, key) => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+  // Beim Start: hat der Browser das Abo erneuert oder verloren, oder kam eine Änderung nie an (kein Netz)? Sonst stünde
+  // hier «an», und es käme nie mehr eine Meldung. Unverändert = kein Aufruf.
+  async function checkSub() {
+    if (!P().on || !supported() || !app.connected() || Notification.permission !== "granted") return;
+    if (!(await currentSub())) await subscribe(await navigator.serviceWorker.ready, (await app.api("/push/key")).key);
+    await sendPrefs(true);
   }
   let sendTimer = null;
   const sendSoon = () => { clearTimeout(sendTimer); sendTimer = setTimeout(() => sendPrefs().catch(e => toast(e.message)), 600); };
@@ -55,7 +66,7 @@
     try {
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
-      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+      if (!sub) sub = await subscribe(reg, key);
       const p = P();
       p.on = true;
       p.id = p.id || `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -70,13 +81,14 @@
   async function disable() {
     const p = P();
     p.on = false;
+    p.sent = null;
     put(p);
     render();
-    try {
-      if (app.connected() && p.id) await app.api("/push/off", { method: "POST", body: { id: p.id } });
-      const sub = await currentSub();
-      if (sub) await sub.unsubscribe();
-    } catch (e) { /* offline: Server räumt beim nächsten Senden auf (410) */ }
+    // Beides unabhängig: ohne Netz endet wenigstens das Abo im Browser, der Server räumt beim nächsten Senden auf (410)
+    await Promise.allSettled([
+      app.connected() && p.id ? app.api("/push/off", { method: "POST", body: { id: p.id } }) : null,
+      currentSub().then(sub => sub && sub.unsubscribe()),
+    ]);
     toast("Benachrichtigungen ausgeschaltet");
   }
 
@@ -263,6 +275,6 @@
     return true;
   }
 
-  Object.assign(app, { renderPush: render, renderNudge, pushSendPrefs: sendPrefs, openFromUrl });
+  Object.assign(app, { renderPush: render, renderNudge, pushSendPrefs: () => sendPrefs(), pushCheck: checkSub, openFromUrl });
   app.subscribe(render);
 })();

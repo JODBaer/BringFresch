@@ -1596,6 +1596,36 @@ await step(B, "Benachrichtigungen: Einschalten (pro Handy), Markt/Hof suchen (Or
   await tap(B, '.bnav [data-tab="plan"]');
 });
 
+await step(B, "Benachrichtigungen: Browser hat das Abo verloren → beim Start neu; ohne Netz ausschalten beendet das Abo trotzdem", async () => {
+  const neu = await fakePushSub("jo-neu");
+  await B.page.evaluate(s => {
+    Object.defineProperty(Notification, "permission", { get: () => "granted", configurable: true });
+    window.__pushHas = null;
+    const fake = { endpoint: s.endpoint, toJSON: () => s, unsubscribe: async () => { window.__pushHas = null; return true; } };
+    const pm = { getSubscription: async () => window.__pushHas, subscribe: async () => (window.__pushHas = fake) };
+    Object.defineProperty(navigator.serviceWorker, "ready", { get: () => Promise.resolve({ pushManager: pm }), configurable: true });
+  }, neu);
+  const mine = () => (kvJson("push") || { subs: [] }).subs.filter(s => s.member === "jo");
+  await B.page.evaluate(() => window.BF_APP.pushCheck()); // läuft bei jedem Start (app_start.js)
+  expect(mine().length === 1 && mine()[0].endpoint === neu.endpoint && mine()[0].prefs.market.name === "Hof Meier", "neues Abo nicht beim WG-Server");
+  const calls = await B.page.evaluate(async () => {
+    const f = window.fetch; let n = 0;
+    window.fetch = (...a) => { n++; return f(...a); };
+    await window.BF_APP.pushCheck();
+    window.fetch = f;
+    return n;
+  });
+  expect(calls === 0, "unverändertes Abo darf den Server nicht fragen");
+  await goTab(B, "wg");
+  await B.page.evaluate(() => { window.__f = window.fetch; window.fetch = () => Promise.reject(new TypeError("Failed to fetch")); });
+  await tap(B, "#pushToggle");
+  await until(B, () => document.getElementById("pushToggle").textContent === "Einschalten" && window.__pushHas === null, "Abo im Browser läuft ohne Netz weiter");
+  await B.page.evaluate(() => { window.fetch = window.__f; });
+  await tap(B, "#pushToggle");
+  await until(B, () => document.getElementById("pushState").textContent === "an · für dich", "nicht wieder eingeschaltet");
+  await tap(B, '.bnav [data-tab="plan"]');
+});
+
 await step(B, "Wochenwahl: «Noch offen», «👋 Lukas anstupsen» (Lukas hat Meldungen, Joshua nicht), danach «Heute angestupst»", async () => {
   await workerCall("/push", { method: "PUT", body: JSON.stringify({ id: "phone-lukas-ui", member: "lukas", sub: await fakePushSub("lukas"), prefs: {} }) });
   const before = pushSent.length;

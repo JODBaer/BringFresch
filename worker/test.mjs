@@ -670,10 +670,11 @@ check(snap3["w:sonnenhof:plan"] && !snap3["lock:sonnenhof"], `Sicherung enthält
     const plain = new Uint8Array(await sub.decrypt({ name: "AES-GCM", iv: nonce }, await sub.importKey("raw", cek, "AES-GCM", false, ["decrypt"]), ct));
     return JSON.parse(new TextDecoder().decode(plain.slice(0, plain.lastIndexOf(2))));
   }
-  let inbox = [], gone = "";
+  let inbox = [], gone = "", bringDown = false;
   const before = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     if (String(url).startsWith("https://fcm.googleapis.com/")) { inbox.push({ url: String(url), init }); return new Response(null, { status: String(url) === gone ? 410 : 201 }); }
+    if (bringDown && String(url).includes("getbring.com")) return new Response("kaputt", { status: 503 });
     return before(url, init);
   };
   const got = async ph => Promise.all(inbox.filter(m => m.url === ph.endpoint).map(m => open(ph, m.init.body)));
@@ -728,6 +729,13 @@ check(snap3["w:sonnenhof:plan"] && !snap3["lock:sonnenhof"], `Sicherung enthält
   check(nd.sent.join() === "lukas", "am nächsten Tag geht es wieder");
   inbox = [];
 
+  // Anstupser am Abend, danach noch in der Nacht gewählt: am Morgen kein «wartet noch auf dich» mehr
+  await pcall("/week/2026-W49/nudge", { method: "POST", body: { from: "leonie", to: ["lukas", "joshua"] }, now: "2026-11-24T20:30:00Z" });
+  await pcall("/week/2026-W49/vote/lukas", { method: "PUT", body: { likes: ["a"] }, now: "2026-11-24T21:00:00Z" });
+  await pushCron(at("2026-11-25T07:00:00Z"));
+  check(!(await got(U)).some(m => /stupst/.test(m.title)) && (await got(A)).some(m => /stupst/.test(m.title)), "Anstupser aus der Ruhezeit: nur noch an die, die inzwischen nicht gewählt haben");
+  inbox = [];
+
   // Letzte Stimme: alle
   await pcall("/week/2026-W48/vote/lukas", { method: "PUT", body: { likes: ["a"] } });
   inbox = [];
@@ -743,6 +751,10 @@ check(snap3["w:sonnenhof:plan"] && !snap3["lock:sonnenhof"], `Sicherung enthält
   gone = L.endpoint;
   await pushCron(at("2026-11-20T17:45:00Z"));
   check(!inbox.length, "18:45: noch nicht");
+  bringDown = true;
+  await pushCron(at("2026-11-20T18:00:00Z"));
+  bringDown = false;
+  check(!inbox.length && !JSON.parse(store.get("push")).subs.some(s => s.sentMarket), "Bring! antwortet um 19:00 nicht: Erinnerung gilt nicht als erledigt, der nächste Lauf versucht es wieder");
   await pushCron(at("2026-11-20T18:00:00Z"));
   const m1 = await got(A);
   check(m1.length === 1 && m1[0].title === "Morgen Markt Robenhausen 8–11" && /auf Bring!/.test(m1[0].body) && m1[0].open === "einkauf", "19:00: «Morgen Markt Robenhausen 8–11» mit Bring!-Liste");
