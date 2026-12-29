@@ -123,10 +123,11 @@ check((ics.match(/BEGIN:VEVENT/g) || []).length >= 1, `${(ics.match(/BEGIN:VEVEN
 
 log("\n[5] Bring! füllen");
 const before = (await api("/bring/list")).items;
-const n = parseInt($("ctaCount").textContent.replace(/\D/g, ""), 10);
+const n = W.BF_APP.toBuyItems().length;
 check(n > 0, `${n} Artikel zu kaufen`);
-$("syncBtn").click();
-for (let i = 0; i < 80 && $("syncBtn").disabled !== false; i++) await wait(250);
+W.BF_APP.openCompare();
+$("compareSendBtn").click();
+for (let i = 0; i < 80 && $("compareDialog").open; i++) await wait(250);
 await wait(1500);
 const after = (await api("/bring/list")).items;
 const added = after.filter(x => !before.includes(x));

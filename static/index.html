@@ -37,7 +37,6 @@
     <!-- Name (Issue #71, Joshua 24.12.): BringFresh ist der Anker, klein daneben Latein; erklärt im Willkommen und unter «Über BringFresh» -->
     <span class="latin" lang="la">FerObsonia<br>hebdomadis</span>
     <div class="acts">
-      <button class="bringchip" id="syncBtn" type="button" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42a.25.25 0 0 1-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span id="ctaCount"></span></button>
     </div>
   </header>
   <div class="ptr g" id="ptr" aria-hidden="true"><i></i></div>
@@ -65,7 +64,6 @@
       <div class="card" id="shopList"></div>
       <div class="row">
         <button class="btn" id="openStaplesBtn" type="button">Grundvorrat verwalten</button>
-        <button class="btn" id="copyListBtn" type="button">Liste kopieren</button>
       </div>
       <!-- der eine Bring!-Knopf (Entwurf einkauf-sublime.html): öffnet die Gegenüberstellung; nach dem Senden 10 s «Rückgängig» -->
       <button type="button" class="shopfab" id="shopFab"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42a.25.25 0 0 1-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg><span id="shopFabL">Auf Bring!</span> <b id="shopFabN">0</b></button>
@@ -111,7 +109,7 @@
             <b id="bringListName">Noch nicht verbunden</b>
             <span class="set-status"><span id="syncStatus"></span><span id="settingsState"></span></span>
           </div>
-          <button class="btn" type="button" id="syncNowBtn">Abgleichen</button>
+          <button class="btn" type="button" id="connectBtn" hidden>Verbinden</button>
         </div>
       </div>
 
@@ -119,10 +117,6 @@
         <div class="set-row set-line" id="meRow">
           <label for="meSelect">Du bist<small>Nur auf diesem Handy · dein Kreis im Plan ist umrandet</small></label>
           <select id="meSelect"></select>
-        </div>
-        <div class="set-row">
-          <span class="set-sub">Wer isst wann? <small>+ Gäste pro Tag</small></span>
-          <div class="table-wrap"><table id="attendance"></table></div>
         </div>
       </div>
 
@@ -146,10 +140,6 @@
         <div class="set-row set-line" id="inviteRow" hidden>
           <span>Mitbewohner einladen<small>Link per WhatsApp senden – kein WG-Name, kein PIN abtippen</small></span>
           <button class="btn dark" type="button" id="inviteBtn">Einladen</button>
-        </div>
-        <div class="set-row set-line">
-          <span>Wochenwahl<small>14 Saison-Gerichte, alle stimmen ab</small></span>
-          <button class="btn" type="button" id="setVoteBtn">Öffnen</button>
         </div>
         <div class="set-row set-line">
           <label for="dinnerTime">Znacht um<small>Für den Kalender</small></label>
@@ -259,10 +249,6 @@
           <span class="set-sub">Hintergrund <small>nur auf diesem Handy</small></span>
           <div class="swatches" id="bgPick" role="group" aria-label="Hintergrund"></div>
         </div>
-        <div class="set-row" id="aiRow">
-          <span class="set-sub">Deine Lieblings-KI <small>für «Foto mit KI»: liest Rezepte von Fotos und Screenshots</small></span>
-          <div class="mgroup" id="aiPick" role="group" aria-label="Lieblings-KI"></div>
-        </div>
       </div>
 
       <p class="label">Verbindung <small>WG-Server und Bring!-Liste</small></p>
@@ -287,7 +273,7 @@
       <p class="label">Über BringFresh</p>
       <div class="card">
         <div class="set-row set-line"><span>Woher der Name?<small>«FerObsonia hebdomadis» ist Latein für «Bring die Einkäufe der Woche!». Bisher hiess die App Obsonare, das heisst «Essen einkaufen».</small></span></div>
-        <div class="set-row set-line" id="versionCard"><span>BringFresh <b id="appVersionTop"></b><small id="updateState"></small></span><button class="btn dark" type="button" id="updateBtn">Aktualisieren</button></div>
+        <div class="set-row set-line" id="versionCard"><span>BringFresh <b id="appVersionTop"></b><small id="updateState"></small></span><button class="btn dark" type="button" id="updateBtn" hidden>Laden</button></div>
         <div class="set-row set-line"><span>Quellcode &amp; Fehler melden<small>GitHub</small></span><span class="set-btns"><a class="btn" id="issueLink" href="#" target="_blank" rel="noopener" aria-label="Neues Issue auf GitHub schreiben">Issue ↗</a><a class="btn" id="repoLink" href="#" target="_blank" rel="noopener">Öffnen ↗</a></span></div>
         <div class="set-row set-line" id="donateRow" hidden><span>Gefällt dir BringFresh?<small>Kleiner Beitrag via Wise</small></span><a class="btn dark" id="donateLink" href="#" target="_blank" rel="noopener" style="text-decoration:none">Spenden ↗</a></div>
         <div class="set-row"><span class="set-sub">Impressum</span>
@@ -331,7 +317,6 @@
       </div>
     </div>
     <div class="websearch" data-ws="msearch" hidden></div>
-    <div class="mswap" id="mswap" role="group" aria-label="Gericht mit einem anderen Tag tauschen"></div>
     <div class="mswap" id="mseason" role="group" aria-label="Gemüse vom Monat wählen" hidden></div>
     <div class="mlist" id="mlist" role="listbox" aria-label="Menüs"></div>
   </div>
@@ -357,7 +342,7 @@
           <div class="vote-grid" id="voteGrid"></div>
           <div class="row">
             <button class="btn" type="button" id="voteShuffleBtn">🔀 Neu mischeln</button>
-            <button class="btn" type="button" id="voteNewBtn">＋ Neues Rezept</button>
+            <button class="btn" type="button" id="voteNewBtn">＋ Einfügen</button>
           </div>
         </section>
         <p class="label" style="padding-top:6px" id="voteRankLabel">WG-Ranking <small id="voteWho"></small></p>
@@ -524,19 +509,6 @@
   </dialog>
 
   <!-- Schon auf Bring!: nachfragen -->
-  <dialog id="dupDialog">
-    <div class="sheet">
-      <div class="sheet-head">
-        <div><h2>Schon auf Bring!</h2><p id="dupText"></p></div>
-      </div>
-      <div class="sheet-body" style="display:flex;flex-direction:column;gap:10px">
-        <div id="dupList" style="display:flex;flex-direction:column;gap:8px"></div>
-        <button class="btn primary" type="button" id="dupSendBtn">Senden</button>
-        <button class="btn" type="button" id="dupCancelBtn">Abbrechen – nichts senden</button>
-      </div>
-    </div>
-  </dialog>
-
   <!-- Erster Start in 3 Schritten (Entwurf docs/design/erster-start-entwurf.html): Einladungslink oder WG-Name + PIN,
        «Wer bist du?», Bring! verbinden (nur ohne Liste), deine erste Woche (app_einladen.js) -->
   <dialog id="welcomeDialog" class="full">
@@ -614,15 +586,12 @@
       <div class="sheet-body">
         <p class="invite-link" id="inviteLink"></p>
         <div class="invite-actions" id="inviteActions" hidden>
-          <a class="btn primary" id="inviteWa" target="_blank" rel="noopener">Per WhatsApp senden</a>
-          <button class="btn" type="button" id="inviteShare">Teilen …</button>
-          <button class="btn" type="button" id="inviteCopy">Link kopieren</button>
+          <button class="btn primary" type="button" id="inviteSend">Link senden</button>
         </div>
       </div>
     </div>
   </dialog>
 
-  <!-- Bring! Übergabe (Fallback ohne Sync) -->
   <dialog id="hofDialog">
     <div class="sheet">
       <div class="sheet-head">
@@ -639,22 +608,6 @@
         <div id="hofGroups"></div>
         <div class="hofgoogle" id="hofGoogle"></div>
         <p class="hint hofnote" id="hofNote">Öffnungszeiten aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL) – können veraltet sein. Die besonderen Märkte pflegen wir von Hand.</p>
-      </div>
-    </div>
-  </dialog>
-  <dialog id="handoffDialog">
-    <div class="sheet">
-      <div class="sheet-head">
-        <div><h2>An Bring! übergeben</h2><p id="handoffSubtitle"></p></div>
-        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
-      </div>
-      <div class="sheet-body">
-        <pre class="preview" id="handoffPreview"></pre>
-        <button class="btn primary" type="button" id="shareListBtn">Teilen …</button>
-        <div class="row">
-          <button class="btn" type="button" id="copyOpenBringBtn">Kopieren &amp; Bring! öffnen</button>
-          <button class="btn" type="button" id="copyOnlyBtn">Nur kopieren</button>
-        </div>
       </div>
     </div>
   </dialog>

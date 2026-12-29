@@ -2,17 +2,17 @@
 
 *Reiter Rezepte = «Alle Rezepte» (Joshua 14.11. / 25.11., Entwurf docs/design/review-2511-entwurf.html):*
 
-`static/app_alle.js` · 239 Zeilen · Platz 17 von 24 in der Ladereihenfolge
+`static/app_alle.js` · 258 Zeilen · Platz 17 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
 - [app.js](app.md) (27): `CORE`, `DATA`, `DAYS`, `DIET_LABEL`, `MONTHS`, `STORE`, `allRecipes`, `canPlanNext`, `canViewNext`, `currentMonth`, `emptyDay`, `esc`, `inSeason`, `isoWeek`, `load`, `makeDay`, `meMember`, `plusWeek`, `recipeHref`, `recipeLinkLabel`, `refresh`, `save`, `savePlan`, `shownWeek`, `state`, `subscribe`, `toast`
-- [app_wahl.js](app_wahl.md) (2): `imgSpan`, `watchImages`
+- [app_wahl.js](app_wahl.md) (3): `imgSpan`, `redrawMore`, `watchImages`
+- [app_plan.js](app_plan.md) (3): `countDish`, `setWeekView`, `sheetOptions`
 - [app_rezepte.js](app_rezepte.md) (2): `openRecipeForm`, `renderSites`
-- [app_plan.js](app_plan.md) (2): `countDish`, `setWeekView`
 - [app_sync.js](app_sync.md) (1): `connected`
-- [core.js](core.md) (14): `RECIPE_FILTERS`, `RECIPE_SORTS`, `activeMin`, `inSeason`, `ingredientCount`, `isoWeek`, `mainVeg`, `plusWeek`, `recipeFilter`, `recipeGroups`, `recipeMatches`, `seasonChoices`, `totalMin`, `withSeason`
-- [store.js](store.md): `RECIPE_SORT_KEY`
+- [core.js](core.md) (15): `RECIPE_FILTERS`, `RECIPE_SORTS`, `activeMin`, `cleanIngredient`, `inSeason`, `ingredientCount`, `isoWeek`, `mainVeg`, `plusWeek`, `recipeFilter`, `recipeGroups`, `recipeMatches`, `seasonChoices`, `totalMin`, `withSeason`
+- [store.js](store.md): `RECIPE_FILTER_KEY`, `RECIPE_SORT_KEY`
 
 ## Wird benutzt von
 
@@ -24,9 +24,9 @@
 
 ## Bietet an (BF_APP)
 
-`renderRecipes`, `recipeCards`, `filterChips`, `sections`, `sortMode`, `sortOptions`, `sortLabel`
+`renderRecipes`, `recipeCards`, `openCard`, `backHead`, `backIngs`, `goLink`, `filter`, `filterChips`, `sections`, `sortMode`, `sortOptions`, `sortLabel`
 
-Von keiner anderen Datei benutzt: `filterChips`, `sections`, `sortMode`, `sortOptions`, `sortLabel`
+Von keiner anderen Datei benutzt: `openCard`, `backHead`, `backIngs`, `goLink`, `filter`, `filterChips`, `sections`, `sortMode`, `sortOptions`, `sortLabel`
 
 ---
 Zurück: [App-Karte](../app-karte.md)

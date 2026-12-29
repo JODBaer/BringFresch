@@ -2,7 +2,7 @@
 
 *Wochenwahl (Memory): 14 Saison-Gerichte, Stimmen der WG, Bilder, Top 7 -> Plan, Pop-up beim Start.*
 
-`static/app_wahl.js` · 594 Zeilen · Platz 16 von 24 in der Ladereihenfolge
+`static/app_wahl.js` · 574 Zeilen · Platz 16 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -12,7 +12,7 @@
 - [app_push.js](app_push.md) (2): `pushSendPrefs`, `renderNudge`
 - [app_alle.js](app_alle.md) (1): `recipeCards`
 - [app_einstellungen.js](app_einstellungen.md) (1): `renderMembers`
-- [app_rezepte.js](app_rezepte.md) (1): `openRecipeForm`
+- [app_rezepte.js](app_rezepte.md) (1): `renderSites`
 - [app_schritt.js](app_schritt.md) (1): `renderStep`
 - [core.js](core.md) (23): `assignDays`, `backupRecipe`, `carryOver`, `cleanCandidates`, `dayReason`, `dietGroup`, `inSeason`, `isSimple`, `isoWeek`, `mondayOf`, `moveDay`, `pickCandidates`, `plusWeek`, `rankDays`, `ranking`, `recipeFilter`, `recipeGroups`, `recipeMatches`, `sameDish`, `timeBadge`, `timeText`, `votersOf`, `weekKey`
 - [store.js](store.md): `ME_KEY`, `RECIPE_SORT_KEY`, `VOTE_KEY`
@@ -20,18 +20,18 @@
 
 ## Wird benutzt von
 
-- [app_plan.js](app_plan.md) (4): `markWahl`, `openVoteFor`, `renderVote`, `watchImages`
+- [app_plan.js](app_plan.md) (3): `markWahl`, `openVoteFor`, `watchImages`
 - [app_rezepte.js](app_rezepte.md) (3): `pushCandidates`, `renderVote`, `saveVote`
-- [app_alle.js](app_alle.md) (2): `imgSpan`, `watchImages`
+- [app_alle.js](app_alle.md) (3): `imgSpan`, `redrawMore`, `watchImages`
 - [app_sync.js](app_sync.md) (2): `markWahl`, `pullVote`
 - [app_einstellungen.js](app_einstellungen.md) (2): `markWahl`, `myId`
 - [app_push.js](app_push.md) (2): `myId`, `openVoteFor`
-- [app_start.js](app_start.md) (2): `markWahl`, `openVoteFor`
 - [app_einladen.js](app_einladen.md) (1): `openVoteFor`
+- [app_start.js](app_start.md) (1): `markWahl`
 
 ## Bietet an (BF_APP)
 
-`imgCache`, `imgState`, `dishEmoji`, `loadImg`, `imgSpan`, `watchImages`, `shrinkImage`, `voteKey`, `saveVote`, `pullVote`, `pushCandidates`, `myId`, `renderVote`, `openVoteFor`, `wahlDue`, `markWahl`, `wahlDone`, `allVoted`
+`imgCache`, `imgState`, `dishEmoji`, `loadImg`, `imgSpan`, `watchImages`, `shrinkImage`, `voteKey`, `saveVote`, `pullVote`, `pushCandidates`, `myId`, `renderVote`, `openVoteFor`, `wahlDue`, `markWahl`, `wahlDone`, `allVoted`, `redrawMore`
 
 Von keiner anderen Datei benutzt: `imgCache`, `imgState`, `dishEmoji`, `loadImg`, `shrinkImage`, `voteKey`, `wahlDue`, `wahlDone`, `allVoted`
 

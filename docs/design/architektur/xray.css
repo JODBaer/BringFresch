@@ -17,7 +17,6 @@ body.xray-all .who,
 body.xray-all .num,
 body.xray-all #weekChip,
 body.xray-all #openVoteBtn,
-body.xray-all #syncBtn,
 body.xray-all #shopFab,
 body.xray-all #tab-shop .seg button,
 body.xray-all #shopSort,
@@ -32,7 +31,6 @@ html.dark body.xray-all .who,
 html.dark body.xray-all .num,
 html.dark body.xray-all #weekChip,
 html.dark body.xray-all #openVoteBtn,
-html.dark body.xray-all #syncBtn,
 html.dark body.xray-all #shopFab {
   outline: 1.5px dashed rgba(144, 238, 144, 0.75) !important;
 }

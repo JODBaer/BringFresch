@@ -38,6 +38,7 @@
     POPULAR_KEY: "bringfrisch_popular",            // Beliebtheit dieser WG (Zwischenspeicher von /popular: Stimmen pro Woche)
     SHOP_SORT_KEY: "bringfrisch_shop_sort",        // Einkauf/Vorrat: "rezept" (nach Gericht) oder "kat" (nach Kategorie wie in Bring!)
     RECIPE_SORT_KEY: "bringfrisch_recipe_sort",    // Reiter Rezepte «Ordnen»: herkunft · az · saison · schnell · protein · gemuese (CORE.RECIPE_SORTS)
+    RECIPE_FILTER_KEY: "bringfrisch_recipe_filter", // Letzte Filter der Rezepte (Reiter, Menü-Blatt, Wochenwahl): { simple, quick, protein, leicht, vegi, veg }
     HOF_GEO_KEY: "bringfrisch_hof_geo",            // Hofläden: Standort verwenden ja/nein (nur die Zustimmung, nie der Standort selbst)
     AI_KEY: "bringfrisch_fav_ai",                  // Lieblings-KI für «Foto mit KI»: chatgpt | claude | gemini | andere (Joshua 25.11.)
     AI_WAIT_KEY: "bringfrisch_ai_wait",            // { t, url } – «Foto mit KI» unterwegs: lädt das iPhone Obsonare inzwischen neu, geht das Blatt wieder auf

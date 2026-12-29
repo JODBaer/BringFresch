@@ -143,12 +143,11 @@ try {
   const W = dom.window, $ = id => W.document.getElementById(id);
   check(await waitFor(() => $("syncStatus").textContent.startsWith("Verbunden"), 20000), `Test-App verbunden («${$("syncStatus").textContent}»)`);
   check(await waitFor(() => $("bringListName").textContent === LIST, 20000), `Einstellungen zeigen «${LIST}»`);
-  const n = parseInt($("ctaCount").textContent.replace(/\D/g, ""), 10) || 0;
+  const n = W.BF_APP.toBuyItems().length;
   check(n > 0, `Plan braucht ${n} Artikel`);
-  $("syncBtn").click();
-  await wait(1500);
-  if ($("dupDialog").open) $("dupSendBtn").click(); // falls von Hand schon etwas auf «Home-test» steht
-  check(await waitFor(() => /✓ in Bring!/.test($("ctaCount").textContent), 90000), `«Bring! füllen» fertig («${$("ctaCount").textContent}»)`);
+  W.BF_APP.openCompare();
+  $("compareSendBtn").click();
+  check(await waitFor(() => !$("compareDialog").open, 90000), "«Auf Bring!» gesendet");
   l = await api("/bring/list");
   check(l.mine.length > 0 && l.mine.length <= n, `${l.mine.length} Artikel auf «${LIST}», z.B. ${l.details.slice(0, 4).map(d => `${d.name} [${d.spec}]`).join(", ")}`);
   check(l.details.every(d => !/\d\.\d{3}/.test(d.spec)), "Mengen sauber formatiert");

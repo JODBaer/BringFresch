@@ -16,7 +16,19 @@
   const closed = new Set(); // zugeklappte Abschnitte
   const more = new Set(); // Abschnitte mit allen Karten
   const pick = {}; // Rezept-ID → gewähltes Gemüse (Add-on «Saison»)
-  const filter = {}; // feiner filtern: simple, quick, protein, vegi (an/aus), veg (Hauptgemüse)
+  // Filter: simple, quick, protein, leicht, vegi (an/aus), veg (Hauptgemüse). Eine Auswahl für Reiter, Menü-Blatt und
+  // Wochenwahl, pro Handy gemerkt wie «Ordnen» (Joshua 29.12.)
+  const filter = { ...load(STORE.KEYS.RECIPE_FILTER_KEY, {}) };
+  // Klicks auf die Filter-Chips in el; after = neu zeichnen
+  function bindFilters(el, after) {
+    const done = () => { save(STORE.KEYS.RECIPE_FILTER_KEY, filter); after(); };
+    el.addEventListener("click", e => {
+      if (e.target.closest("[data-reset]")) { Object.keys(filter).forEach(k => delete filter[k]); return done(); }
+      const b = e.target.closest("[data-filter]");
+      if (b) { filter[b.dataset.filter] = !filter[b.dataset.filter]; done(); }
+    });
+    el.addEventListener("change", e => { if (e.target.closest(".rz-veg select")) { filter.veg = e.target.value; done(); } });
+  }
   const sortMode = () => { const m = load(STORE.KEYS.RECIPE_SORT_KEY, "herkunft"); return CORE.RECIPE_SORTS.some(([k]) => k === m) ? m : "herkunft"; };
 
   // An welchen Tagen der angezeigten Woche steht das Gericht schon?
@@ -40,15 +52,31 @@
     const n = r.is_leftovers ? 0 : CORE.ingredientCount(r); // ohne Salz/Pfeffer/Öl/Wasser (Plan Schritt 0: «6 Zutaten · 25 Min.»)
     return `${r.is_leftovers ? "♻️" : r.quick ? "⚡" : DIET_LABEL[r.diet] || "Vegi"}${n ? ` · ${n} Zutaten` : ""} · ${a}′${t > a ? ` · ${t}′ total` : ""}`;
   }
-  // Karte im Menü-Blatt des Plans: nur die Vorderseite, antippen = für diesen Tag wählen (Klasse .opt wie die Zeilen davor)
-  function pickCard(r, month, pop) {
-    return `<button type="button" class="opt mcard vcard acard${inSeason(r, month) ? "" : " off"}" role="option" data-id="${esc(r.id)}" aria-label="${esc(r.title)}">`
-      + `<span class="vfront">${app.imgSpan(r)}<span class="vshade" aria-hidden="true"></span>`
+  // Umgedrehte Karte = eine ganze Zeile breit (Joshua 29.12.: auf der kleinen Kachel hatte die Rückseite keinen Platz).
+  // box = Liste, card = Karte die aufgeht (null = alle zu). Nur Klassen umschalten, damit man die Drehung sieht.
+  function openCard(box, card) {
+    box.querySelectorAll(".vcard").forEach(c => {
+      const on = c === card;
+      if (on === c.classList.contains("open")) return;
+      void c.offsetWidth; // frisch gezeichnete Karte: Ausgangslage festhalten, sonst springt sie ohne Drehung
+      c.classList.toggle("open", on);
+    });
+    if (card && card.scrollIntoView) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  const backHead = r => `<span class="ab-t">${esc(r.title)}</span><span class="ab-m">${esc(cardMeta(r))}</span>`;
+  // Zutaten kurz (Menü-Blatt, weitere Rezepte der Wochenwahl): hilft beim Entscheiden
+  const backIngs = r => `<span class="ab-i">${esc((r.ingredients || []).map(i => app.CORE.cleanIngredient(i.name)).map(n => (n && n.name) || n).join(", "))}</span>`;
+  const goLink = r => { const h = recipeHref(r); return h ? `<a class="ab-go" href="${esc(h)}" target="_blank" rel="noopener" title="${esc(recipeLinkLabel(r))}">🌐 Rezept</a>` : ""; };
+  // Karte im Menü-Blatt des Plans: antippen = umdrehen wie überall, hinten der Knopf zum Wählen (.opt, «Für Mittwoch»)
+  function pickCard(r, month, pop, label) {
+    return `<div class="mcard vcard acard${inSeason(r, month) ? "" : " off"}" data-id="${esc(r.id)}"><div class="vflip">`
+      + `<div class="vfront" role="button" tabindex="0" aria-label="${esc(r.title)} ansehen">${app.imgSpan(r)}<span class="vshade" aria-hidden="true"></span>`
       + `<span class="vband"><span class="n vbt">${esc(r.title)}</span><span class="vbm">${esc(cardMeta(r))}</span></span>`
-      + `${pop ? `<span class="vwish">♥ ${pop}</span>` : ""}</span></button>`;
+      + `${pop ? `<span class="vwish">♥ ${pop}</span>` : ""}</div>`
+      + `<div class="vback" role="group" aria-label="${esc(r.title)}">${backHead(r)}${backIngs(r)}<span class="ab-row"><button type="button" class="opt vpick" data-id="${esc(r.id)}">${esc(label)}</button>${goLink(r)}</span></div></div></div>`;
   }
   // Filter-Chips (an/aus) + Hauptgemüse als Auswahl: die häufigsten der Treffer (ohne Gemüse-Filter gezählt)
-  function filterChips(found, filter, diet, selectId) {
+  function filterChips(found, diet, selectId) {
     const vegCount = new Map();
     found.filter(r => CORE.recipeFilter(r, { ...filter, veg: "" }, diet, vegName)).forEach(r => { const v = CORE.mainVeg(r, vegName); if (v) vegCount.set(v, (vegCount.get(v) || 0) + 1); });
     const vegs = [...vegCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "de")).slice(0, 30).map(([v]) => v);
@@ -85,7 +113,6 @@
   function card(r, month) {
     const id = String(r.id);
     const on = daysOf(id);
-    const href = recipeHref(r);
     const img = app.imgSpan(r); // gemeinsamer Bild-Lader (app_wahl.js)
     const meta = cardMeta(r);
     const s = r.addons ? seasonal(r) : null;
@@ -100,11 +127,11 @@
             ${on.length ? `<span class="vwish">${on.map(i => DAYS[i].slice(0, 2)).join(" ")}</span>` : ""}
           </div>
           <div class="vback" role="group" aria-label="${esc(r.title)}">
-            <span class="ab-t">${esc(r.title)}</span>
+            ${backHead(r)}
             ${s ? `<button type="button" class="ab-addon" data-season="${esc(id)}" title="Gemüse vom Monat wechseln">🥬 + ${esc(s.season_label)}</button>` : ""}
             <span class="days-pick" role="group" aria-label="Einplanen für">${DAYS.map((d, i) =>
-              `<button type="button" data-plan="${esc(id)}" data-day="${i}" aria-pressed="${on.includes(i)}"${state.plan[i] && !state.plan[i].empty && String(state.plan[i].id) !== id ? ` title="ersetzt ${esc(state.plan[i].title)}"` : ""}>${d.slice(0, 2)}</button>`).join("")}${editBtn(r)}</span>
-            ${href ? `<a class="ab-go" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(recipeLinkLabel(r))}">🌐 Rezept</a>` : ""}
+              `<button type="button" data-plan="${esc(id)}" data-day="${i}" aria-pressed="${on.includes(i)}"${state.plan[i] && !state.plan[i].empty && String(state.plan[i].id) !== id ? ` title="ersetzt ${esc(state.plan[i].title)}"` : ""}>${d.slice(0, 2)}</button>`).join("")}</span>
+            <span class="ab-row">${goLink(r)}${editBtn(r)}</span>
           </div>
         </div>
       </div>`;
@@ -133,7 +160,7 @@
     const found = allRecipes().filter(r => CORE.recipeMatches(r, q)); // gleiche Suchregel wie Menü-Blatt
     const diet = (app.meMember() || {}).diet;
     const list = found.filter(r => CORE.recipeFilter(r, filter, diet, vegName));
-    $("recipeFilters").innerHTML = filterChips(found, filter, diet, "recipeVeg");
+    $("recipeFilters").innerHTML = filterChips(found, diet, "recipeVeg");
     const month = currentMonth();
     const groups = CORE.recipeGroups(list, mode, month, vegName);
     $("allCount").textContent = `${list.length} Rezepte`;
@@ -148,23 +175,14 @@
 
   function flipTo(id) {
     open = id;
-    document.querySelectorAll("#allList .acard").forEach(c => c.classList.toggle("open", c.dataset.id === open));
+    openCard($("allList"), id && [...document.querySelectorAll("#allList .acard")].find(c => c.dataset.id === id));
   }
 
   $("allSearch").oninput = () => { query = $("allSearch").value; open = null; render(); };
   $("recipeSort").onchange = () => { save(STORE.KEYS.RECIPE_SORT_KEY, $("recipeSort").value); open = null; closed.clear(); more.clear(); render(); };
-  $("recipeFilters").addEventListener("click", e => {
-    if (e.target.closest("[data-reset]")) { Object.keys(filter).forEach(k => delete filter[k]); open = null; return render(); }
-    const b = e.target.closest("[data-filter]");
-    if (!b) return;
-    filter[b.dataset.filter] = !filter[b.dataset.filter];
-    open = null; render();
-  });
-  $("recipeFilters").addEventListener("change", e => {
-    if (e.target.id !== "recipeVeg") return;
-    filter.veg = e.target.value;
-    open = null; render();
-  });
+  bindFilters($("recipeFilters"), () => { open = null; render(); });
+  bindFilters($("mFilters"), () => app.sheetOptions());
+  bindFilters($("voteFilters"), () => app.redrawMore());
   $("allWeeks").addEventListener("click", e => {
     const b = e.target.closest("[data-next]");
     if (!b) return;
@@ -177,7 +195,8 @@
   });
   $("allList").addEventListener("click", e => {
     if (e.target.closest("a")) return; // Link zum Rezept: öffnen, nicht umdrehen
-    if (e.target.closest("[data-reset]")) { Object.keys(filter).forEach(k => delete filter[k]); open = null; return render(); }
+    const reset = e.target.closest("[data-reset]");
+    if (reset) return $("recipeFilters").querySelector("[data-reset]").click();
     const sec = e.target.closest("[data-sec]");
     if (sec) { const k = sec.dataset.sec; closed.has(k) ? closed.delete(k) : closed.add(k); return render(); }
     const mo = e.target.closest("[data-more]");
@@ -234,5 +253,5 @@
 
   // Reiter offen: nach jeder Änderung neu zeichnen (Plan-Tage auf den Karten, Woche, neue Rezepte)
   app.subscribe(() => app.renderRecipes());
-  Object.assign(app, { renderRecipes: () => { if (!$("tab-season").hidden) render(); }, recipeCards: { pickCard, filterChips, sections, sortMode, sortOptions, sortLabel, vegName } });
+  Object.assign(app, { renderRecipes: () => { if (!$("tab-season").hidden) render(); }, recipeCards: { pickCard, openCard, backHead, backIngs, goLink, filter, filterChips, sections, sortMode, sortOptions, sortLabel, vegName } });
 })();

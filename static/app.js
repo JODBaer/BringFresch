@@ -335,7 +335,6 @@
   }
 
   const toBuyItems = () => state.shopping.filter(it => !it.isStaple && !it.isOnBring && !it.isBought);
-  const listLine = it => `${it.name} (${it.spec})`;
 
   // Ernährung (Beschriftung für Mitbewohner, Katalog, Wochenwahl)
   const DIET_LABEL = { fleisch: "Fleisch", vegi: "Vegi", vegan: "Vegan" };
@@ -344,9 +343,7 @@
   function refresh() {
     computeShopping();
     app.renderDays();
-    app.renderCta();
     app.renderShop();
-    app.renderAttendance();
     notify();
   }
 
@@ -444,6 +441,6 @@
     WELCOME_KEY, TERMS_KEY, COUNTS_KEY, OS_KEY, THEME_KEY, MODE_KEY, KEYS, state, currentPlan, otherPlan, savePlan,
     saveMembers, saveStaples, $, recipeLinkLabel, recipeHref, hasSteps, guessMeat, esc, currentMonth, todayIndex, initialsMap,
     toast, copyText, allRecipes, allRecipesFull, recipeByLink, popularCounts, effectiveDiet, fitsDiet, inSeason, makeDay, generateWeek, normalizePlan,
-    normalizeWeek, subscribe, notify, toBuyItems, listLine, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext, canViewNext,
+    normalizeWeek, subscribe, notify, toBuyItems, DIET_LABEL, refresh, recipeById, dietGroup, nextWeekKey, canPlanNext, canViewNext,
     shownWeek, isOpenWeek, openWeekFrom, nextPlan, setCurrentPlan });
 })();

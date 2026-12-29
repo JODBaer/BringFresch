@@ -7,7 +7,7 @@
   if (!app) return;
   const { STORE, weekKey, bringPayload, importer, DEFAULT_MEMBERS, DEFAULT_SYNC_URL, load, save, remove, baseKey, SYNC_KEY,
     PLAN_UPDATED_KEY, VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY, DINNER_KEY, NEXT_KEY, SITES_KEY, KEYS, state,
-    currentPlan, otherPlan, saveStaples, $, esc, toast, normalizeWeek, refresh, nextWeekKey, canPlanNext, canViewNext, isOpenWeek,
+    currentPlan, otherPlan, saveStaples, $, toast, normalizeWeek, refresh, nextWeekKey, canPlanNext, canViewNext, isOpenWeek,
     setCurrentPlan } = app;
 
   // ---------------------------------------------------------------------------
@@ -200,8 +200,7 @@
       await pullShared();
       if ($("voteDialog").open) await app.pullVote();
       const okSync = $("syncStatus").textContent.startsWith("Verbunden");
-      const ready = bringDiff().missing.length;
-      if (okSync) app.setChip(ready ? "ready" : "quiet");
+      const ready = bringPayload(app.toBuyItems()).length;
       toast(okSync ? `Synchronisiert ✓${ready ? ` – ${ready} Artikel bereit für Bring!` : ""}` : $("syncStatus").textContent);
     } catch (e) {
       toast(e.message);
@@ -468,50 +467,6 @@
     } catch (e) { /* offline: der letzte Stand bleibt stehen */ }
   }
 
-  // Was muss auf Bring!? Vergleich Plan <-> Liste:
-  //  missing  = noch nicht drauf -> einfach senden
-  //  changed  = vom Bot, aber der Plan braucht jetzt mehr/anders (z.B. zweites Rezept mit Rahm) -> nachfragen, vorausgewählt
-  //  foreign  = hat jemand anderes eingetragen -> nachfragen, nicht vorausgewählt (Menge wird ergänzt)
-  function bringDiff() {
-    const wanted = bringPayload(state.shopping.filter(it => !it.isStaple && !it.isBought));
-    const res = { missing: [], changed: [], foreign: [] };
-    for (const d of wanted) {
-      const k = d.name.toLowerCase();
-      if (!app.onBringNow(d.name)) res.missing.push(d);
-      else if (k in state.sentSpecs) { if (state.sentSpecs[k] !== d.spec) res.changed.push({ ...d, now: state.bringSpecs[k] || "" }); }
-      else res.foreign.push({ ...d, now: state.bringSpecs[k] || "" });
-    }
-    return res;
-  }
-
-  function askReview(diff) {
-    return new Promise(resolve => {
-      const rows = [
-        ...diff.changed.map(d => ({ d, checked: true, kind: "changed" })),
-        ...diff.foreign.map(d => ({ d, checked: false, kind: "foreign" })),
-      ];
-      $("dupText").textContent = (diff.missing.length ? `${diff.missing.length} neue Artikel werden hinzugefügt. ` : "") +
-        "Diese stehen schon auf Bring!. Nochmals hinzufügen?";
-      $("dupList").innerHTML = rows.map((r, i) => `
-        <label class="duprow">
-          <input type="checkbox" data-dup="${i}"${r.checked ? " checked" : ""}>
-          <span><b>${esc(r.d.name)}</b>
-            <small>auf Bring!: ${esc(r.d.now || "–")}${r.kind === "foreign" ? " (von jemand anderem)" : ""}</small>
-            <small>Plan braucht: ${esc(r.d.spec)}${r.d.from.length ? ` · für ${esc(r.d.from.slice(0, 3).join(", "))}` : ""}</small>
-          </span>
-        </label>`).join("");
-      const dlg = $("dupDialog");
-      const done = v => { dlg.close(); resolve(v); };
-      $("dupSendBtn").onclick = () => {
-        const picked = [...$("dupList").querySelectorAll("[data-dup]")].filter(c => c.checked).map(c => rows[+c.dataset.dup]);
-        // vom Bot: neue Gesamtmenge · fremd: Menge ergänzen, ihre Angabe bleibt stehen
-        done(picked.map(r => ({ name: r.d.name, spec: r.kind === "foreign" && r.d.now ? `${r.d.now} + ${r.d.spec}` : r.d.spec, rows: r.d.rows })));
-      };
-      $("dupCancelBtn").onclick = () => done(null);
-      dlg.showModal();
-    });
-  }
-
   // So stand der Artikel auf Bring!, samt Woche und Zeilen – für «Rückgängig»
   function sentBefore(name) {
     const k = name.toLowerCase(), o = state.sentInfo[k] || {};
@@ -531,43 +486,6 @@
     }
   }
 
-  async function syncToBring() {
-    const btn = $("syncBtn");
-    btn.disabled = true;
-    try {
-      setBringList(await api("/bring/list")); // aktueller Stand – vielleicht hat schon jemand gefüllt
-      refresh();
-      const diff = bringDiff();
-      let extra = [];
-      if (diff.changed.length || diff.foreign.length) {
-        extra = await askReview(diff);
-        if (extra === null) return;
-      }
-      const items = [...diff.missing, ...extra].map(({ name, spec, rows }) => ({ name, spec, rows, w: app.shownWeek() }));
-      if (!items.length) return toast("Alles schon auf Bring! ✓");
-      // Für «Rückgängig»: neue Artikel wieder weg, bestehende auf die alte Menge zurück
-      const undo = {
-        remove: diff.missing.map(d => d.name),
-        restore: extra.map(x => sentBefore(x.name)),
-      };
-      let pushed = 0;
-      for (let i = 0; i < items.length; i += 40) {
-        const res = await api("/bring/sync", { method: "POST", body: { items: items.slice(i, i + 40) } });
-        pushed += res.pushed || 0;
-      }
-      setBringList(await api("/bring/list"));
-      refresh();
-      app.setChip("done");
-      const hidden = state.shopping.filter(it => it.isStaple).length;
-      toast(`${pushed} Artikel in Bring! ✓${hidden ? ` · ${hidden} Grundvorrat ausgeblendet` : ""}`, { label: "Rückgängig", run: () => undoBring(undo) });
-    } catch (e) {
-      toast(`Bring!: ${e.message}`);
-      app.openHandoff();
-    } finally {
-      app.renderCta();
-    }
-  }
-
   // Andere WG: der Stand des Servers gilt (sonst landen Plan und Mitbewohner der alten WG in der neuen)
   function forgetWgStand() {
     [PLAN_UPDATED_KEY, VORRAT_UPDATED_KEY, SETTINGS_UPDATED_KEY].forEach(k => save(k, 0));
@@ -580,5 +498,5 @@
 
   Object.assign(app, { connected, api, rebasePlan, setSyncStatus, setBase, pushPlanNow, pushNextNow, pushVorratNow,
     scheduleNextPush, schedulePlanPush, syncNow, runPullSync, wgSettings, settingsChanged, pushSettingsNow,
-    applySettings, pullShared, setBringList, sentBefore, reloadBring, bringDiff, syncToBring, undoBring, forgetWgStand });
+    applySettings, pullShared, setBringList, sentBefore, reloadBring, undoBring, forgetWgStand });
 })();

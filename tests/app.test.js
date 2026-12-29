@@ -39,16 +39,16 @@ const w = dom.window, d = w.document;
 check(errors.length === 0, `keine JS-Fehler beim Start ${errors.join(" | ")}`);
 const rows = d.querySelectorAll("#days .prow");
 check(rows.length === 7, `7 Tage im Plan (${rows.length})`);
-const chips = [...rows[0].querySelectorAll(".av")].map(c => c.textContent);
+const chips = [...rows[0].querySelectorAll(".av:not(.guest)")].map(c => c.textContent);
 check(chips.join(" ") === "J L Le Jo", `Kürzel J L Le Jo (${chips.join(" ")})`);
 check(w.localStorage.getItem("bringfrisch_phone_bring_creds") === null, "alte Bring!-Zugangsdaten gelöscht");
 const members = JSON.parse(w.localStorage.getItem("bringfrisch_members"));
 check(members.map(m => m.name).join(",") === "Joshua,Lukas,Leonie,Jo", "Platzhalter durch echte WG ersetzt");
 
-const count = () => parseInt(d.getElementById("ctaCount").textContent.replace(/\D/g, ""), 10);
+const count = () => w.BF_APP.toBuyItems().length;
 const before = count();
 check(before > 0, `Einkaufskorb hat Artikel (${before})`);
-check(d.getElementById("syncBtn").hidden, "kein Bring!-Chip mehr oben (Joshua 16.12.)");
+check(!d.getElementById("syncBtn") && !d.getElementById("copyListBtn"), "kein Bring!-Chip oben, kein «Liste kopieren»");
 check(!d.getElementById("basketLine"), "keine eigene Einkaufskorb-Karte mehr");
 
 // 1b. Redesign: Tag = Menü auf/zu, nur eine Zeile offen, Zahl = Personen + Reste, antippen = +1
@@ -86,10 +86,11 @@ d.querySelectorAll("#days .prow")[2].querySelector(".pday").click();
 const p0 = JSON.parse(w.localStorage.getItem("bringfrisch_current_plan"))[0];
 const numBefore = +row0().querySelector(".num").textContent;
 check(numBefore === p0.eaters.length + (p0.extra_guests || 0) + p0.leftover_buffer, `Zahl = Personen + Reste (${numBefore})`);
-row0().querySelector(".num").click();
-check(+row0().querySelector(".num").textContent === numBefore + 1 && /\+3/.test(row0().querySelector(".plus").textContent), "Zahl antippen = +1 Reste, Hochzahl +3");
-for (let k = 0; k < 4; k++) row0().querySelector(".num").click();
-check(JSON.parse(w.localStorage.getItem("bringfrisch_current_plan"))[0].leftover_buffer === 0, "nach +6 wieder +0");
+const setBuf = n => { const s = row0().querySelector(".buf"); s.value = n; s.dispatchEvent(new w.Event("change", { bubbles: true })); };
+setBuf("3");
+check(+row0().querySelector(".num").textContent === numBefore + 1 && /\+3/.test(row0().querySelector(".plus").textContent), "Reste +3: Zahl und Hochzahl");
+setBuf("0");
+check(JSON.parse(w.localStorage.getItem("bringfrisch_current_plan"))[0].leftover_buffer === 0, "Reste +0");
 for (let k = 0; k < 2; k++) row0().querySelector(".num").click();
 
 // 2. Esser abwählen → Plan + Liste aktualisieren sich
@@ -119,6 +120,9 @@ d.getElementById("msearch").dispatchEvent(new w.Event("input"));
 const hit = d.querySelector("#mlist .mcard[data-id]");
 const hitTitle = hit.querySelector(".n").textContent;
 hit.click();
+check(hit.classList.contains("open") && plan0()[2].title !== hitTitle, "Karte antippen dreht nur um (Joshua 29.12.)");
+check(hit.querySelector(".vpick").textContent === "Für Mittwoch" && hit.querySelector(".ab-i").textContent.length > 5, "Rückseite: «Für Mittwoch» und Zutaten");
+hit.querySelector(".vpick").click();
 check(plan0()[2].title === hitTitle && !d.getElementById("msheet").classList.contains("show"), `Suche + Wahl setzt Menü (${hitTitle})`);
 check(/Rückgängig/.test((d.querySelector(".toast") || {}).textContent || ""), "Hinweis mit «Rückgängig»");
 d.querySelector(".toast button").click();
@@ -158,7 +162,7 @@ check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
   d.getElementById("addPhotoBtn").click();
   check(!d.getElementById("photoSteps").hidden && d.getElementById("addLink").hidden && d.getElementById("aiOpenBtn").href.startsWith("https://chatgpt.com/?q="), "Foto mit KI: Schritte sichtbar, öffnet die Lieblings-KI mit Anweisung");
   d.querySelector('#aiPick2 [data-ai="andere"]').click();
-  check(!d.getElementById("aiOpenBtn").hasAttribute("href") && d.querySelector('#aiPick [data-ai="andere"]').getAttribute("aria-pressed") === "true", "andere KI: nur kopieren, gleiche Wahl in den Einstellungen");
+  check(!d.getElementById("aiOpenBtn").hasAttribute("href") && !d.getElementById("aiPick"), "andere KI: nur kopieren; die KI wählt man nur beim Einfügen");
   d.querySelector('#aiPick2 [data-ai="chatgpt"]').click();
   d.getElementById("pasteText").value = "Schick mir das Foto.";
   d.getElementById("pasteBtn").click();
@@ -174,12 +178,10 @@ check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
   check(d.getElementById("readDialog").open && d.querySelectorAll("#readSteps p").length === 2 && !d.querySelector("#readSteps b") && /Rindfleisch/.test(d.getElementById("readIng").textContent), "«Zum Rezept»: Zutaten und Zubereitung in BringFresh (Text, kein HTML)");
   d.getElementById("readDialog").close();
 }
-// Menü verschieben: im Blatt «Tauschen mit» – Gericht wandert, Esser bleiben am Tag
+// Menü verschieben: halten und ziehen – Gericht wandert, Esser bleiben am Tag
 {
   const p0 = plan0(), t1 = p0[1].title, t4 = p0[4].title, e1 = JSON.stringify(p0[1].eaters), e4 = JSON.stringify(p0[4].eaters);
-  d.querySelector("#days [data-pick='1']").click();
-  check(d.querySelectorAll("#mswap [data-swap]").length === 6, "Blatt: «Tauschen mit» für die 6 anderen Tage");
-  d.querySelector("#mswap [data-swap='4']").click();
+  d.defaultView.BF_APP.swapDays(1, 4); // was Halten und Ziehen auslöst (Ziehen selbst: ui_e2e)
   const p1 = plan0();
   check(p1[1].title === t4 && p1[4].title === t1 && JSON.stringify(p1[1].eaters) === e1 && JSON.stringify(p1[4].eaters) === e4 && !d.getElementById("msheet").classList.contains("show"), "Di ↔ Fr getauscht, Esser bleiben am Tag");
   d.querySelector(".toast button").click();
@@ -194,7 +196,7 @@ check(plan0()[4].title === "Pizza bestellen", "eigenes Menü eintippen");
 
 d.querySelector("#days [data-pick='2']").click();
 const pickCard = d.querySelector("#mlist .opt[data-id]");
-const title = pickCard.getAttribute("aria-label"), pickId = pickCard.dataset.id;
+const title = pickCard.closest(".mcard").querySelector(".n").textContent, pickId = pickCard.dataset.id;
 pickCard.click();
 check(String(plan0()[2].id) === pickId, `Rezept für Mi eingeplant (${title})`);
 
@@ -241,17 +243,17 @@ check(p.ingredients[3].name === "Salz" && p.ingredients[3].unit === "" && w.reci
 // 7. Mitbewohner hinzufügen
 d.getElementById("newMemberName").value = "Mia";
 d.getElementById("addMemberForm").dispatchEvent(new w.Event("submit", { cancelable: true }));
-check(d.querySelectorAll("#days .prow")[0].querySelectorAll(".av").length === 5, "neue Person erscheint im Plan");
+check(d.querySelectorAll("#days .prow")[0].querySelectorAll(".av:not(.guest)").length === 5, "neue Person erscheint im Plan");
 
 // 8. Einstellungen: Bring!-Liste + Mitbewohner oben, Rest unter «Mehr»
 check(!d.getElementById("syncUrl"), "keine Server-Adresse mehr in den Einstellungen");
 check(!d.getElementById("setMore").hidden && d.getElementById("setMore").contains(d.getElementById("syncPin")), "ohne Verbindung: «Mehr» offen, PIN dort");
-check(!d.getElementById("setMore").contains(d.getElementById("attendance")) && !d.getElementById("setMore").contains(d.getElementById("meSelect")) && d.getElementById("setMore").contains(d.getElementById("members")) && d.getElementById("setMore").contains(d.getElementById("updateBtn")), "Einstellungen: direkt nur «Du bist» und «Wer isst wann?», alles andere unter «Mehr» (Joshua 27.11.)");
+check(!d.getElementById("attendance") && !d.getElementById("setVoteBtn") && !d.getElementById("setMore").contains(d.getElementById("meSelect")) && d.getElementById("setMore").contains(d.getElementById("members")) && d.getElementById("setMore").contains(d.getElementById("updateBtn")), "Einstellungen: direkt nur «Du bist», alles andere unter «Mehr» (Joshua 27.11.)");
 // Issue #36: Verbindung ganz oben (vor «Du bist»), kein Speichern-Knopf, «Mehr» ist ein Knopf (klappt auf und zu)
 {
   const conn = d.getElementById("connCard"), me = d.getElementById("meRow");
   check(conn && !d.getElementById("setMore").contains(conn) && (conn.compareDocumentPosition(me) & w.Node.DOCUMENT_POSITION_FOLLOWING) && conn.contains(d.getElementById("syncStatus")) && conn.contains(d.getElementById("bringListName")) && conn.contains(d.getElementById("settingsState")), "Verbindung (Bring!-Liste, Status, gespeichert?) steht ganz oben");
-  check(!d.getElementById("settingsSaveBtn") && d.getElementById("syncNowBtn").textContent === "Verbinden", "kein Speichern-Knopf; nicht verbunden: oben «Verbinden»");
+  check(!d.getElementById("settingsSaveBtn") && d.getElementById("connectBtn").textContent === "Verbinden" && !d.getElementById("connectBtn").hidden, "kein Speichern-Knopf; nicht verbunden: oben «Verbinden»");
   const more = d.getElementById("setMoreBtn");
   more.click();
   check(d.getElementById("setMore").hidden && more.getAttribute("aria-expanded") === "false", "«Mehr» antippen = zu");
@@ -397,9 +399,9 @@ chip.click();
 check(/KW 47 · nächste Woche/.test(td.getElementById("weekLabel").textContent), "Kopfzeile: KW 47 · nächste Woche");
 check(td.querySelectorAll("#days .prow").length === heightBefore && td.querySelectorAll("#days .prow.unplanned").length === 7, "nächste Woche: 7 offene Tage, gleiches Raster");
 check(!td.querySelector("#days .prow.today"), "kein «heute» in der nächsten Woche");
-check(/^0 Artikel/.test(td.getElementById("ctaCount").textContent), `offene Tage kaufen nichts (${td.getElementById("ctaCount").textContent})`);
+check(td.defaultView.BF_APP.toBuyItems().length === 0, "offene Tage kaufen nichts");
 td.querySelectorAll("#days .prow")[0].querySelector(".t").click();
-td.querySelector("#mlist [data-id]") && td.querySelector("#mlist [data-id]").click();
+td.querySelector("#mlist .vpick").click();
 const nd = JSON.parse(thuDom.window.localStorage.getItem("bringfrisch_next_plan"));
 check(nd && nd.week === "2026-W47" && !nd.plan[0].empty, "Menü für nächsten Montag gewählt und gespeichert");
 check([...td.querySelectorAll("#days .prow .t")].map(e => e.textContent).join("|") !== curTitles, "angezeigte Woche ist die nächste");
@@ -449,17 +451,22 @@ const gd = boot({ bringfrisch_current_plan: gp, bringfrisch_plan_week: JSON.pars
 const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnut").forEach(x => x.remove()); return c.textContent; }; // .mnut = Nährwerte, nur bei d3 sichtbar
 { // Gast = eigener Kreis «G» bei den Essern, nicht mehr am Gericht (Joshua 3.12.)
   const row = gd.querySelectorAll("#days .prow")[gi];
-  const g = row.querySelector(".who .av.guest");
+  const g = row.querySelector(".who .av.guest:not(.none)");
   check(!!g && g.textContent === "G" && !/Gast/.test(metaNoNut(row.querySelector(".meta"))), `Gast als Kreis «G» bei den Essern, nicht im Text (${g ? g.textContent : "kein Kreis"} / ${metaNoNut(row.querySelector(".meta"))})`);
-  check(gd.querySelectorAll("#days .av.guest").length === 1, "Kreis «G» nur am Tag mit Gast");
-  check(gd.querySelectorAll("#attendance [data-guests]").length === 7, "Gäste-Feld an allen 7 Tagen (Issue #42)");
+  check(gd.querySelectorAll("#days .av.guest:not(.none)").length === 1, "Kreis «G» nur am Tag mit Gast");
+  check(gd.querySelectorAll("#days [data-guests]").length === 7 && !gd.getElementById("attendance"), "«+G» an allen 7 Tagen im Plan (Issue #42), keine Tabelle in den Einstellungen");
+  row.querySelector("[data-guests]").click();
+  const g2 = gd.querySelectorAll("#days .prow")[gi].querySelector("[data-guests]");
+  check(g2.textContent === "G2", `«G» antippen = ein Gast mehr (${g2.textContent})`);
+  [1, 2, 3].forEach(() => gd.querySelectorAll("#days .prow")[gi].querySelector("[data-guests]").click());
+  check(gd.querySelectorAll("#days .prow")[gi].querySelector("[data-guests]").textContent === "+G", "nach vier Gästen wieder keiner");
 }
 { // Neue Woche ohne geplante nächste Woche: alle Tage offen, Gäste auf 0 (Issues #42, #96)
   const old = JSON.parse(JSON.stringify(gp));
   (Array.isArray(old) ? old : old.plan).forEach(d => { d.extra_guests = 2; });
   const od = boot({ bringfrisch_current_plan: old, bringfrisch_plan_week: "2026-W45" }).window;
   const p = od.BF_APP.state.plan;
-  check(p.every(d => (d.extra_guests || 0) === 0) && !od.document.querySelector("#days .av.guest"), "neue Woche: alle Gäste wieder 0, kein Kreis «G»");
+  check(p.every(d => (d.extra_guests || 0) === 0) && !od.document.querySelector("#days .av.guest:not(.none)"), "neue Woche: alle Gäste wieder 0, kein Kreis «G»");
   const was = (Array.isArray(old) ? old : old.plan), $o = id => od.document.getElementById(id);
   check(p.length === 7 && p.every(d => d.empty) && was.every((d, i) => d.eaters.join() === p[i].eaters.join() && d.leftover_buffer === p[i].leftover_buffer), "neue Woche: alle Tage offen, Esser und Reste bleiben (Issue #96)");
   check(od.BF_APP.toBuyItems().length === 0 && !$o("openWeek").hidden && !$o("openWeekLast").hidden, "offene Woche: nichts zu kaufen, Knöpfe «Wochenwahl» und «Letzte Woche übernehmen»");
@@ -553,7 +560,7 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   sw(0, -100);
   check(!A.state.plan[0].cooked && !menu() && !A.state.viewNext, "nach links wischen nimmt es zurück");
   sw(0, -100);
-  check(menu(), "offen und nicht gekocht nach links = Menü wechseln wie bisher");
+  check(!menu() && A.state.viewNext, "offen und nicht gekocht nach links = nächste Woche, kein Menü-Blatt (Joshua 29.12.)");
 }
 { // Eingelesenes Rezept «Kurz prüfen»: der Link zum Original ist freiwillig
   const fw = boot({}).window, fd = fw.document, A = fw.BF_APP;
