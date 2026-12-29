@@ -1,16 +1,14 @@
-# Übergabe – Stand 29.12.2026
+# Übergabe – Stand 30.12.2026
 
 Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 
 ## Stand
 
-- **Bei der WG:** v1.23.1.
-- **In `main` und in der Test-App, wartet auf «Freigeben»** (Freigeben schickt alles zusammen):
-  - Umzug der WG auf `obsonare.pages.dev`, alte Adresse zeigt die Umzugsseite (PR 110)
-  - 13 % weniger: Kochseite, eigene Fotos und doppelte Rezeptlisten weg, Vorrat nur da oder leer (PR 118)
-  - einfacher bedienen, doppelte Wege weg (PR 119)
+- **Bei der WG:** seit v1.24.0 (29.12. abends freigegeben) der Umzug auf `obsonare.pages.dev` (PR 110), 13 % weniger (PR 118) und einfacher bedienen (PR 119). Danach nur Fehlerbehebungen, sie gehen nach den Tests von selbst zur WG.
+- **Nacht 29./30.12.:** Fehler gesucht und behoben (PR 122 bis 126): Abgleich zwischen Handys, Einkauf und Vorrat, Plan und Wochenwahl, Rezepttext einlesen. Neue Tests: `sync_zufall.test.mjs` (drei Handys, Zufall) und `jahreswechsel.test.mjs`.
+- **Offen, selten:** Speichern zwei Handys im selben Augenblick, kann eine Änderung verloren gehen. Cloudflare KV kann nicht unteilbar lesen und schreiben; ganz weg ginge es nur mit einem Durable Object. Erst bauen, wenn es der WG wirklich passiert.
 - Der Tag `v1.23.2` fehlt (nur Doku, PR 117): ausgeliefert, aber GitHub lehnte den Tag ab, weil inzwischen ein Workflow auf `main` geändert war. Kein Handlungsbedarf.
-- **Offene Issues und PRs:** am 29.12. keine. Aktuelles immer auf GitHub nachsehen.
+- **Offene Issues und PRs:** am 30.12. keine. Aktuelles immer auf GitHub nachsehen.
 
 ## Entschieden, nicht mehr fragen
 
@@ -24,10 +22,8 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 
 ## Als Nächstes
 
-1. Joshua testet in der Test-App und gibt frei.
-2. **Praxistest**: eine echte Woche mit der WG. Neues erst danach.
-3. Danach `plan.md`, «UX: einfach von Anfang an»: Rest von Schritt 3 (eigene Rezepte überall anpassen, gemeinsame Rezept-Seite), dann 4 (Senden) und 7 (Einstellungen). Zuerst HTML-Entwurf, Joshua entscheidet.
-4. Umzug der WG auf `obsonare.pages.dev`: entschieden 25.12., Ablauf in `docs/umzug-obsonare.md`.
+1. **Praxistest**: eine echte Woche mit der WG. Neues erst danach.
+2. Danach `plan.md`, «UX: einfach von Anfang an»: Rest von Schritt 3 (eigene Rezepte überall anpassen, gemeinsame Rezept-Seite), dann 4 (Senden) und 7 (Einstellungen). Zuerst HTML-Entwurf, Joshua entscheidet.
 
 ## Zweige auf GitHub, die nicht in `main` sind
 
