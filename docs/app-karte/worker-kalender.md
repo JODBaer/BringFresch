@@ -2,7 +2,7 @@
 
 *Kalender-Abo (iCal) aus dem Wochenplan*
 
-`worker/src/kalender.js` · 108 Zeilen
+`worker/src/kalender.js` · 103 Zeilen
 
 ## Importiert
 

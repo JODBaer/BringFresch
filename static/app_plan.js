@@ -123,35 +123,11 @@
     }
   }
 
-  function encodePlan() {
-    const json = JSON.stringify({ v: 2, members: state.members, weekPlan: state.plan });
-    return btoa(unescape(encodeURIComponent(json)));
-  }
-
-  function importPlanFromHash() {
-    if (!location.hash.startsWith("#plan=")) return false;
-    try {
-      const json = decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(6)))));
-      const payload = JSON.parse(json);
-      if (Array.isArray(payload.members) && payload.members.length) state.members = payload.members;
-      state.plan = payload.weekPlan || payload.plan || [];
-      history.replaceState(null, "", location.pathname);
-      return true;
-    } catch (e) {
-      console.warn("Plan-Link ungültig", e);
-      return false;
-    }
-  }
-
+  // Plan teilen: die angezeigte Woche als Text (WhatsApp, Mail …), ohne Teilen-Menü wird er kopiert
   $("sharePlanBtn").onclick = async () => {
-    const url = `${location.href.split("#")[0]}#plan=${encodeURIComponent(encodePlan())}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "BringFresh Wochenplan", text: "Unser WG-Wochenplan:", url });
-        return;
-      } catch (e) { /* abgebrochen → kopieren */ }
-    }
-    toast((await copyText(url)) ? "Plan-Link kopiert" : "Kopieren nicht möglich");
+    const text = [`Znacht KW ${+app.shownWeek().split("W")[1]}`, ...state.plan.map((d, i) => `${DAYS[i].slice(0, 2)}: ${d.empty ? "–" : d.title}`)].join("\n");
+    if (navigator.share) try { return await navigator.share({ text }); } catch (e) { if (e.name === "AbortError") return; }
+    toast((await copyText(text)) ? "Wochenplan kopiert" : "Kopieren nicht möglich");
   };
 
   // ---------------------------------------------------------------------------
@@ -207,7 +183,7 @@
     const cols = Math.ceil(state.members.length / 2);
     const ings = dayIngredients(day);
     const b = day.leftover_buffer || 0;
-    const { href, own } = app.webLink(day); // Zubereitung steht auf der Kochseite, hier nur Links ins Web
+    const href = recipeHref(day);
     return `<div class="prow${day.cooked ? " cooked" : ""}${idx === today ? " today" : ""}${idx === openIdx ? " open" : ""}${day.empty ? " unplanned" : ""}" data-i="${idx}">
       <div class="phead">
         <button type="button" class="pday" aria-expanded="${idx === openIdx}" aria-label="${DAYS[idx]}: ganzes Menü zeigen">${DAYS[idx].slice(0, 2)}</button>
@@ -227,7 +203,7 @@
       <div class="more"><div><div class="inner">
         <ul class="ing">${vegChips(day, idx)}${ings.length ? ings.map(x => `<li>${x.amt ? `<b>${esc(x.amt)}</b> ` : ""}${esc(x.name)}</li>`).join("") : `<li class="none">${day.empty ? "Noch kein Menü – Gericht antippen oder Wochenwahl starten" : day.is_leftovers ? "Was im Kühlschrank ist – nichts einkaufen" : "Keine Zutaten hinterlegt"}</li>`}</ul>
         ${nutriLine(day)}
-        <div class="links">${app.canCook(day) ? `<button type="button" class="cook" data-cook="${idx}">Kochen</button>` : ""}${href ? `<a href="${esc(href)}" target="_blank" rel="noopener" aria-label="${own ? "Original ↗" : esc(recipeLinkLabel(day))}">${own ? "Original ↗" : day.source_url ? "Rezept ↗" : "Google ↗"}</a>` : ""}${day.cooked && !day.is_leftovers ? `<button type="button" class="sw" data-foto="${idx}">📷 Foto</button>` : `<button type="button" class="sw" data-pick="${idx}">Wechseln</button>`}${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
+        <div class="links">${href ? `<a href="${esc(href)}" target="_blank" rel="noopener" aria-label="${esc(recipeLinkLabel(day))}">${href.startsWith("#") ? "Zum Rezept" : day.source_url ? "Rezept ↗" : "Google ↗"}</a>` : ""}<button type="button" class="sw" data-pick="${idx}">Wechseln</button>${day.empty ? "" : `<input class="tm" type="time" data-time="${idx}" value="${esc(day.time || load(DINNER_KEY, "18:30"))}" aria-label="Znacht-Zeit am ${DAYS[idx]} (gilt für alle)">`}</div>
       </div></div></div>
     </div>`;
   }
@@ -310,16 +286,13 @@
   }
 
   // Gekocht (Joshua 24.12., kein Knopf): Zeile nach rechts wischen wie ein Mail beim Archivieren, nach links nimmt es zurück.
-  // Heute geht es immer, an anderen Tagen nur aufgeklappt. Steht im Plan, gilt also für die ganze WG. Der Grundvorrat bleibt bei «Woche gekocht».
+  // Heute geht es immer, an anderen Tagen nur aufgeklappt. Steht im Plan, gilt also für die ganze WG.
   function setCooked(idx, on) {
     if (on) state.plan[idx].cooked = true;
     else delete state.plan[idx].cooked;
     savePlan();
     refresh();
-    const undo = { label: "Rückgängig", run: () => setCooked(idx, !on) };
-    const day = state.plan[idx];
-    if (on && !day.is_leftovers && !app.fotoKey(day.id)) return app.openFoto(day, undo.run); // noch kein eigenes Foto: Pop-up, freiwillig
-    toast(`${DAYS[idx].slice(0, 2)}: ${on ? "gekocht ✓" : "doch nicht gekocht"}`, on && !day.is_leftovers ? [{ label: "📷 Foto", run: () => app.openFoto(day) }, undo] : undo);
+    toast(`${DAYS[idx].slice(0, 2)}: ${on ? "gekocht ✓" : "doch nicht gekocht"}`, { label: "Rückgängig", run: () => setCooked(idx, !on) });
   }
   const canStrike = idx => idx >= 0 && !state.viewNext && !!state.plan[idx] && !state.plan[idx].empty && (idx === todayIndex() || idx === openIdx);
 
@@ -337,8 +310,6 @@
     if (e.target.closest("[data-inc]")) return setBuffer(idx, ((state.plan[idx].leftover_buffer || 0) + 1) % 7);
     const veg = e.target.closest("[data-veg]");
     if (veg) return setVeg(idx, veg.dataset.veg);
-    if (e.target.closest("[data-cook]")) return app.openCook(idx);
-    if (e.target.closest("[data-foto]")) return app.openFoto(state.plan[idx]);
     if (e.target.closest("[data-pick]")) return openMenuSheet(idx, e.target.closest("button"));
   });
 
@@ -497,13 +468,6 @@
     app.renderSites();
     $("addDialog").showModal();
   };
-  $("mCatalogBtn").onclick = () => {
-    const idx = sheetDay;
-    closeMenuSheet();
-    state.catalogMode = "day";
-    app.openCatalog(idx);
-  };
-
   function fitKeyboard() {
     const vv = window.visualViewport;
     if (!vv) return;
@@ -524,7 +488,6 @@
     sheetMode = mode;
     const vote = mode === "vote";
     $("mswap").hidden = vote;
-    $("mCatalogBtn").hidden = vote;
     if (vote) {
       $("msheetTitle").innerHTML = `Gericht zur Wochenwahl<small>Karte antippen = kommt in die Wochenwahl</small>`;
       $("mswap").innerHTML = "";
@@ -924,5 +887,5 @@
 
   app.subscribe(renderHeader);
   Object.assign(app, { dayIngredients, openMenuSheet, renderHeader, renderSeasonHint, renderCta, toggleEater, planRandomWeek, setWeekView,
-    importPlanFromHash, renderDays, scroller, fitDensity, countDish, setChip });
+    renderDays, scroller, fitDensity, countDish, setChip });
 })();

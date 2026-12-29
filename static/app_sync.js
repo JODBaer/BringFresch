@@ -315,7 +315,7 @@
     if (Array.isArray(st.recipeSites)) { state.mySites = st.recipeSites; save(SITES_KEY, state.mySites); app.renderSites(); }
     if (Array.isArray(st.favMarkets)) { save(STORE.KEYS.FAV_KEY, st.favMarkets); if (app.renderHof && $("hofDialog").open) app.renderHof(); }
     if (typeof st.marketsMapUrl === "string") { save(STORE.KEYS.MAPS_URL_KEY, st.marketsMapUrl); $("marketsMapUrl").value = st.marketsMapUrl; if (app.renderHof && $("hofDialog").open) app.renderHof(); }
-    if (Array.isArray(st.customRecipes)) { importer.customRecipes = st.customRecipes; importer.saveCustomRecipes(); if (importer.dedupe()) app.settingsChanged(); app.renderMyRecipes(); } // Doppelte (gleicher Link) gleich aufräumen
+    if (Array.isArray(st.customRecipes)) { importer.customRecipes = st.customRecipes; importer.saveCustomRecipes(); if (importer.dedupe()) app.settingsChanged(); app.renderRecipes(); } // Doppelte (gleicher Link) gleich aufräumen
     app.renderMembers();
   }
   // Erster Start mit dieser Version: wer die WG schon angepasst hat (z.B. 5 Mitbewohner), dessen Stand gilt
@@ -329,7 +329,6 @@
 
   async function pullShared() {
     if (!connected()) return;
-    app.pullFotos(); // eigene Fotos (app_foto.js), unabhängig vom Rest
     try {
       const [remote, bring, vorrat, remoteNext, remoteSettings, shared, popular] = await Promise.all([
         api("/plan"), api("/bring/list"), api("/vorrat"),
@@ -342,7 +341,7 @@
       // Rezepte der anderen WGs: gleicher Bestand für alle, offline zwischengespeichert
       if (shared && Array.isArray(shared.recipes)) {
         const before = JSON.stringify(load(STORE.KEYS.SHARED_RECIPES_KEY, []));
-        if (before !== JSON.stringify(shared.recipes)) { save(STORE.KEYS.SHARED_RECIPES_KEY, shared.recipes); if (app.renderCatalog) app.renderCatalog(); }
+        if (before !== JSON.stringify(shared.recipes)) { save(STORE.KEYS.SHARED_RECIPES_KEY, shared.recipes); app.renderRecipes(); }
       }
       // WG-Einstellungen: hat der Server noch keine, bekommt er unsere; sonst siehe «Abgleich» oben
       if (remoteSettings) {
@@ -430,7 +429,7 @@
     }
   }
 
-  // Bring!-Stand übernehmen. Vorrat, den der Bot gesetzt hat und der jetzt weg ist, wurde gekauft -> eine Packung dazu.
+  // Bring!-Stand übernehmen. Vorrat, den der Bot gesetzt hat und der jetzt weg ist, wurde gekauft -> wieder da.
   function setBringList(data) {
     bringAt = Date.now(); bringSeq++;
     state.bringItems = (data && data.items) || [];
@@ -443,7 +442,8 @@
     let changed = false;
     state.staples.forEach(st => {
       if (st.sent && !on.has(app.stapleTarget(st).toLowerCase())) {
-        app.CORE.boughtStaple(st, app.nowYm());
+        st.in_stock = true;
+        st.sent = false;
         changed = true;
       }
     });
@@ -556,7 +556,6 @@
         pushed += res.pushed || 0;
       }
       setBringList(await api("/bring/list"));
-      save(STORE.KEYS.FILLED_KEY, app.CORE.dayKey());
       refresh();
       app.setChip("done");
       const hidden = state.shopping.filter(it => it.isStaple).length;

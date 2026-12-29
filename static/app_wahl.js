@@ -138,11 +138,6 @@
   const IMG_CACHE = "bf-img-s"; // verkleinerte Bilder; die alte Ablage «bf-img» (Originalgrösse) wird einmal gelöscht
   try { if (window.caches) caches.delete("bf-img").catch(() => {}); } catch (e) { /* ohne Cache */ }
   async function loadImg(u) {
-    if (app.isFotoKey(u)) { // eigenes Foto (app_foto.js)
-      const foto = await app.loadFoto(u);
-      if (foto !== null) imgCache.set(u, foto ? URL.createObjectURL(foto) : "");
-      return;
-    }
     const req = `${state.sync.url.replace(/\/+$/, "")}/img?url=${encodeURIComponent(u)}`;
     let cache = null;
     try { cache = window.caches ? await caches.open(IMG_CACHE) : null; } catch (e) { /* ohne Cache */ }
@@ -166,7 +161,7 @@
   // Bild-Fläche zu einem Rezept (Wochenwahl, «Alle Rezepte», Katalog, Menü-Blatt): Bild vom WG-Server oder passendes Emoji
   function imgSpan(r, cls = "vimg") {
     const emoji = dishEmoji(r);
-    const u = app.fotoKey(r.id) || (app.connected() && r.source_url) || ""; // eigenes Foto geht vor
+    const u = (app.connected() && r.source_url) || "";
     return u
       ? `<span class="${cls}${imgState(u)}" data-img="${esc(u)}" data-emoji="${emoji}" aria-hidden="true"${imgCache.get(u) ? ` style="background-image:url(${imgCache.get(u)})"` : ""}></span>`
       : `<span class="${cls} none" data-emoji="${emoji}" aria-hidden="true"></span>`;
@@ -577,15 +572,6 @@
     });
   }
   $("voteApplyBtn").onclick = applyVote;
-  // Karte «Nächster Schritt» → «Übernehmen»: ein Tipp legt die Top 7 der Zielwoche auf die Tage (mit Rückgängig)
-  function applyFromCard() {
-    if (canPlanNext() && !state.viewNext) app.setWeekView(true);
-    else if (!canPlanNext() && state.viewNext) app.setWeekView(false);
-    picked = {};
-    state.vote = loadVote();
-    applyVote();
-  }
-
   $("voteRandomBtn").onclick = () => {
     $("voteDialog").close();
     app.planRandomWeek();
@@ -603,5 +589,5 @@
   const wahlDue = () => (canPlanNext() ? !wahlDone(nextWeekKey()) : !wahlDone(weekKey()));
   function markWahl() { $("openVoteBtn").classList.toggle("due", wahlDue()); if (app.renderStep) app.renderStep(); }
   Object.assign(app, { imgCache, imgState, dishEmoji, loadImg, imgSpan, watchImages, shrinkImage, voteKey, saveVote, pullVote, pushCandidates, myId, renderVote, openVoteFor, wahlDue, markWahl,
-    wahlDone, applyFromCard, allVoted });
+    wahlDone, allVoted });
 })();

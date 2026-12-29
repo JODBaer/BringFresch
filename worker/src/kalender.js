@@ -43,28 +43,23 @@ export async function calendar(env, token, params = new URLSearchParams()) {
   const nextKey = weekAfter(doc.week);
   const next = nextKey ? await env.WG.get(`plan:${nextKey}`, "json") : null;
   const me = String(params.get("me") || "").slice(0, 60);
-  const week = /^\d{4}-W\d{2}$/.test(params.get("week") || "") ? params.get("week") : "";
-  const dl = params.get("dl") === "1";
-  const docs = week ? [doc.week === week ? doc : next && next.week === week ? next : await env.WG.get(`plan:${week}`, "json")] : [doc, next];
   const meName = me && ((doc.members || []).find(m => m.id === me) || {}).name;
   const lines = [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Obsonare//WG-Znacht//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     `X-WR-CALNAME:BringFresh Znacht${meName ? ` (${icsEscape(meName)})` : ""}`, "X-WR-TIMEZONE:Europe/Zurich", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
   ];
-  for (const d of docs) if (d) lines.push(...events(d, { me, dl }));
+  for (const d of [doc, next]) if (d) lines.push(...events(d, me));
   lines.push("END:VCALENDAR");
   return new Response(lines.join("\r\n") + "\r\n", {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Cache-Control": dl ? "no-store" : "max-age=300",
-      ...(dl ? { "Content-Disposition": `attachment; filename="BringFresh-${week || doc.week || "Woche"}.ics"` } : {}),
+      "Cache-Control": "max-age=300",
     },
   });
 }
 
-// KW nach der angegebenen ("2026-W46" -> "2026-W47")
 // Termine einer Woche (noch offene Tage bekommen keinen)
-export function events(doc, { me = "", dl = false } = {}) {
+export function events(doc, me = "") {
   const lines = [];
   const monday = mondayOf(doc.week);
   if (monday && Array.isArray(doc.plan)) {
@@ -91,7 +86,7 @@ export function events(doc, { me = "", dl = false } = {}) {
       ].filter(Boolean).join("\n");
       lines.push(
         "BEGIN:VEVENT",
-        `UID:bringfrisch-${dl ? "dl-" : ""}${doc.week}-${i}${me ? `-${me}` : ""}@bringfrisch`,
+        `UID:bringfrisch-${doc.week}-${i}${me ? `-${me}` : ""}@bringfrisch`,
         `DTSTAMP:${stamp(new Date(doc.updated || Date.now()))}`,
         `DTSTART;TZID=Europe/Zurich:${start}`,
         `DTEND;TZID=Europe/Zurich:${end}`,

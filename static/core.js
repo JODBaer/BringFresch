@@ -254,7 +254,7 @@
   }
 
   // Was pro Tag zur gemeinsamen Basis dazukommt («Alles für alle»): Proteine je anwesendem Esser und Salat.
-  // Einkaufsliste und Kochseite rechnen damit gleich. who = für wen («3 mit Fleisch»), leer = für alle.
+  // who = für wen («3 mit Fleisch»), leer = für alle.
   function dayExtras(day, members) {
     const portions = portionsFor(day);
     if (portions === 0 || day.is_leftovers || day.empty) return [];
@@ -273,44 +273,6 @@
     if (vegan > 0) add("Tofu / veganer Reibkäse", "Portion", vegan, "Milch & Käse", `${vegan} vegan`);
     // Frische Beilage (nicht zu Müesli, Café complet, Fondue …: no_salad)
     if (!day.no_salad) add("Nüsslisalat / Saisonsalat", "g", 50 * portions, "Obst & Gemüse", "");
-    return out;
-  }
-
-  // Anleitung in Schritte teilen (Kochseite): eigene Zeilen bleiben, sonst ein Schritt pro Satz.
-  // «10 Min. Kompott», «ca. 5», «z.B. Lauch» sind kein Satzende – lieber ein längerer Schritt als ein zerrissener.
-  function cookSteps(text) {
-    return String(text || "").split(/\r?\n/).flatMap(line => {
-      const parts = [];
-      line.split(/\s+/).filter(Boolean).forEach(word => {
-        const last = parts[parts.length - 1];
-        const ends = last && /[.!?]\)?$/.test(last) && !/(^|[\s(.])(\d+|min|std|sek|ca|evtl|bzw|usw|inkl|z\.b|b|tl|el|st|stk)\.$/i.test(last);
-        if (!last || (ends && /^[A-ZÄÖÜ]/.test(word))) parts.push(word);
-        else parts[parts.length - 1] = `${last} ${word}`;
-      });
-      return parts;
-    }).map(s => s.replace(/^(\d+[.)]|[-•*])\s+/, "").trim()).filter(s => s && !/^\d+[.)]?$/.test(s));
-  }
-
-  // Zeitangaben in einem Schritt finden, für den Timer beim Kochen: [{ text }, { text: "10 Min.", sec: 600 }, …].
-  // Bei «10–15 Min.» zählt die kürzere Zeit (dann nachschauen), «1 Std. 30 Min.» ist eine Zeit.
-  function cookTimes(step) {
-    const num = "(?:\\d+(?:[.,]\\d+)?\\s?½?|½)";
-    const unit = { m: 60, s: 3600, h: 3600, k: 1 }; // k = Sekunden
-    const kind = u => /^se/i.test(u) ? "k" : u[0].toLowerCase();
-    const val = t => parseFloat(t.replace(",", ".").replace("½", "")) || 0;
-    const re = new RegExp(`(${num})(?:\\s?(?:[-–]|bis)\\s?${num})?\\s?(Minuten|Minute|Min\\.?|Stunden|Stunde|Std\\.?|h|Sekunden|Sekunde|Sek\\.?)(?![\\wäöüÄÖÜ])(?:\\s(?:und\\s)?(\\d+)\\s?(Minuten|Min\\.?)(?![\\wäöüÄÖÜ]))?`, "gi");
-    const out = [];
-    let at = 0;
-    for (const m of String(step || "").matchAll(re)) {
-      if (/[\d.,/]$/.test(step.slice(0, m.index))) continue; // mitten in einer anderen Zahl
-      const long = kind(m[2]) === "s" || kind(m[2]) === "h";
-      const sec = Math.round((val(m[1]) + (m[1].includes("½") ? 0.5 : 0)) * unit[kind(m[2])] + (long && m[3] ? m[3] * 60 : 0));
-      if (!sec || (m[3] && !long)) continue;
-      if (m.index > at) out.push({ text: step.slice(at, m.index) });
-      out.push({ text: m[0], sec });
-      at = m.index + m[0].length;
-    }
-    if (at < String(step || "").length) out.push({ text: step.slice(at) });
     return out;
   }
 
@@ -417,8 +379,8 @@
       dayExtras(day, state.members).forEach(x => add(x.name, x.unit, x.amount, x.cat, day.title));
     });
 
-    // Leerer oder knapper Grundvorrat kommt NICHT von selbst auf die Liste (Variante C): er steht beim Einkauf unter
-    // «Aus dem Vorrat – wird knapp» und geht erst nach «Prüfen» (Gegenüberstellung) auf Bring!. Braucht ein Rezept
+    // Leerer Grundvorrat kommt NICHT von selbst auf die Liste: er steht beim Einkauf unter
+    // «Aus dem Vorrat – leer» und geht erst nach der Gegenüberstellung auf Bring!. Braucht ein Rezept
     // einen leeren Artikel, steht die Zutat ganz normal unter «Kaufen» (sie gilt dann nicht als Grundvorrat).
 
     const list = Object.values(agg).map(({ notes, from, ...it }) => {
@@ -763,21 +725,7 @@
     return tier[Math.floor(Math.random() * tier.length)];
   }
   // Ein Gericht für die Wochenwahl: Saison + Gruppe (vegi/fleisch), sonst Saison, sonst Gruppe, sonst irgendeines
-  // «Rezept suchen auf …» – wie die Suchmaschine im Browser, pro Handy umschaltbar (Standard Swissmilk).
-  // Auf den Rezeptseiten ohne das Wort «Rezept» suchen (dort ist alles ein Rezept), bei Google mit.
-  const SEARCH_SITES = {
-    swissmilk: { name: "Swissmilk", url: q => `https://www.swissmilk.ch/de/suche/?query=${encodeURIComponent(q)}` },
-    fooby: { name: "Fooby", url: q => `https://fooby.ch/de/suche.html?query=${encodeURIComponent(q)}` },
-    google: { name: "Google", url: q => `https://www.google.com/search?q=${encodeURIComponent(q + " Rezept")}` },
-    // Weitere Quellen (Joshua 18.11.): Suche über Google mit «site:», damit keine Such-Adresse der Seite erraten werden muss
-    bettybossi: { name: "Betty Bossi", url: q => siteSearch("bettybossi.ch", q) },
-    migusto: { name: "Migusto", url: q => siteSearch("migusto.migros.ch", q) },
-    gemuese: { name: "gemuese.ch", url: q => siteSearch("gemuese.ch/rezepte", q) },
-    kartoffel: { name: "kartoffel.ch", url: q => siteSearch("kartoffel.ch", q) },
-    schweizerfleisch: { name: "Schweizer Fleisch", url: q => siteSearch("schweizerfleisch.ch/rezepte", q) },
-    joelundmuriel: { name: "Joël & Muriel", url: q => siteSearch("joelundmuriel.ch/blogs/rezepte", q) }
-  };
-  // EINE Suchregel für alle Rezept-Suchfelder (Menü-Blatt, Katalog, Alle Rezepte; Joshua 18.11.): jedes Wort muss in Titel,
+  // EINE Suchregel für alle Rezept-Suchfelder (Menü-Blatt, Alle Rezepte; Joshua 18.11.): jedes Wort muss in Titel,
   // Zutaten oder Zusatztext vorkommen (Reihenfolge egal), ohne Gross/Klein und Akzente (ü = u, é = e)
   const foldText = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   function recipeMatches(r, query, extra = "") {
@@ -786,24 +734,20 @@
     const hay = foldText([r.title, ...(r.ingredients || []).map(i => i.name || i), extra].join(" "));
     return words.every(w => hay.includes(w));
   }
-  function siteSearch(site, q) { return `https://www.google.com/search?q=${encodeURIComponent(`site:${site} ${q}`.trim())}`; }
-  // «Im Web suchen» unter jedem Rezept-Suchfeld: Lieblingsseite zuerst, dann Google, dann die eigenen Rezept-Webseiten der WG
-  function webSearchLinks(query, favKey, mySites = []) {
-    const q = String(query || "").replace(/\brezepte?\b/gi, " ").replace(/\s+/g, " ").trim();
+  // «Im Web suchen» unter jedem Rezept-Suchfeld: Swissmilk, Google, dann die eigenen Rezept-Webseiten der WG
+  const searchWords = q => String(q || "").replace(/\brezepte?\b/gi, " ").replace(/\s+/g, " ").trim();
+  const googleSearch = q => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  const recipeSearch = title => googleSearch(`${searchWords(title)} Rezept`);
+  function webSearchLinks(query, mySites = []) {
+    const q = searchWords(query);
     if (!q) return [];
-    const fav = searchSite(favKey), out = [{ name: SEARCH_SITES[fav].name, url: SEARCH_SITES[fav].url(q), fav: true }];
-    if (fav !== "google") out.push({ name: "Google", url: SEARCH_SITES.google.url(q) });
+    const out = [{ name: "Swissmilk", url: `https://www.swissmilk.ch/de/suche/?query=${encodeURIComponent(q)}` }, { name: "Google", url: recipeSearch(q) }];
     for (const x of mySites || []) {
       let host = "";
       try { host = new URL(x.url).hostname.replace(/^www\./, ""); } catch (e) { continue; }
-      if (host && !out.some(o => o.name === x.name)) out.push({ name: x.name, url: siteSearch(host, q) });
+      if (host && !out.some(o => o.name === x.name)) out.push({ name: x.name, url: googleSearch(`site:${host} ${q}`) });
     }
     return out;
-  }
-  const searchSite = key => SEARCH_SITES[key] ? key : "swissmilk";
-  function searchHref(key, query) {
-    const q = String(query || "").replace(/\brezepte?\b/gi, " ").replace(/\s+/g, " ").trim();
-    return SEARCH_SITES[searchSite(key)].url(q);
   }
   // Gleiches Gericht = gleicher Titel (ohne Gross/Klein, Satzzeichen) oder gleicher Rezept-Link,
   // z.B. ein eigenes Rezept, das es im Katalog schon gibt
@@ -1032,100 +976,15 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Grundvorrat mit Mengen (Variante C, docs/design/grundvorrat-varianten.html)
-  // Ein Artikel im Vorrat-Dokument /vorrat: { id, name, keywords, in_stock, sent,           <- altes Format (weiter gültig)
-  //   qty, unit: "Znacht"|"Stk", pack, size, since: "2026-11", weekly, empties: ["2026-W46"], booked: { w, n }, prev, checked }
-  // Alte Handys kennen nur in_stock (false = leer). Darum gilt: in_stock === false -> leer (0), egal was qty sagt;
-  // in_stock true, aber qty 0 (altes Handy hat «wieder da» gemeldet) -> eine volle Packung. Neue Handys halten
-  // in_stock immer passend zu qty (in_stock = qty > 0), so verliert keiner etwas.
+  // Grundvorrat: ein Artikel im Dokument /vorrat ist { id, name, keywords, in_stock, sent }; in_stock === false = leer.
+  // Ältere Dokumente haben noch Mengen (qty, pack …): sie zählen nicht mehr, bleiben aber stehen.
   // ---------------------------------------------------------------------------
-  const KNAPP_MAX = 2;
-  const vUnit = st => (st && st.unit === "Stk" ? "Stk" : "Znacht");
-  const vPack = st => (st && st.pack > 0 ? Math.round(st.pack) : vUnit(st) === "Stk" ? 2 : 10);
-  function vQty(st) {
-    if (!st || st.in_stock === false) return 0;
-    const q = Number(st.qty);
-    return Number.isFinite(q) && q > 0 ? Math.round(q) : vPack(st);
-  }
-  // Knapp: 2 oder weniger – bei Artikeln mit nur 1–2 Stück pro Packung erst unter einer vollen Packung
-  const knappAb = st => Math.min(KNAPP_MAX, Math.max(0, vPack(st) - 1));
-  const isKnapp = st => vQty(st) <= knappAb(st);
-  // Menge setzen: in_stock passt immer dazu; «leer» merkt sich die Woche (für «geht oft aus»)
-  function setQty(st, n, week) {
-    const q = Math.max(0, Math.round(Number(n) || 0));
-    if (q === 0 && vQty(st) > 0) {
-      st.prev = vQty(st);
-      if (week) st.empties = [...new Set([...(st.empties || []), week])].sort().slice(-8);
-    }
-    st.qty = q;
-    st.in_stock = q > 0;
-    return st;
-  }
-  // In Bring! gekauft (abgehakt): eine Packung dazu, «im Vorrat seit» neu
-  function boughtStaple(st, month) {
-    setQty(st, vQty(st) + vPack(st));
-    st.since = month;
-    st.sent = false;
-    return st;
-  }
   // Wie viele gekochte Tage der Woche brauchen den Artikel? (offene Tage, Resteessen, niemand zuhause zählen nicht)
   function stapleUse(st, plan) {
     const keys = (st.keywords && st.keywords.length ? st.keywords : [String(st.name).toLowerCase()]).map(k => String(k).toLowerCase());
     return (plan || []).filter(day => day && !day.empty && !day.is_leftovers && portionsFor(day) > 0 &&
       (day.ingredients || []).some(ing => { const n = cleanIngredient(ing.name).name.toLowerCase(); return keys.some(k => hasWord(n, k)); })).length;
   }
-  // «Woche gekocht»: abbuchen, was der Plan braucht (pro Woche nur einmal) – und wieder rückgängig
-  const isBooked = (staples, week) => staples.some(st => st.booked && st.booked.w === week);
-  function bookWeek(staples, plan, week) {
-    let count = 0;
-    staples.forEach(st => {
-      if (st.booked && st.booked.w === week) return;
-      const use = stapleUse(st, plan);
-      if (!use) return;
-      const n = Math.min(use, vQty(st));
-      setQty(st, vQty(st) - n, week);
-      st.booked = { w: week, n };
-      count++;
-    });
-    return count;
-  }
-  function unbookWeek(staples, week) {
-    let count = 0;
-    staples.forEach(st => {
-      if (!st.booked || st.booked.w !== week) return;
-      const back = vQty(st) + st.booked.n;
-      if (vQty(st) === 0 && st.empties) st.empties = st.empties.filter(w => w !== week);
-      setQty(st, back);
-      delete st.booked;
-      count++;
-    });
-    return count;
-  }
-  // Wochen zwischen zwei KW-Schlüsseln («2026-W42» -> «2026-W46» = 4)
-  function weeksBetween(a, b) {
-    const ma = mondayOf(a), mb = mondayOf(b);
-    return ma && mb ? Math.round((mb - ma) / (7 * 86400000)) : Infinity;
-  }
-  // Von der App erkannt: in wie vielen der letzten 4 Wochen leer gemeldet? (ab 3 = Vorschlag «geht oft aus»)
-  function emptyWeeks(st, week) {
-    return (st.empties || []).filter(w => { const d = weeksBetween(w, week); return d >= 0 && d < 4; }).length;
-  }
-  const oftLeer = (st, week) => !!st.weekly || emptyWeeks(st, week) >= 3;
-  // Monate seit «2025-10» bis «2026-11»
-  function monthsSince(ym, nowYm) {
-    const a = /^(\d{4})-(\d{2})/.exec(ym || ""), b = /^(\d{4})-(\d{2})/.exec(nowYm || "");
-    return a && b ? (+b[1] - +a[1]) * 12 + (+b[2] - +a[2]) : 0;
-  }
-  const isOld = (st, nowYm) => !!st.since && monthsSince(st.since, nowYm) > 12;
-  // Anzeige: «2 × 1 l», «3 Stk», «~6 Znacht», «leer»
-  function qtyText(st, n = vQty(st), long = false) {
-    if (n === 0) return "leer";
-    if (vUnit(st) === "Stk") return st.size ? (long ? `${n} Stück à ${st.size}` : `${n} × ${st.size}`) : `${n} Stk`;
-    return long ? `reicht für ~${n} Znacht` : `~${n} Znacht`;
-  }
-  const packText = st => (vUnit(st) === "Stk" ? qtyText(st, vPack(st)) : `${vPack(st)} Znacht`);
-  const qtyLevels = st => [["Leer", 0], ["Fast leer", 1], ["Halb", Math.max(2, Math.ceil(vPack(st) / 2))], ["Voll", vPack(st)]];
-
   // Hinzufügen: Vorschläge aus dem Bring!-Katalog («Olivenoel» -> Olivenöl, «Rüebli» -> Karotten), höchstens 5
   const normName = s => String(s || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/ae/g, "ä").replace(/oe/g, "ö").replace(/ue/g, "ü").replace(/ß/g, "ss").replace(/[^a-z0-9äöüéèàç]/g, "");
   function lev(a, b) {
@@ -1206,10 +1065,6 @@
     Object.values(weeks || {}).forEach(w => Object.entries(w || {}).forEach(([id, n]) => { out[id] = (out[id] || 0) + (+n || 0); }));
     return out;
   }
-  const byPopularity = (counts, month) => (a, b) =>
-    ((counts[b.id] || 0) - (counts[a.id] || 0)) || (inSeason(b, month) - inSeason(a, month)) || a.title.localeCompare(b.title, "de");
-
-
   // «Alle Rezepte»: nach Herkunft (Eigene, Swissmilk, Fooby, Betty Bossi, Migusto, andere Seiten, Klassiker, andere WGs),
   // darin zuerst was jetzt Saison hat, Gerichte ohne Saison in diesem Monat am Schluss der Herkunft; sonst alphabetisch
   const SOURCES = [
@@ -1248,7 +1103,7 @@
   // herkunft = «Einfach» (Grundrezepte mit Saison) zuerst, dann wie «Alle Rezepte»; vegName(x) = Anzeigename eines Gemüses
   const RECIPE_SORTS = [["herkunft", "Herkunft"], ["az", "A–Z"], ["saison", "Saison"], ["schnell", "Schnell"], ["protein", "Protein"], ["gemuese", "Hauptgemüse"]];
   // Feiner filtern (Joshua 25.11.), mit jeder Ordnung kombinierbar: f = { simple, quick, protein, vegi, veg }; diet = «Ich bin»
-  const RECIPE_FILTERS = [["simple", "einfach"], ["quick", "≤ 30 Min."], ["protein", "💪 proteinreich"], ["vegi", "🥦 vegi"]];
+  const RECIPE_FILTERS = [["simple", "einfach"], ["quick", "≤ 30 Min."], ["protein", "💪 proteinreich"], ["leicht", "leicht"], ["vegi", "🥦 vegi"]];
   const mainVeg = (r, vegName = x => x) => r.season_label || ((r.primary_vegetables || [])[0] ? vegName(r.primary_vegetables[0]) : "");
   function recipeFilter(r, f, diet, vegName = x => x) {
     if (!f) return true;
@@ -1257,6 +1112,7 @@
     if (f.vegi && r.diet === "fleisch") return false;
     if (f.veg && mainVeg(r, vegName) !== f.veg) return false;
     if (f.protein && nutritionTag(nutritionFor(r, diet), "protein") !== "proteinreich") return false;
+    if (f.leicht && nutritionTag(nutritionFor(r, diet), "kcal") !== "leicht") return false;
     return true;
   }
   function recipeGroups(recipes, mode, month, vegName = x => x) {
@@ -1611,44 +1467,6 @@
     return { wg, code: m[2] };
   }
 
-  // «Nächster Schritt»-Karte oben im Plan (plan.md Schritt 2, Entwurf docs/design/naechster-schritt-entwurf.html, Joshua 10.12.):
-  // genau ein nächster Schritt je nach Stand der Woche, sonst null (Karte weg). Reihenfolge: Wochenwahl → Bring! → Kochtag.
-  //  s.kw / s.applied (Wahl der Zielwoche übernommen) / s.meVoted / s.solo (ohne WG-Server: niemand sonst wählt)
-  //  s.voted / s.open = Namen · s.bringN = fehlt auf Bring! · s.allOn + s.filledToday = eben gefüllt
-  //  s.today = { title, n, time, active, leftovers } oder null (offen, niemand isst, andere Woche)
-  const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  function nextStep(s) {
-    const voted = s.voted || [], open = s.open || [];
-    const total = voted.length + open.length;
-    if (!s.applied) {
-      if (!s.meVoted) return {
-        k: "wahl", ic: "🃏", t: `Wochenwahl für KW ${s.kw}`, go: s.first ? "Starten" : "Wählen",
-        s: s.first ? "Antippen, was du essen willst" : voted.length ? `${voted.length} von ${total} haben gewählt · du bist dran` : "Noch niemand hat gewählt",
-        first: !!s.first,
-      };
-      if (!s.solo && open.length) return {
-        k: "warten", ic: "⏳", t: `${voted.length} von ${total} haben gewählt`, s: `Noch offen: ${open.join(", ")}`, go: "Anstupsen",
-        bar: Math.round(100 * voted.length / Math.max(1, total)),
-      };
-      return { k: "uebernehmen", ic: "✅", t: s.solo ? "Du hast gewählt" : "Alle haben gewählt", s: "Top 7 auf die Tage legen", go: "Übernehmen" };
-    }
-    if (s.bringN > 0) return { k: "bring", ic: "🛒", t: "Bring! füllen", s: `${s.bringN} ${s.bringN === 1 ? "Sache" : "Sachen"} für diese Woche`, go: "Füllen" };
-    if (s.allOn && s.filledToday) return { k: "offen", ic: "✓", t: "Alles auf Bring!", s: s.list ? `Liste «${s.list}»` : "Einkaufsliste ist bereit", go: "Bring! öffnen" };
-    const d = s.today;
-    if (d && d.leftovers) return { k: "reste", ic: "🥡", t: `Heute: ${d.title}`, s: "Was koche ich mit den Resten?", go: "Mit KI" };
-    if (d) return { k: "heute", ic: "🍳", t: `Heute: ${d.title}`, s: [d.n ? `für ${d.n}` : "", d.time || "", d.active || ""].filter(Boolean).join(" · "), go: "Rezept ↗" };
-    return null;
-  }
-
-  // Prompt für «Mit KI» am Resteabend (kurz; der ganze Weg mit «Einfügen» kommt mit Schritt 5)
-  function leftoverPrompt({ n = 0, vegi = 0, staples = [] } = {}) {
-    return [
-      `Wir sind heute ${n || "ein paar"} Personen${vegi ? `, davon ${vegi} vegetarisch` : ""} und wollen Reste aus dem Kühlschrank verkochen.`,
-      "Schlag mir ein einfaches Znacht vor: höchstens 8 Zutaten, höchstens 30 Minuten Arbeit, möglichst nur Zutaten, die wir schon haben.",
-      staples.length ? `Sicher da sind: ${staples.slice(0, 15).join(", ")}.` : "",
-      "Frag mich zuerst kurz, was an Resten da ist.",
-    ].filter(Boolean).join("\n");
-  }
   const AI_URLS = { chatgpt: "https://chatgpt.com/?q=", claude: "https://claude.ai/new?q=", gemini: "https://gemini.google.com/app" };
   const aiUrl = (ai, prompt) => { const u = AI_URLS[ai]; return !u ? null : u.endsWith("=") ? u + encodeURIComponent(prompt) : u; };
 
@@ -1765,16 +1583,15 @@
   }
 
   root.BF_CORE = {
-    partPayload, partOnBring, nextStep, leftoverPrompt, photoPrompt, parseRecipeText, isSocialLink, aiUrl, dayKey,
+    partPayload, partOnBring, photoPrompt, parseRecipeText, isSocialLink, aiUrl,
     inviteLink, parseJoin,
     wallClock, isQuiet, QUIET_FROM, QUIET_TO, voteMessage, openDays, marketDue, bringReminder, searchFarms,
     parseHours, openState, hoursText, distKm, farmKey, farmPlaces, farmGroups, nearestFarm, favFarm, routeUrl, seasonVeg, kmlLayers, specialWhen, nthWeekday, specialDays, specialUpcoming,
-    swapDishes, groupByDish, groupByCategory, popularity, byPopularity, recipeSource, groupBySource,
-    normName, bringSuggest, vUnit, vPack, vQty, knappAb, isKnapp, setQty, boughtStaple, stapleUse, isBooked, bookWeek, unbookWeek, weeksBetween,
-    emptyWeeks, oftLeer, monthsSince, isOld, qtyText, packText, qtyLevels,
-    effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, SEARCH_SITES, searchSite, searchHref, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
+    swapDishes, groupByDish, groupByCategory, popularity, recipeSource, groupBySource,
+    normName, bringSuggest, stapleUse,
+    effectiveDiet, fitsDiet, inSeason, dietGroup, pickRecipe, backupRecipe, pickCandidates, cleanCandidates, dishKey, sameDish, canonicalUrl, sameLink, uniqueRecipes, recipeSearch, webSearchLinks, recipeMatches, foldText, votersOf, ranking, assignDays, expandBases, baseMonths, seasonChoices, withSeason, toggleSeasonKey, legacyBaseId, RECIPE_SORTS, recipeGroups, RECIPE_FILTERS, recipeFilter, mainVeg, isSimple, activeMin, totalMin, timeBadge, timeText, ingredientCount, rankDays, moveDay, dayReason, carryOver,
     DEFAULT_SERVINGS, isoWeek, weekKey, plusWeek, mondayOf, weekAfter, portionsFor, guestsOf, resetGuests,
-    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, boughtOf, noLongerNeeded, otherOnBring, dayExtras, cookSteps, cookTimes,
+    formatAmount, formatCookAmount, cleanIngredient, hasWord, inStaples, bringLookup, bringItemId, bringPayload, shoppingList, boughtOf, noLongerNeeded, otherOnBring, dayExtras,
     nutrientOf, nutritionFor, cleanNutrition, nutritionTag, GOAL_WORD, goalsOf, toggleGoal
   };
 })(typeof globalThis !== "undefined" ? globalThis : self);

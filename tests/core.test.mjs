@@ -70,10 +70,10 @@ const linked = [{ id: "k1", title: "Toast Hawaii", source_url: "https://www.swis
 check(C.sameDish(linked[0], linked[2]) && !C.sameDish(linked[0], linked[1]), "gleicher Link = gleiches Gericht, andere Seite = eigenes Rezept");
 check(C.uniqueRecipes(linked).map(r => r.id).join() === "k2,custom-9", "uniqueRecipes: jedes Gericht einmal, eigene Rezepte gewinnen, Reihenfolge bleibt");
 check(Array.from({ length: 30 }, () => C.pickCandidates(twin, 11, 14, 2)).every(c => !(c.includes("v0") && c.includes("custom-1"))), "Wochenwahl zieht nie zweimal dasselbe Gericht (gleicher Titel)");
-check(C.searchHref(undefined, "Spinat Rezept") === "https://www.swissmilk.ch/de/suche/?query=Spinat" && /google\.com\/search\?q=Riz%20Casimir%20Rezept$/.test(C.searchHref("google", "Riz Casimir")) && /fooby/.test(C.searchHref("fooby", "x")), "Rezept suchen: Standard Swissmilk, umschaltbar auf Fooby / Google");
 {
-  const ws = C.webSearchLinks("Kürbis Risotto Rezept", "fooby", [{ name: "Annemarie", url: "https://www.wildeisen.ch/rezepte" }]);
-  check(ws.length === 3 && ws[0].fav && ws[0].name === "Fooby" && ws[1].name === "Google" && /google\.com\/search\?q=site%3Awildeisen\.ch%20K%C3%BCrbis%20Risotto$/.test(ws[2].url), `Im Web suchen: Lieblingsseite, Google, eigene Webseite per site: (${ws.map(x => x.name)})`);
+  const ws = C.webSearchLinks("Kürbis Risotto Rezept", [{ name: "Annemarie", url: "https://www.wildeisen.ch/rezepte" }]);
+  check(ws.map(x => x.name).join() === "Swissmilk,Google,Annemarie" && ws[0].url === "https://www.swissmilk.ch/de/suche/?query=K%C3%BCrbis%20Risotto" && /google\.com\/search\?q=site%3Awildeisen\.ch%20K%C3%BCrbis%20Risotto$/.test(ws[2].url), `Im Web suchen: Swissmilk, Google, eigene Webseite per site: (${ws.map(x => x.name)})`);
+  check(/google\.com\/search\?q=Riz%20Casimir%20Rezept$/.test(C.recipeSearch("Riz Casimir")), "Gericht ohne Link: Google-Suche");
   // Gleicher Link = gleiches Rezept (Joshua 18.11.)
   check(C.canonicalUrl("https://www.Fooby.ch/de/rezepte/123/kuerbis/?utm_source=app&fbclid=x#top") === "fooby.ch/de/rezepte/123/kuerbis" && C.sameLink("http://fooby.ch/de/rezepte/123/kuerbis", "fooby.ch/de/rezepte/123/kuerbis/") && !C.sameLink("https://fooby.ch/a", "https://fooby.ch/b") && C.canonicalUrl("https://x.ch/r?id=5&utm_medium=y") === "x.ch/r?id=5", "Link vereinheitlicht (www, Protokoll, /, utm, #)");
   const dup = C.uniqueRecipes([
@@ -84,7 +84,7 @@ check(C.searchHref(undefined, "Spinat Rezept") === "https://www.swissmilk.ch/de/
   check(dup.map(r => r.id).join() === "custom-1,custom-3,a,b", `ohne Doppelte: eigenes vor Katalog, eigene ohne Link nach Titel, gleicher Titel mit anderem Link bleibt (${dup.map(r => r.id)})`);
   const rr = { title: "Kürbis-Risotto", ingredients: [{ name: "Crème fraîche" }, { name: "Parmesan" }] };
   check(C.recipeMatches(rr, "risotto kurbis") && C.recipeMatches(rr, "CREME") && C.recipeMatches(rr, "") && !C.recipeMatches(rr, "risotto lauch") && C.recipeMatches(rr, "vegi", "Vegi · 30 Min."), "eine Suchregel: alle Wörter, Titel+Zutaten+Zusatz, ohne Akzente/Gross-klein");
-  check(C.webSearchLinks("  ", "google").length === 0 && C.webSearchLinks("Rösti", "google").length === 1 && /site%3Akartoffel\.ch/.test(C.searchHref("kartoffel", "Rösti")), "leer = nichts; Google als Liebling nicht doppelt; neue Quellen über site:");
+  check(C.webSearchLinks("  ").length === 0, "leer = nichts");
 }
 const votes = { a: { likes: ["x", "y"], days: { y: 2 } }, b: { likes: ["y"], days: {} }, c: { likes: [], days: {} } };
 check(C.ranking(["x", "y", "z"], ms, votes).map(r => r.id).join() === "y,x,z", "Rangliste: 2 Stimmen vor 1 vor 0");
@@ -162,34 +162,13 @@ check(C.assignDays(["x"], week, ms, votes).x === 0, "ohne Wunschtag: Tag, an dem
   check(fixed.length === 14 && fixed.map(id => all.find(r => String(r.id) === id)).filter(C.isSimple).length >= 5, "Auffüllen einer alten Liste: auch dann ≥ 5 einfach");
 }
 
-// Grundvorrat mit Mengen (Variante C)
+// Grundvorrat: da oder leer
 const leerSt = C.shoppingList({ plan: [day], members, staples: [{ name: "Weissmehl", keywords: ["mehl"], in_stock: false }], bringItems: [] });
 check(!leerSt.some(i => i.from.includes("Grundvorrat")) && !leerSt.find(i => i.name === "Weissmehl").isStaple, "leerer Grundvorrat: Zutat steht unter «Kaufen», aber der Artikel kommt nicht von selbst auf die Liste");
-check(C.vQty({ name: "Öl" }) === 10 && C.vUnit({ name: "Öl" }) === "Znacht", "altes Format ohne Menge = eine volle Packung (10 Znacht)");
-check(C.vQty({ name: "Öl", in_stock: false, qty: 5 }) === 0, "altes Handy meldet leer (in_stock false) = 0, auch wenn noch eine Menge gespeichert ist");
-check(C.vQty({ name: "Öl", in_stock: true, qty: 0, pack: 15 }) === 15, "altes Handy meldet wieder da (in_stock true, qty 0) = eine Packung");
-const stk = n => ({ name: "Rahm", unit: "Stk", pack: 2, qty: n, size: "2.5 dl" });
-check(C.knappAb(stk(2)) === 1 && !C.isKnapp(stk(2)) && C.isKnapp(stk(1)), "Packung mit 2 Stück: knapp erst unter einer vollen Packung (1)");
-check(C.knappAb({ pack: 10 }) === 2 && C.isKnapp({ qty: 2, pack: 10 }) && !C.isKnapp({ qty: 3, pack: 10 }), "sonst knapp ab 2 oder weniger");
-check(C.isKnapp({ unit: "Stk", pack: 1, qty: 1 }) === false && C.isKnapp({ unit: "Stk", pack: 1, in_stock: false }), "Packung mit 1 Stück: knapp erst, wenn leer");
-check(C.qtyText(stk(2)) === "2 × 2.5 dl" && C.qtyText({ qty: 6 }) === "~6 Znacht" && C.qtyText({ in_stock: false }) === "leer", "Mengen: «2 × 2.5 dl», «~6 Znacht», «leer»");
-const st1 = { name: "Olivenöl", keywords: ["olivenöl"], qty: 3, pack: 15 };
-C.setQty(st1, 0, "2026-W46");
-check(st1.qty === 0 && st1.in_stock === false && st1.prev === 3 && st1.empties.join() === "2026-W46", "leer melden: in_stock false, alte Menge gemerkt, Woche notiert");
-C.boughtStaple(st1, "2026-11");
-check(st1.qty === 15 && st1.in_stock === true && st1.since === "2026-11", "in Bring! gekauft = eine Packung dazu, «seit» neu");
-const oft = { empties: ["2026-W40", "2026-W44", "2026-W45", "2026-W46"] };
-check(C.emptyWeeks(oft, "2026-W46") === 3 && C.oftLeer(oft, "2026-W46") && !C.oftLeer({ empties: ["2026-W44"] }, "2026-W46") && C.oftLeer({ weekly: true }, "2026-W46"), "geht oft aus: 3 von 4 Wochen leer erkannt, oder Vermerk am Artikel");
 const pday = (title, ings, extra) => ({ title, servings: 4, eaters: ["a"], leftover_buffer: 0, ingredients: ings.map(n => ({ name: n, amount: "1", unit: "EL" })), ...extra });
 const wplan = [pday("A", ["Olivenöl", "Salz"]), pday("B", ["Olivenöl"]), pday("C", ["Olivenöl"], { empty: true }), pday("D", ["Olivenöl"], { is_leftovers: true }), pday("E", ["Olivenöl"], { eaters: [] }), pday("F", ["Butter"])];
-const oel = { name: "Olivenöl", keywords: ["olivenöl"], qty: 5, pack: 15 }, salz = { name: "Salz", keywords: ["salz"], qty: 1, pack: 10 }, mehl = { name: "Mehl", keywords: ["mehl"] };
+const oel = { name: "Olivenöl", keywords: ["olivenöl"], in_stock: true }, mehl = { name: "Mehl", keywords: ["mehl"] };
 check(C.stapleUse(oel, wplan) === 2 && C.stapleUse(mehl, wplan) === 0, "diese Woche gebraucht: 2 gekochte Tage mit Olivenöl (offen, Reste, niemand zuhause zählen nicht)");
-const vor = [oel, salz, mehl];
-check(C.bookWeek(vor, wplan, "2026-W46") === 2 && oel.qty === 3 && salz.qty === 0 && salz.in_stock === false && C.isBooked(vor, "2026-W46"), "Woche gekocht: Olivenöl 5 → 3, Salz 1 → 0 (nie unter 0)");
-check(C.bookWeek(vor, wplan, "2026-W46") === 0 && oel.qty === 3, "nochmals abbuchen in derselben Woche bucht nichts doppelt");
-check(C.unbookWeek(vor, "2026-W46") === 2 && oel.qty === 5 && salz.qty === 1 && salz.in_stock && !C.isBooked(vor, "2026-W46"), "Schalter zurück = rückgängig");
-check(C.isOld({ since: "2025-10" }, "2026-11") && !C.isOld({ since: "2025-11" }, "2026-11"), "über ein Jahr im Vorrat markiert");
-check(C.qtyLevels({ pack: 10 }).map(l => l[1]).join() === "0,1,5,10", "Leer / Fast leer / Halb / Voll");
 
 // Wochenplan: Gerichte tauschen – Esser, Gäste, Puffer, Zeit bleiben am Tag
 {
@@ -219,8 +198,6 @@ check(C.qtyLevels({ pack: 10 }).map(l => l[1]).join() === "0,1,5,10", "Leer / Fa
 {
   const c = C.popularity({ "2026-W45": { a: 2, b: 1 }, "2026-W46": { a: 1, c: 3 } });
   check(c.a === 3 && c.b === 1 && c.c === 3, "Beliebtheit: Stimmen über die Wochen zusammengezählt");
-  const list = [{ id: "b", title: "B" }, { id: "x", title: "A" }, { id: "a", title: "Z" }, { id: "c", title: "C" }].sort(C.byPopularity(c, 11));
-  check(list.map(r => r.id).join() === "c,a,b,x", `Sortierung: meiste Stimmen zuerst, dann Titel (${list.map(r => r.id)})`);
 }
 
 // In Bring! abgehakt = gekauft (Issue #93), zu wenig auf Bring! (#94), nicht mehr im Plan (#95)
@@ -455,28 +432,7 @@ check(C.formatAmount(0.5, "Stk") === "1 Stk" && C.formatAmount(1.5, "Stk") === "
   check(C.parseJoin("#join=x.kurz") === null && C.parseJoin("#plan=abc") === null && C.parseJoin("") === null, "kein Einladungslink: null");
 }
 
-// «Nächster Schritt»-Karte (plan.md Schritt 2): genau ein Schritt, Reihenfolge Wahl → Bring! → Kochtag
 {
-  const base = { kw: 51, applied: false, meVoted: false, voted: [], open: ["Joshua", "Lukas", "Leonie", "Jo"], bringN: 0 };
-  const k = s => (C.nextStep(s) || { k: null }).k;
-  check(k(base) === "wahl" && C.nextStep(base).s === "Noch niemand hat gewählt" && C.nextStep(base).t === "Wochenwahl für KW 51", "niemand gewählt: «Wochenwahl für KW 51»");
-  const two = { ...base, voted: ["Joshua", "Leonie"], open: ["Lukas", "Jo"] };
-  check(C.nextStep(two).s === "2 von 4 haben gewählt · du bist dran", "andere haben gewählt, ich nicht: «du bist dran»");
-  const wait = C.nextStep({ ...two, meVoted: true });
-  check(wait.k === "warten" && wait.go === "Anstupsen" && wait.s === "Noch offen: Lukas, Jo" && wait.bar === 50, "ich habe gewählt: 2 von 4, anstupsen, Balken 50 %");
-  check(k({ ...two, meVoted: true, solo: true }) === "uebernehmen", "ohne WG-Server: nach meiner Wahl gleich «Übernehmen»");
-  check(k({ ...base, meVoted: true, voted: ["A", "B"], open: [] }) === "uebernehmen", "alle gewählt: «Übernehmen»");
-  const done = { ...base, applied: true, open: [] };
-  check(C.nextStep({ ...done, bringN: 12 }).t === "Bring! füllen" && C.nextStep({ ...done, bringN: 1 }).s === "1 Sache für diese Woche", "Plan steht: «Bring! füllen · 12 Sachen»");
-  check(k({ ...done, allOn: true, filledToday: true }) === "offen" && C.nextStep({ ...done, allOn: true, filledToday: true }).go === "Bring! öffnen", "eben gefüllt: «Bring! öffnen»");
-  check(k({ ...done, allOn: true }) === null, "alles erledigt, kein Kochtag: keine Karte");
-  const today = { title: "Kürbis-Risotto", n: 6, time: "19:00", active: "35 Min." };
-  check(C.nextStep({ ...done, today }).s === "für 6 · 19:00 · 35 Min." && k({ ...done, today }) === "heute", "Kochtag: «Heute: Kürbis-Risotto · für 6 · 19:00»");
-  check(k({ ...done, bringN: 3, today }) === "bring", "Bring! füllen kommt vor dem Kochtag");
-  check(k({ ...done, today: { ...today, title: "Resteessen", leftovers: true } }) === "reste", "Resteabend: «Mit KI»");
-  check(C.nextStep({ ...base, first: true }).go === "Starten" && C.nextStep({ ...base, first: true }).first, "erste Woche: «Starten» + Satz darunter");
-  const pr = C.leftoverPrompt({ n: 4, vegi: 1, staples: ["Salz", "Öl"] });
-  check(/4 Personen, davon 1 vegetarisch/.test(pr) && /höchstens 8 Zutaten/.test(pr) && /Salz, Öl/.test(pr), "Reste-Prompt: Esser, vegi, einfach, Vorrat");
   check(C.aiUrl("chatgpt", "a b").endsWith("?q=a%20b") && C.aiUrl("gemini", "x") === "https://gemini.google.com/app" && C.aiUrl("andere", "x") === null, "Lieblings-KI: Adresse mit Prompt, wo möglich");
   // Foto mit KI / Text einfügen (plan.md Schritt 5): Antworten, wie ChatGPT, Claude und Gemini sie schreiben, und freier Text
   const P = C.parseRecipeText;
@@ -495,16 +451,9 @@ check(C.formatAmount(0.5, "Stk") === "1 Stk" && C.formatAmount(1.5, "Stk") === "
   check(P(pp) === null && P("Schick mir das Foto.") === null && P("") === null, "Anweisung selbst, Rückfrage oder nichts: kein Rezept");
   check(P(`${pp}\n\nOBSONARE-REZEPT\nTitel: Reis\nZutaten:\n200 g Reis`).title === "Reis", "ganzes Gespräch kopiert: nur die Antwort zählt");
   check(C.isSocialLink("https://www.instagram.com/reel/x/") && C.isSocialLink("https://vm.tiktok.com/x") && !C.isSocialLink("https://fooby.ch/instagram.com/"), "Instagram/TikTok erkannt");
-  check(C.dayKey(new Date(2026, 11, 3)) === "2026-12-03", "dayKey: lokaler Tag");
 }
 
-{ // Kochseite: Anleitung in Schritte, «Dazu» pro Esser, «gekocht» beginnt jede Woche neu
-  const st = C.cookSteps("Reis kochen. Zwiebel anbraten, ca. 10 Min. Kompott köcheln (15 Min.). Käse drüber.");
-  check(st.length === 3 && st[1] === "Zwiebel anbraten, ca. 10 Min. Kompott köcheln (15 Min.).", `cookSteps: ein Schritt pro Satz, «Min.» trennt nicht (${st.join(" | ")})`);
-  check(C.cookSteps("1. Lauch rüsten\n2) Braten\n\n- Servieren").join("|") === "Lauch rüsten|Braten|Servieren" && C.cookSteps("").length === 0 && C.cookSteps(undefined).length === 0, "cookSteps: eigene Zeilen und Nummern");
-  const secs = t => C.cookTimes(t).filter(p => p.sec).map(p => p.sec).join();
-  check(secs("Köcheln (ca. 15 Min.). Dann 30 Sek. mixen") === "900,30" && secs("10–15 Minuten braten") === "600" && secs("1 Std. 30 Min. schmoren") === "5400" && secs("½ Stunde") === "1800" && secs("1½ Stunden") === "5400" && secs("1,5 h") === "5400", "cookTimes: Minuten, Bereich (kürzere Zeit), Stunden, halbe");
-  check(secs("bei 200 °C, 3 Handvoll, 5 Minutensteaks") === "" && C.cookTimes("Bei 180 °C 45 Min. backen").map(p => p.text).join("") === "Bei 180 °C 45 Min. backen" && C.cookTimes("").length === 0, "cookTimes: nur Zeiten, Text bleibt vollständig");
+{ // «Dazu» pro Esser, «gekocht» beginnt jede Woche neu
   const mem = [{ id: "a", diet: "fleisch" }, { id: "b", diet: "fleisch" }, { id: "c", diet: "vegi" }];
   const ex = C.dayExtras({ diet: "vegi", eaters: ["a", "b", "c"], leftover_buffer: 1 }, mem);
   check(ex.map(x => `${x.amount}${x.unit} ${x.who}`).join("|") === "300g 2 mit Fleisch|100g 1 vegi|200g ", `dayExtras: Fleisch, Grillkäse, Salat (${ex.map(x => x.amount).join()})`);

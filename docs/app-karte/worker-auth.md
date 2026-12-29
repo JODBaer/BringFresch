@@ -13,6 +13,7 @@
 - [worker/bring.js](worker-bring.md)
 - [worker/index.js](worker-index.md)
 - [worker/kalender.js](worker-kalender.md)
+- [worker/neue_wg.js](worker-neue_wg.md)
 - [worker/push.js](worker-push.md)
 
 ---

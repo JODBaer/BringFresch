@@ -27,7 +27,6 @@
 //   GET  /cal-link                    -> { url } Abo-Link für den Kalender
 //   GET  /cal/:token.ics              -> Kalender-Abo (iCal) mit allen Znacht der Woche
 //        ?me=<id>                     -> nur die Abende, an denen diese Person mitisst (persönliches Abo)
-//        ?week=2026-W47&dl=1          -> einmal herunterladen: nur diese Woche, eigene UIDs, als Datei
 //   GET  /backup                      -> { days: ["2026-11-10", ...] }  (tägliche Sicherung, 30 Tage)
 //   GET  /backup/:day                 -> { day, keys: { plan: …, vorrat: …, … } }
 //   GET  /push/key, PUT /push, POST /push/off, POST /week/:week/nudge, POST /erinnerung -> Benachrichtigungen (push.js)
@@ -51,7 +50,6 @@ import { requireWg, scoped } from "./auth.js";
 import { backup, countWeek, getPopular, getWeek, putDoc } from "./speicher.js";
 import { bringList, bringLists, bringRemove, bringSetTarget, bringSync, bringUnbuy } from "./bring.js";
 import { calendar } from "./kalender.js";
-import { getFoto, getFotos, putFoto } from "./fotos.js";
 import { importRecipe, recipeImage, storeSmallImage } from "./rezept.js";
 import { getShared, publishShared } from "./geteilt.js";
 import { release } from "./freigabe.js";
@@ -109,10 +107,6 @@ async function route(request, env, url) {
   if (pushed) return pushed;
   if (path === "/img" && method === "GET") return recipeImage(env, url.searchParams.get("url"));
   if (path === "/img" && method === "PUT") return storeSmallImage(env, url.searchParams.get("url"), request); // verkleinert vom Handy
-  // Eigene Fotos der WG zu Gerichten (fotos.js)
-  if (path === "/fotos" && method === "GET") return json(await getFotos(env));
-  if (path === "/foto" && method === "GET") return getFoto(env, url.searchParams);
-  if (path === "/foto" && method === "PUT") return putFoto(env, url.searchParams, request);
   if (path === "/bring/list" && method === "GET") return json(await bringList(env));
   if (path === "/bring/lists" && method === "GET") return json(await bringLists(env));
   if (path === "/bring/target" && method === "PUT") return json(await bringSetTarget(env, await body(request)));

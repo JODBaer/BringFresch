@@ -63,19 +63,19 @@
   // ---------------------------------------------------------------------------
   // Rendering: Einkauf
   // ---------------------------------------------------------------------------
-  // Drei Bereiche wie bisher: «Kaufen» (aus dem Plan + knapper Vorrat), «Auf Bring!», «Vorrat» (Liste aus app_vorrat.js)
+  // Drei Bereiche wie bisher: «Kaufen» (aus dem Plan + leerer Vorrat), «Auf Bring!», «Vorrat» (Liste aus app_vorrat.js)
   function renderShop() {
     const toBuy = toBuyItems();
     const onBring = state.shopping.filter(it => (it.isOnBring || it.now) && !it.isStaple).map(it => (it.now ? { ...it, isOnBring: true, spec: it.now } : it));
     const unneeded = unneededNow();
-    const knapp = app.knappShopHtml();
+    const leer = app.leerShopHtml();
     const vorrat = app.vorratShopHtml();
     const vorratOnBring = app.onBringVorratHtml(); // Vorrat, der schon auf Bring! steht (Issue #37)
-    $("cntToBuy").textContent = toBuy.length + knapp.count;
+    $("cntToBuy").textContent = toBuy.length + leer.count;
     $("cntOnBring").textContent = state.bringItems.length; // Einträge auf Bring!, nicht Zeilen (Lauch für 2 Gerichte = 1)
     $("cntStaples").textContent = vorrat.count;
     document.querySelectorAll("#shopSort [data-sort]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sort === sortMode())));
-    $("shopTool").innerHTML = state.shopFilter === "staples" ? app.cookSwHtml() : ""; // «Woche gekocht» oben, nur im Vorrat
+    $("shopSort").hidden = state.shopFilter === "staples";
     $("hofBtn").hidden = state.shopFilter === "staples"; // Hofläden & Märkte nur bei Kaufen / Auf Bring!
     document.querySelectorAll("#tab-shop .seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.filter === state.shopFilter)));
     app.renderTray();
@@ -86,7 +86,7 @@
     }
     const items = state.shopFilter === "toBuy" ? toBuy : onBring;
     const toBuyTab = state.shopFilter === "toBuy", bought = toBuyTab ? boughtHtml() : "";
-    const extra = unneededHtml(unneeded) + (toBuyTab ? knapp.html : vorratOnBring.html + otherHtml(onBring, unneeded));
+    const extra = unneededHtml(unneeded) + (toBuyTab ? leer.html : vorratOnBring.html + otherHtml(onBring, unneeded));
     if (items.length === 0) {
       // Woche noch leer: nicht «Nichts mehr zu kaufen», sondern zum Plan (App-Prüfung 10.12.)
       if (state.shopFilter === "toBuy" && isOpenWeek(state.plan)) {

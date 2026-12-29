@@ -11,6 +11,7 @@
 ## Importiert von
 
 - [worker/index.js](worker-index.md)
+- [worker/neue_wg.js](worker-neue_wg.md)
 
 ---
 Zurück: [App-Karte](../app-karte.md)

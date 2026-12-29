@@ -130,7 +130,7 @@
     $("recipeSort").innerHTML = sortOptions(mode);
     $("recipeSortLabel").textContent = sortLabel(mode);
     const q = query.trim();
-    const found = allRecipes().filter(r => CORE.recipeMatches(r, q)); // gleiche Suchregel wie Menü-Blatt und Katalog
+    const found = allRecipes().filter(r => CORE.recipeMatches(r, q)); // gleiche Suchregel wie Menü-Blatt
     const diet = (app.meMember() || {}).diet;
     const list = found.filter(r => CORE.recipeFilter(r, filter, diet, vegName));
     $("recipeFilters").innerHTML = filterChips(found, filter, diet, "recipeVeg");
@@ -233,6 +233,6 @@
   // Foto mit KI, Text, Von Hand: app_einlesen.js
 
   // Reiter offen: nach jeder Änderung neu zeichnen (Plan-Tage auf den Karten, Woche, neue Rezepte)
-  app.subscribe(() => { if (!$("tab-season").hidden) render(); });
-  Object.assign(app, { renderRecipes: render, recipeCards: { pickCard, filterChips, sections, sortMode, sortOptions, sortLabel, vegName } });
+  app.subscribe(() => app.renderRecipes());
+  Object.assign(app, { renderRecipes: () => { if (!$("tab-season").hidden) render(); }, recipeCards: { pickCard, filterChips, sections, sortMode, sortOptions, sortLabel, vegName } });
 })();

@@ -10,7 +10,6 @@
 
 ## Importiert von
 
-- [worker/fotos.js](worker-fotos.md)
 - [worker/index.js](worker-index.md)
 
 ---

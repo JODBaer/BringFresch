@@ -261,16 +261,13 @@ check(got.week === "2026-W47" && got.plan[0].title === "Nächste 0", "Plan KW 47
 check((await (await call("/plan")).json()).week === "2026-W46", "laufender Plan bleibt KW 46");
 const ics2 = await (await call("/cal/cal-secret.ics", { pin: null })).text();
 check((ics2.match(/BEGIN:VEVENT/g) || []).length === 8 && ics2.includes("DTSTART;TZID=Europe/Zurich:20261116T183000"), "Kalender zeigt auch die nächste Woche (nur geplante Tage)");
-// 4b2. Persönliches Abo (?me=), Zeit pro Tag, «Diese Woche herunterladen» (?week=&dl=1)
+// 4b2. Persönliches Abo (?me=), Zeit pro Tag
 const plan3 = plan.map((d, i) => (i === 0 ? { ...d, eaters: ["joshua"], time: "20:15", time_by: "Joshua" } : d));
 await call("/plan", { method: "PUT", body: { week: "2026-W46", plan: plan3, members: [{ id: "joshua", name: "Joshua" }, { id: "jo", name: "Jo" }] } });
 const icsJo = await (await call("/cal/cal-secret.ics?me=jo", { pin: null })).text();
 check((icsJo.match(/BEGIN:VEVENT/g) || []).length === 7 && icsJo.includes("X-WR-CALNAME:BringFresh Znacht (Jo)"), `persönliches Abo: nur Jos Abende (${(icsJo.match(/BEGIN:VEVENT/g) || []).length})`);
 const icsJoshua = await (await call("/cal/cal-secret.ics?me=joshua", { pin: null })).text();
 check(icsJoshua.includes("DTSTART;TZID=Europe/Zurich:20261109T201500") && icsJoshua.replace(/\r\n /g, "").includes("Zeit geändert von Joshua"), "Zeit pro Tag: 20:15 im Kalender, mit wer sie geändert hat");
-r = await call("/cal/cal-secret.ics?me=jo&week=2026-W47&dl=1", { pin: null });
-const icsDl = await r.text();
-check((icsDl.match(/BEGIN:VEVENT/g) || []).length === 2 && /attachment; filename="BringFresh-2026-W47.ics"/.test(r.headers.get("Content-Disposition")) && icsDl.includes("UID:bringfrisch-dl-2026-W47-0-jo@"), "herunterladen: nur diese Woche, nur meine Abende, als Datei mit eigenen Termin-IDs");
 
 // Neue kurze Adresse der App (docs/umzug-obsonare.md): genau diese, keine Vorschau-Adressen und nichts Ähnliches
 for (const [origin, ok] of [["https://obsonare.pages.dev", true], ["https://abc.obsonare.pages.dev", false], ["https://obsonare-x.pages.dev", false], ["http://obsonare.pages.dev", false]]) {
@@ -323,27 +320,13 @@ check(r.status === 200 && r.headers.get("Content-Type") === "image/webp" && (awa
 r = await call("/img?url=" + encodeURIComponent(GM));
 check(r.status === 200 && (await r.arrayBuffer()).byteLength === 5 && imgFetches === 5, `gemuese.ch ohne og:image: erstes Foto der Seite, 640×360 – Issue #9 (${r.status}, ${imgFetches})`);
 await backup(env, new Date("2026-11-10T03:00:00Z"));
-// Eigene Fotos der WG (Joshua 24.12.): pro Rezept eines, nur mit PIN, nicht in der Sicherung
+// Früher gespeicherte Fotos der WG (Funktion entfernt 29.12.) bleiben liegen, kommen aber nicht in die Sicherung
 {
-  const foto = (q, bytes, { pin = "1234", type = "image/jpeg", wg } = {}) => worker.fetch(new Request("https://bf.example.workers.dev/foto?" + q, {
-    method: bytes === undefined ? "GET" : "PUT", headers: { Origin: ORIGIN, "Content-Type": type, "X-WG-PIN": pin, ...(wg ? { "X-WG": wg } : {}) }, ...(bytes ? { body: new Uint8Array(bytes) } : {}) }), env);
-  const JPG = [255, 216, 255, 1, 2], T = 1000;
-  const before = [...store.keys()];
-  check((await foto(`id=custom-1&t=${T}`, JPG, { pin: "falsch" })).status === 401, "Foto nur mit PIN");
-  check((await foto(`id=custom-1&t=${T}`, [60, 104, 116, 109, 108])).status === 400 && (await foto(`id=custom-1&t=${T}`, [255, 216, 255, ...Array(250_001).fill(0)])).status === 400, "Foto: nur echte Bilder bis 250 kB");
-  check((await foto(`id=__proto__&t=${T}`, JPG)).status === 400 && (await foto("id=custom-1&t=abc", JPG)).status === 400, "Foto: ungültige Id oder Stempel abgelehnt");
-  check((await foto(`id=custom-1&t=${T}`, JPG)).status === 200 && (await (await call("/fotos")).json()).fotos["custom-1"] === T, "Foto gespeichert und im Verzeichnis");
-  const back = await foto("id=custom-1");
-  check(back.status === 200 && back.headers.get("Content-Type") === "image/jpeg" && (await back.arrayBuffer()).byteLength === 5, "Foto kommt zurück");
-  check((await foto("id=custom-9")).status === 204, "kein Foto = 204");
-  await foto(`id=custom-1&t=${T - 1}`, [255, 216, 255, 9, 9, 9, 9]);
-  check((await (await foto("id=custom-1")).arrayBuffer()).byteLength === 5, "älteres, nachgereichtes Foto überschreibt das neuere nicht");
-  store.set("w:andere:foto:custom-1", new Uint8Array(JPG));
+  const old = ["foto:custom-1", "w:andere:foto:custom-1"];
+  for (const k of old) store.set(k, new Uint8Array([255, 216, 255]));
   await backup(env, new Date("2026-11-09T03:00:00Z"));
-  const keys = Object.keys(JSON.parse(store.get("backup:2026-11-09")).keys);
-  check(keys.includes("fotos") && !keys.some(k => /foto:/.test(k)), "Sicherung ohne Bilder (auch nicht von weiteren WGs)");
-  check((await foto(`id=custom-1&t=${T + 1}&weg=1`, null)).status === 200 && !store.has("foto:custom-1") && !("custom-1" in (await (await call("/fotos")).json()).fotos), "Foto entfernt");
-  for (const k of [...store.keys()]) if (!before.includes(k)) store.delete(k);
+  check(!Object.keys(JSON.parse(store.get("backup:2026-11-09")).keys).some(k => /foto:/.test(k)) && old.every(k => store.has(k)), "Sicherung ohne alte Fotos, Fotos bleiben gespeichert");
+  for (const k of [...old, "backup:2026-11-09"]) store.delete(k);
 }
 // Verkleinerte Fassung vom Handy (Joshua 19.11.: komprimiert auf Cloudflare): ersetzt nur ein vorhandenes, grösseres Original
 const putImg = (link, bytes, type = "image/jpeg", pin = "1234") => worker.fetch(new Request("https://bf.example.workers.dev/img?url=" + encodeURIComponent(link), {

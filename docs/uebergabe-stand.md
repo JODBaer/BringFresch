@@ -7,8 +7,8 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 - **Bei der WG:** v1.20.0.
 - **In `main` und in der Test-App, wartet auf «Freigeben»** (PR 66 bis 98, Freigeben schickt alles zusammen):
   - Name «BringFresh» mit «FerObsonia hebdomadis» klein daneben, Ausprobieren ohne unsere Namen (PR 86)
-  - «Foto mit KI», Text einfügen, eigene Fotos zu Gerichten (PR 78, 98)
-  - Seite «Kochen», Gericht durchstreichen = gekocht (PR 83)
+  - «Foto mit KI», Text einfügen (PR 78)
+  - Gericht durchstreichen = gekocht (PR 83)
   - Reiter «Auf Bring!» mit der ganzen Liste (PR 79), «Vorschlag»/«Wählen» im Plan (PR 77), Wochenwahl-Kacheln (PR 66)
   - Zurück auf Android (PR 81), am echten Handy noch nicht geprüft
   - Beim nächsten Release zusätzlich unter `https://obsonare.pages.dev` (PR 87); bis dahin gibt es die Adresse nicht
@@ -34,6 +34,7 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 - Geplant wird in der App, eingekauft und abgehakt in der Bring!-App (24.12.).
 - Gekocht = Gericht nach rechts wischen, ausdrücklich kein Knopf (24.12.).
 - Keine Rangliste, wer plant oder kocht (24.12.).
+- Weg und nicht zurückholen (29.12.): Seite «Kochen», eigene Fotos und Kamera, alte Rezeptliste mit «Rezept suchen» und Saisonliste, Mengen und Inventur im Vorrat, Plan-Link, Kalender-Datei. Gespeicherte Fotos bleiben auf dem Server.
 
 ## Als Nächstes
 

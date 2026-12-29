@@ -49,7 +49,7 @@
     document.querySelector("main").scrollTop = 0;
     if (name === "plan") app.fitDensity();
     if (name === "shop") app.reloadBring(); // Einkauf: Bring! kann sich inzwischen geändert haben
-    if (name === "season" && app.renderRecipes) app.renderRecipes(); // Rezepte: Karten erst beim Öffnen zeichnen
+    if (name === "season") app.renderRecipes(); // Rezepte: Karten erst beim Öffnen zeichnen
   }
 
   // «Zurück» auf Android (Issue #76): aus Einkauf, Rezepte, Einstellungen zuerst zum Plan, erst dort aus der App.
@@ -101,16 +101,15 @@
   // ---------------------------------------------------------------------------
   // Start
   // ---------------------------------------------------------------------------
-  const fromLink = app.importPlanFromHash();
-  if (!fromLink) state.plan = load(KEYS.plan, []);
+  state.plan = load(KEYS.plan, []);
   // Neue Woche: die schon geplante nächste Woche wird zur laufenden, sonst sind alle Tage offen
   const planWeek = load(PLAN_WEEK_KEY, null);
-  const rolled = !fromLink && planWeek && planWeek < weekKey() && state.nextDoc && state.nextDoc.week === weekKey() && !isOpenWeek(state.nextDoc.plan);
+  const rolled = planWeek && planWeek < weekKey() && state.nextDoc && state.nextDoc.week === weekKey() && !isOpenWeek(state.nextDoc.plan);
   if (rolled) state.plan = state.nextDoc.plan;
   // Nichts geplant: die Woche beginnt offen (Issue #96), auch ohne Gäste (Issue #42). Nur lokal – jedes Handy macht
   // dasselbe, und ein Plan vom WG-Server aus einer älteren Woche wird beim Holen genauso geleert (app_sync.js).
   let opened = false;
-  if (!fromLink && !rolled && planWeek && planWeek < weekKey()) {
+  if (!rolled && planWeek && planWeek < weekKey()) {
     state.plan = app.openWeekFrom(state.plan, planWeek);
     opened = true;
   }
@@ -125,8 +124,8 @@
   STORE.migrate(weekKey(), weekKey(weekAgo));
   normalizePlan();
   if (opened) app.rebasePlan();
-  if (fromLink || rolled) {
-    savePlan(); // per Link empfangener Plan gilt als neueste Version
+  if (rolled) {
+    savePlan();
     saveMembers();
   } else {
     save(KEYS.plan, state.plan); // nur lokal sichern, Zeitstempel bleibt (sonst wäre der WG-Plan nie "neuer")
@@ -135,21 +134,18 @@
 
   app.renderHeader();
   app.renderSeasonHint();
-  app.setupSeason();
   app.renderMembers();
   app.renderSyncSettings();
   refresh();
   app.fitDensity();
   app.markWahl();
-  const join = !fromLink && app.CORE.parseJoin(location.hash); // Einladungslink (app_einladen.js)
-  const welcome = !app.connected() && !fromLink && !load(WELCOME_KEY, false);
+  const join = app.CORE.parseJoin(location.hash); // Einladungslink (app_einladen.js)
+  const welcome = !app.connected() && !load(WELCOME_KEY, false);
   if (join) app.joinFromLink(join);
   else if (welcome) app.openWelcome();
   else if (app.openFromUrl()) { /* aus einer Benachrichtigung geöffnet (app_push.js) */ }
-  else if (!fromLink) app.resumePhoto(); // «Foto mit KI» unterwegs und inzwischen neu geladen (app_einlesen.js)
-  // kein Wochenwahl-Pop-up mehr: die Karte «Nächster Schritt» oben im Plan zeigt es (Schritt 2, Joshua 10.12.)
-  if (fromLink) toast("Wochenplan aus Link übernommen");
-  else app.pullShared();
+  else app.resumePhoto(); // «Foto mit KI» unterwegs und inzwischen neu geladen (app_einlesen.js)
+  app.pullShared();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(err => console.warn("Service Worker:", err));

@@ -2,7 +2,7 @@
 
 *Reiter Rezepte = «Alle Rezepte» (Joshua 14.11. / 25.11., Entwurf docs/design/review-2511-entwurf.html):*
 
-`static/app_alle.js` · 239 Zeilen · Platz 18 von 26 in der Ladereihenfolge
+`static/app_alle.js` · 239 Zeilen · Platz 17 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
@@ -17,7 +17,9 @@
 ## Wird benutzt von
 
 - [app_plan.js](app_plan.md) (1): `recipeCards`
+- [app_rezepte.js](app_rezepte.md) (1): `renderRecipes`
 - [app_wahl.js](app_wahl.md) (1): `recipeCards`
+- [app_sync.js](app_sync.md) (1): `renderRecipes`
 - [app_start.js](app_start.md) (1): `renderRecipes`
 
 ## Bietet an (BF_APP)

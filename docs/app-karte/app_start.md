@@ -2,17 +2,16 @@
 
 *Start: Dialoge schliessen, Navigation (Tabs), Plan laden (Link, Wochenwechsel), erstes Zeichnen, Service Worker.*
 
-`static/app_start.js` · 156 Zeilen · Platz 26 von 26 in der Ladereihenfolge
+`static/app_start.js` · 154 Zeilen · Platz 24 von 24 in der Ladereihenfolge
 
 ## Benutzt
 
 - [app.js](app.md) (21): `APP_VERSION`, `CORE`, `KEYS`, `NEXT_KEY`, `PLAN_WEEK_KEY`, `REPO_URL`, `STORE`, `VOTE_KEY`, `WELCOME_KEY`, `isOpenWeek`, `load`, `normalizePlan`, `openWeekFrom`, `refresh`, `remove`, `save`, `saveMembers`, `savePlan`, `state`, `toast`, `weekKey`
-- [app_plan.js](app_plan.md) (4): `fitDensity`, `importPlanFromHash`, `renderHeader`, `renderSeasonHint`
 - [app_sync.js](app_sync.md) (4): `connected`, `pullShared`, `rebasePlan`, `reloadBring`
+- [app_plan.js](app_plan.md) (3): `fitDensity`, `renderHeader`, `renderSeasonHint`
 - [app_einstellungen.js](app_einstellungen.md) (3): `openWelcome`, `renderMembers`, `renderSyncSettings`
 - [app_wahl.js](app_wahl.md) (2): `markWahl`, `openVoteFor`
 - [app_alle.js](app_alle.md) (1): `renderRecipes`
-- [app_rezepte.js](app_rezepte.md) (1): `setupSeason`
 - [app_einladen.js](app_einladen.md) (1): `joinFromLink`
 - [app_push.js](app_push.md) (1): `openFromUrl`
 - [app_einlesen.js](app_einlesen.md) (1): `resumePhoto`
