@@ -4,6 +4,12 @@ WG-Menüplaner (Schweizer Saisongemüse) mit Bring!-Anbindung. **Nur für die ei
 **Name** (Joshua 24.12., Issue #71): sichtbar überall «BringFresh» (Anker), klein daneben «FerObsonia hebdomadis» (Latein: «Bring die Einkäufe der Woche!»), erklärt im Willkommen und unter «Über BringFresh». «Obsonare» bleibt nur in Code, Doku und Adresse; Speicherschlüssel `bringfrisch_*` und `OBSONARE-REZEPT` nicht ändern. Neue Texte in der App: «BringFresh».
 Leitsatz: *einfach zu benutzen, einfach zu bekommen.* Neue Features erst nach dem Praxistest mit der WG.
 
+**Weniger ist besser** (Joshua 29.12.), gilt für alles, was wir bauen, in dieser Reihenfolge:
+1. **Hinterfragen:** Braucht die WG das wirklich, und wer hat es verlangt? Jede Anforderung darf dumm sein, auch eine von Joshua oder Claude.
+2. **Streichen, mindestens 10 %:** Bei jedem Umbau einer Seite oder Funktion zuerst suchen, was dort weg kann (Knöpfe, Wege, Einstellungen, Code samt Tests und Texten). Was die WG sieht, streicht Claude erst, wenn Joshua genau dieses Teil bestätigt hat; Code, den niemand mehr benutzt, geht ohne Nachfrage.
+3. **Erst dann vereinfachen, bauen, automatisieren.** Nie etwas verbessern, das weg kann.
+Im PR eine Zeile «Gestrichen: …». Findet sich nichts, dort sagen, warum.
+
 WG: Joshua, Lukas, Leonie = Fleisch · Jo = Vegi (keine Veganer).
 
 **Neuer Chat:** zuerst `docs/uebergabe-stand.md` (aktueller Stand, nächster Schritt, offene Zweige).
