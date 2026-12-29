@@ -52,10 +52,12 @@
   // Kaufen: leerer Vorrat (noch nicht auf Bring!) – antippen = für Bring! vormerken, wie die Plan-Zeilen
   function leerShopHtml() {
     const list = leere().filter(i => !onBringSt(state.staples[i]));
+    const open = new Set(list.map(i => state.staples[i].name));
+    markedV.forEach(n => { if (!open.has(n)) markedV.delete(n); }); // inzwischen gesendet oder wieder da
     return {
       count: list.length,
       html: list.length ? `<section class="vsec low"><h3><span>Aus dem Vorrat – leer</span><small>${list.length}</small></h3>
-        ${list.map(i => `<button type="button" class="vrow${markedV.has(i) ? " marked" : ""}" data-vitem="${i}" aria-pressed="${markedV.has(i)}"><span class="l">${esc(label(state.staples[i]))}</span><span class="r">leer</span></button>`).join("")}</section>` : ""
+        ${list.map(i => `<button type="button" class="vrow${isMarked(i) ? " marked" : ""}" data-vitem="${i}" aria-pressed="${isMarked(i)}"><span class="l">${esc(label(state.staples[i]))}</span><span class="r">leer</span></button>`).join("")}</section>` : ""
     };
   }
   // «Auf Bring!»: Vorrat, der schon auf der Bring!-Liste steht (Issue #37), mit der Menge aus Bring!
@@ -65,8 +67,9 @@
     const spec = st => (state.bringSpecs || {})[stapleTarget(st).toLowerCase()] || "auf Bring!";
     return { count: list.length, html: list.length ? `<section class="vsec onbring"><h3><span>Aus dem Vorrat</span><small>${list.length}</small></h3>${list.map(i => vrow(i, spec(state.staples[i]))).join("")}</section>` : "" };
   }
-  // In «Kaufen» vorgemerkter Vorrat (Index im Grundvorrat) – wie die vorgemerkten Plan-Artikel (app.shopMarked)
+  // In «Kaufen» vorgemerkter Vorrat (Name, denn Positionen verschieben sich, wenn der Vorrat der WG ankommt) – wie die vorgemerkten Plan-Artikel (app.shopMarked)
   const markedV = new Set();
+  const isMarked = i => markedV.has(state.staples[i].name);
   const anyMarked = () => (app.shopMarked && app.shopMarked.size > 0) || markedV.size > 0;
   // Der eine Bring!-Knopf unten rechts: zählt, was die Gegenüberstellung vorauswählt (Plan + leerer Vorrat, noch nicht drauf)
   let undoLeft = 0, undoTimer = null, undoRun = null;
@@ -79,7 +82,7 @@
     const { plan, vor } = compareRows();
     const mk = app.markedBring ? app.markedBring() : new Set();
     // vorgemerkt? dann genau das; sonst wie bisher alles aus dem Plan und der leere Vorrat
-    const n = anyMarked() ? plan.filter(x => !x.on && mk.has(x.name)).length + vor.filter(x => !x.on && markedV.has(x.i)).length
+    const n = anyMarked() ? plan.filter(x => !x.on && mk.has(x.name)).length + vor.filter(x => !x.on && isMarked(x.i)).length
       : plan.filter(x => !x.on).length + vor.filter(x => !x.on).length;
     fab.classList.remove("undoing");
     $("shopFabL").textContent = "Auf Bring!"; $("shopFabN").hidden = false; $("shopFabN").textContent = n;
@@ -93,7 +96,6 @@
     const st = state.staples[i];
     if (!st) return;
     st.in_stock = isLeer(st);
-    markedV.delete(i);
     saveStaples();
     refresh();
     toast(`${label(st)}: ${isLeer(st) ? "leer, steht unter «Kaufen»" : "wieder da"}`);
@@ -104,8 +106,8 @@
     const it = e.target.closest("[data-vitem]");
     if (!it) return;
     const i = +it.dataset.vitem;
-    if (markedV.has(i)) markedV.delete(i); else markedV.add(i);
-    toast(markedV.has(i) ? `${label(state.staples[i])}: vorgemerkt – mit «Auf Bring!» unten rechts senden` : `${label(state.staples[i])}: nicht mehr vorgemerkt`);
+    if (!markedV.delete(state.staples[i].name)) markedV.add(state.staples[i].name);
+    toast(isMarked(i) ? `${label(state.staples[i])}: vorgemerkt – mit «Auf Bring!» unten rechts senden` : `${label(state.staples[i])}: nicht mehr vorgemerkt`);
     app.renderShop();
   });
   $("shopFab").onclick = async () => {
@@ -147,7 +149,7 @@
   function openCompare() {
     const { plan, vor } = compareRows();
     const mk = app.markedBring ? app.markedBring() : new Set(); // in «Kaufen» vorgemerkt? dann genau das vorwählen (Plan und Vorrat)
-    const pre = anyMarked() ? [...plan.filter(p => mk.has(p.name)), ...vor.filter(v => markedV.has(v.i))] : [...plan, ...vor];
+    const pre = anyMarked() ? [...plan.filter(p => mk.has(p.name)), ...vor.filter(v => isMarked(v.i))] : [...plan, ...vor];
     plan.sort((a, b) => a.on - b.on); // zuerst, was noch fehlt; «schon auf Bring!» darunter
     cmp = { plan, vor, sel: new Set(pre.filter(x => !x.on).map(x => x.key)) };
     renderCompare();
@@ -179,7 +181,7 @@
     renderCompare();
   };
   $("compareSendBtn").onclick = async () => {
-    const picked = [...cmp.plan, ...cmp.vor].filter(x => !x.on && cmp.sel.has(x.key));
+    let picked = [...cmp.plan, ...cmp.vor].filter(x => !x.on && cmp.sel.has(x.key));
     if (!picked.length) return;
     const items = picked.map(x => ({ name: x.name, spec: x.spec, rows: x.rows, w: x.rows && app.shownWeek() }));
     const btn = $("compareSendBtn");
@@ -190,11 +192,13 @@
     }
     btn.disabled = true;
     try {
-      let pushed = 0;
+      const lost = []; // «Milch: 500» – von Bring! nicht angenommen
       for (let i = 0; i < items.length; i += 40) {
         const res = await app.api("/bring/sync", { method: "POST", body: { items: items.slice(i, i + 40) } });
-        pushed += res.pushed || 0;
+        lost.push(...(res.errors || []).map(x => x.slice(0, x.lastIndexOf(": "))));
       }
+      picked = picked.filter(x => !lost.includes(x.name));
+      if (!picked.length) throw new Error("nichts angekommen, bitte nochmals versuchen");
       // auch wenn der leere Artikel als Zutat aus dem Plan mitging: in Bring! gekauft = wieder da
       const names = new Set(picked.map(x => x.name.toLowerCase()));
       const sent = state.staples.filter(st => isLeer(st) && names.has(stapleTarget(st).toLowerCase()));
@@ -203,10 +207,9 @@
       app.setBringList(await app.api("/bring/list"));
       $("compareDialog").close();
       if (app.shopMarked) { // gesendet: Vormerkung erledigt (Zeilen, deren Bring!-Name mitging)
-        const sentNames = new Set(items.map(x => x.name.toLowerCase()));
+        const sentNames = new Set(picked.map(x => x.name.toLowerCase()));
         state.shopping.filter(it => sentNames.has(bringPayload([it])[0].name.toLowerCase())).forEach(it => app.shopMarked.delete(it.name));
       }
-      picked.filter(x => x.i != null).forEach(x => markedV.delete(x.i));
       refresh();
       const undo = async () => {
         sent.forEach(st => { st.sent = false; });
@@ -215,7 +218,7 @@
         await app.undoBring({ remove: picked.filter(x => x.old == null).map(x => x.name), restore: more.map(x => x.old) });
       };
       const undoOnce = async () => { clearInterval(undoTimer); undoLeft = 0; undoRun = null; renderTray(); await undo(); }; // nur einmal (Hinweis oder Knopf)
-      toast(`${pushed || items.length} auf Bring! ✓`, { label: "Rückgängig", run: undoOnce });
+      toast(lost.length ? `${picked.length} auf Bring!, nicht angekommen: ${lost.join(", ")}` : `${picked.length} auf Bring! ✓`, { label: "Rückgängig", run: undoOnce });
       startUndo(undo); // 10 Sekunden «Rückgängig» direkt im Knopf
     } catch (err) {
       toast(`Bring!: ${err.message}`);
@@ -241,7 +244,6 @@
     if (v) return setLeer(+v.dataset.vleer);
     if (!del) return;
     const i = +del.dataset.del, [st] = state.staples.splice(i, 1);
-    markedV.clear(); // Positionen haben sich verschoben
     saveStaples();
     refresh();
     toast(`${label(st)} weggenommen`, { label: "Rückgängig", run: () => { state.staples.splice(Math.min(i, state.staples.length), 0, st); saveStaples(); refresh(); } });
@@ -286,6 +288,13 @@
     if ($("staplesDialog").open) renderStaples();
   });
 
+  // Leeres, das wir selbst von Bring! nehmen, ist nicht gekauft: ohne das hier gälte es als «wieder da»
+  function markSent(names, on) {
+    const set = new Set(names.map(n => n.toLowerCase()));
+    const list = state.staples.filter(st => isLeer(st) && !!st.sent !== on && set.has(stapleTarget(st).toLowerCase()));
+    list.forEach(st => { st.sent = on; });
+    if (list.length) saveStaples();
+  }
   // Bring! füllen per Knopf (Zeile in «Auf Bring!» antippen): weg oder wieder drauf.
   // Wegnehmen nur, was der Bot selbst gesetzt hat. Rückgabe: "on", "off", "foreign" oder null (Fehler).
   async function toggleOnBring(target, spec, rows) {
@@ -298,10 +307,13 @@
           result = "foreign";
         } else {
           toast(`${target} von Bring! genommen – nochmals antippen legt es zurück`);
+          markSent([target], false);
           result = "off";
         }
       } else {
-        await app.api("/bring/sync", { method: "POST", body: { items: [{ name: target, spec: spec || "", rows, w: rows && app.shownWeek() }] } });
+        const r = await app.api("/bring/sync", { method: "POST", body: { items: [{ name: target, spec: spec || "", rows, w: rows && app.shownWeek() }] } });
+        if (r.ok === false) throw new Error(`${target} ist nicht angekommen`);
+        markSent([target], true);
         toast(`${target} auf Bring! ✓`);
         result = "on";
       }
@@ -313,5 +325,5 @@
     }
   }
 
-  Object.assign(app, { stapleTarget, onBringNow, toggleOnBring, vorratShopHtml, leerShopHtml, onBringVorratHtml, renderTray, openCompare });
+  Object.assign(app, { stapleTarget, onBringNow, markSent, toggleOnBring, vorratShopHtml, leerShopHtml, onBringVorratHtml, renderTray, openCompare });
 })();

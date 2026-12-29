@@ -37,13 +37,17 @@
   async function takeUnneeded() {
     const list = unneededNow(), before = list.map(app.sentBefore);
     try {
-      await app.api("/bring/remove", { method: "POST", body: { names: list.slice(0, 40) } });
+      await app.api("/bring/remove", { method: "POST", body: { names: list } });
+      app.markSent(list, false);
       app.setBringList(await app.api("/bring/list"));
       refresh();
       toast(`${list.length} von Bring! genommen`, { label: "Rückgängig", run: async () => {
-        await app.api("/bring/sync", { method: "POST", body: { items: before } });
-        app.setBringList(await app.api("/bring/list"));
-        refresh();
+        try {
+          await app.api("/bring/sync", { method: "POST", body: { items: before } });
+          app.markSent(list, true);
+          app.setBringList(await app.api("/bring/list"));
+          refresh();
+        } catch (e) { toast(`Bring!: ${e.message}`); }
       } });
     } catch (e) { toast(`Bring!: ${e.message}`); }
   }
@@ -70,6 +74,9 @@
   // Drei Bereiche wie bisher: «Kaufen» (aus dem Plan + leerer Vorrat), «Auf Bring!», «Vorrat» (Liste aus app_vorrat.js)
   function renderShop() {
     const toBuy = toBuyItems();
+    // Vorgemerktes, das nicht mehr zu kaufen ist (gesendet, anderes Gericht, andere Woche), fällt weg – sonst zählt der Knopf 0
+    const open = new Set(toBuy.map(it => it.name));
+    marked.forEach(n => { if (!open.has(n)) marked.delete(n); });
     for (const k of taken.keys()) if (app.onBringNow(k)) taken.delete(k); // steht wieder drauf
     const onBring = state.shopping.filter(it => !it.isStaple && (it.isOnBring || it.now || takenRow(it)))
       .map(it => { const x = takenRow(it); return x ? { ...it, isOnBring: false, spec: x.rows.get(it.name) } : it.now ? { ...it, isOnBring: true, spec: it.now } : it; });
