@@ -1,10 +1,10 @@
-// Obsonare – Wochenwahl (Memory): 14 Saison-Gerichte, Stimmen der WG, Bilder, Top 7 -> Plan, Pop-up beim Start.
+// Obsonare – Wochenwahl (Memory): 14 Saison-Gerichte, Stimmen der WG, Bilder, Top 7 -> Plan.
 // Teil der App (Aufbau und Namensraum BF_APP: siehe Kopf von app.js).
 (() => {
   "use strict";
   const app = window.BF_APP;
   if (!app) return;
-  const { CORE, isoWeek, weekKey, plusWeek, DAYS, STORE, load, save, VOTE_KEY, ME_KEY, state, savePlan, $,
+  const { CORE, weekKey, DAYS, STORE, load, save, VOTE_KEY, ME_KEY, state, savePlan, $,
     recipeLinkLabel, recipeHref, esc, currentMonth, initialsMap, toast, allRecipes, makeDay, DIET_LABEL, refresh,
     recipeById, dietGroup, nextWeekKey, canPlanNext, shownWeek } = app;
 
@@ -62,7 +62,11 @@
         app.api(`/week/${v.week}/candidates`, { method: "PUT", body: { candidates: v.candidates } }).catch(e => app.setSyncStatus(e.message, false));
       } else {
         // Unbekanntes (z.B. eigenes Rezept, das hier noch fehlt) nur ausblenden, nicht vom Server löschen
-        v.candidates = remote.candidates.filter(id => recipeById(id));
+        const list = remote.candidates.map(recipeById).filter(Boolean);
+        // Was ich gewählt habe, bleibt in der Wahl: ohne Netz oder zugleich mit jemand anderem dazugelegt, fehlt es auf dem Server
+        const added = v.candidates.filter(id => myVote().likes.includes(id) && recipeById(id) && !list.some(r => CORE.sameDish(r, recipeById(id))));
+        v.candidates = [...remote.candidates.filter(id => recipeById(id)), ...added];
+        if (added.length) await app.api(`/week/${v.week}/candidates`, { method: "PUT", body: { candidates: [...remote.candidates, ...added] } });
       }
       state.votePush = { pushers: remote.pushers || [], nudged: remote.nudged || [] };
       const me = myId();
@@ -446,10 +450,10 @@
     // Stimmen der anderen live nachladen – alle 30 s und nur, wenn die App sichtbar ist (schont das Gratis-Kontingent des WG-Servers)
     if (app.connected()) votePoll = setInterval(() => { if (document.visibilityState !== "hidden") pullVote(); }, 30000);
   }
-  // Wochenwahl zu: Karte «Nächster Schritt» und Knopf unten links sofort nachführen (Issue #53: blieb auf «Starten» stehen)
+  // Wochenwahl zu: Knopf unten links sofort nachführen (Issue #53: blieb auf «Starten» stehen)
   $("voteDialog").addEventListener("close", () => { clearInterval(votePoll); markWahl(); });
 
-  // Wochenwahl (Knopf unten links, Karte «Nächster Schritt»): ab Donnerstag geht es zur nächsten Woche, solange dort noch nichts gewählt ist
+  // Wochenwahl (Knopf unten links): ab Donnerstag geht es zur nächsten Woche, solange dort noch nichts gewählt ist
   function openVoteFor() {
     if (canPlanNext() && !state.viewNext && !wahlDone(nextWeekKey())) app.setWeekView(true);
     else if (!canPlanNext() && state.viewNext) app.setWeekView(false); // Di/Mi auf der nächsten Woche: gewählt wird für diese
@@ -587,6 +591,5 @@
   // Wochenwahl fällig (roter Punkt am schwebenden Knopf): Mo–Mi für diese Woche, ab Donnerstag für die nächste
   const wahlDue = () => (canPlanNext() ? !wahlDone(nextWeekKey()) : !wahlDone(weekKey()));
   function markWahl() { $("openVoteBtn").classList.toggle("due", wahlDue()); if (app.renderStep) app.renderStep(); }
-  Object.assign(app, { imgCache, imgState, dishEmoji, loadImg, imgSpan, watchImages, shrinkImage, voteKey, saveVote, pullVote, sendUnsentVotes, pushCandidates, myId, renderVote, openVoteFor, wahlDue, markWahl,
-    wahlDone, allVoted });
+  Object.assign(app, { imgSpan, watchImages, saveVote, pullVote, sendUnsentVotes, pushCandidates, myId, renderVote, openVoteFor, markWahl });
 })();

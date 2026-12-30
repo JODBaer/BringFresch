@@ -6,7 +6,7 @@
   "use strict";
   const app = window.BF_APP;
   if (!app) return;
-  const { CORE, STORE, state, $, esc, load, save, toast, copyText, allRecipes, importer, DEFAULT_SERVINGS } = app;
+  const { CORE, STORE, state, $, esc, load, save, toast, copyText, importer, DEFAULT_SERVINGS } = app;
   const { AI_KEY, AI_WAIT_KEY } = STORE.KEYS;
   const AIS = [["chatgpt", "ChatGPT"], ["claude", "Claude"], ["gemini", "Gemini"], ["andere", "andere"]];
   const WAIT_MS = 30 * 60000; // so lange geht das Blatt nach einem Neuladen wieder auf
@@ -113,7 +113,7 @@
   let reading = null;
   function openRead(id, dayIdx) {
     const day = state.plan[dayIdx] && String(state.plan[dayIdx].id) === id ? state.plan[dayIdx] : null;
-    const r = day || allRecipes().find(x => String(x.id) === id) || state.plan.find(d => d && String(d.id) === id);
+    const r = day || app.recipeById(id) || state.plan.find(d => d && String(d.id) === id);
     if (!r) return toast("Rezept nicht mehr da");
     reading = id;
     const n = (day && app.CORE.portionsFor(day)) || r.servings || DEFAULT_SERVINGS;

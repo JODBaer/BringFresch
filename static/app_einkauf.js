@@ -4,7 +4,7 @@
   "use strict";
   const app = window.BF_APP;
   if (!app) return;
-  const { isoWeek, plusWeek, bringPayload, isOpenWeek, state, $, esc, toast, toBuyItems, refresh, CORE, DAYS, STORE, load, save } = app;
+  const { bringPayload, isOpenWeek, state, $, esc, toast, toBuyItems, refresh, CORE, DAYS, STORE, load, save } = app;
   // Sortierung (pro Handy): nach Rezept wie im Plan oder nach Kategorie wie in Bring!
   const sortMode = () => (load(STORE.KEYS.SHOP_SORT_KEY, "rezept") === "kat" ? "kat" : "rezept");
   // In «Kaufen» angetippt = für Bring! vorgemerkt (durchgestrichen, bleibt stehen); gesendet wird erst mit dem Knopf

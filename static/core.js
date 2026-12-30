@@ -1509,12 +1509,13 @@
     [/^(scheiben?|tranche)$/i, "Tranchen"],
   ];
   const UNITS = "kg|g|gramm|gr|kilo|kilogramm|dl|deziliter|ml|milliliter|cl|l|liter|el|tl|esslöffel|essl|teelöffel|kaffeelöffel|tbsp|tsp|stk|st|stücke?|bund|bünde|prisen?|glas|gläser|dosen?|büchsen?|becher|päckchen|päckli|pack|packung|packungen|pkg|pck|beutel|tranchen?|scheiben?|zehen?";
+  // Eine Zeile Zutat, wie Menschen und Rezeptseiten sie schreiben, in «Menge Einheit Name» (Formular, Link-Import, eingelesener Text)
   const cleanLine = l => String(l).replace(/\*\*|__|`/g, "").replace(/^\s*#{1,6}\s+/, "").replace(/^\s*[-–•*·▪◦☐✓]+\s+/, "").replace(/[\u200b\ufe0f]/g, "").replace(/\s+/g, " ").trim();
   function ingredientLine(line) {
     let s = cleanLine(line).replace(/^(ca\.?|circa|etwa|ungefähr)\s+(?=[\d½¼¾⅓⅔⅛])/i, "")
       .replace(/(\d)['’](?=\d{3}(?!\d))/g, "$1").replace(/^(\d{1,2})\.(?=\d{3}\s*(?:g|ml|gramm|milliliter)\b)/i, "$1") // «1'000 g», «1.000 ml»
       .replace(/^(\d+)\s*[x×]\s*(\d+)\s*(?=(?:g|ml)\b)/i, (_, n, a) => `${n * a} `).replace(/^(\d+ (?:g|ml)) Dosen? /i, "$1 "); // «2 x 400 g Dosen Tomaten» → 800 g Tomaten
-    const back = s.match(new RegExp(`^([^\\d½¼¾⅓⅔⅛]+?)[:,]?\\s+((?:\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔⅛])\\s*(?:${UNITS})\\.?)$`, "i")); // «Mehl 200 g»
+    const back = !/\s(à|a|ca\.?)\s+[\d½¼¾⅓⅔⅛]/i.test(s) && s.match(new RegExp(`^([^\\d½¼¾⅓⅔⅛]+?)[:,]?\\s+((?:\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔⅛])\\s*(?:${UNITS})\\.?)$`, "i")); // «Mehl 200 g», nicht «Lachs à 180 g»
     if (back) s = `${back[2]} ${back[1].trim()}`;
     s = s.replace(/^(\d+)\s*([½¼¾⅓⅔⅛])/, (_, a, f) => String(+a + FRACTIONS[f]))
       .replace(/^[½¼¾⅓⅔⅛]/, f => String(FRACTIONS[f]))
@@ -1591,7 +1592,7 @@
   }
 
   root.BF_CORE = {
-    partPayload, partOnBring, photoPrompt, parseRecipeText, isSocialLink, aiUrl,
+    partPayload, partOnBring, photoPrompt, parseRecipeText, ingredientLine, isSocialLink, aiUrl,
     inviteLink, parseJoin,
     wallClock, isQuiet, QUIET_FROM, QUIET_TO, voteMessage, openDays, marketDue, bringReminder, searchFarms,
     parseHours, openState, hoursText, distKm, farmKey, farmPlaces, farmGroups, nearestFarm, favFarm, routeUrl, seasonVeg, kmlLayers, specialWhen, nthWeekday, specialDays, specialUpcoming,

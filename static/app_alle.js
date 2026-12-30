@@ -8,7 +8,7 @@
   const app = window.BF_APP;
   if (!app) return;
   const { CORE, DATA, STORE, DAYS, MONTHS, state, savePlan, load, save, $, esc, currentMonth, toast, allRecipes, makeDay, DIET_LABEL, refresh,
-    recipeHref, recipeLinkLabel, inSeason, canPlanNext, canViewNext, isoWeek, plusWeek } = app;
+    recipeHref, recipeLinkLabel, inSeason, canViewNext, isoWeek, plusWeek } = app;
 
   const SHOW = 6; // Karten pro Abschnitt, Rest mit «Alle zeigen» (Joshua 25.11.)
   let open = null; // umgedrehte Karte (Rezept-ID)
@@ -108,7 +108,7 @@
   const editBtn = r => `<button type="button" class="ab-edit" data-edit="${esc(r.id)}" aria-label="${esc(r.title)} ${isOwn(r) ? "bearbeiten" : "anpassen (eigene Kopie)"}">✏️</button>`;
   function editRecipe(r) {
     state.catalogMode = "save";
-    app.openRecipeForm(null, isOwn(r) ? { edit: r } : { copyOf: r });
+    app.openRecipeForm(null, isOwn(r) ? { edit: r } : { copyOf: seasonal(r) }); // Grundrezept: mit dem Gemüse, das auf der Karte steht
   }
 
   function card(r, month) {
@@ -134,7 +134,7 @@
               const p = state.plan[i];
               return `<option value="${i}">${esc(on.includes(i) ? `✓ ${d} – wegnehmen` : p && !p.empty ? `${d} – ersetzt ${p.title}` : d)}</option>`;
             }).join("")}</select></label>
-            <span class="ab-row">${goLink(r)}${editBtn(r)}</span>
+            <span class="ab-row">${goLink(s ? { ...s, id: `${id}-${s.season_key}` } : r)}${editBtn(r)}</span>
           </div>
         </div>
       </div>`;
@@ -233,7 +233,7 @@
     // schon an diesem Tag? nochmals wählen = wieder abwählen (Tag wird offen, Esser/Gäste/Puffer bleiben)
     const off = !!previous && !previous.empty && String(previous.id) === String(recipe.id);
     state.plan[idx] = off
-      ? { ...app.emptyDay(idx), eaters: [...(previous.eaters || [])], leftover_buffer: previous.leftover_buffer, extra_guests: previous.extra_guests || 0 }
+      ? { ...app.emptyDay(idx), eaters: [...(previous.eaters || [])], leftover_buffer: previous.leftover_buffer, extra_guests: previous.extra_guests || 0, ...(previous.time ? { time: previous.time, time_by: previous.time_by } : {}) }
       : makeDay(recipe, idx, previous);
     if (!off) app.countDish(recipe.id);
     savePlan();

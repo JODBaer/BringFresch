@@ -567,6 +567,59 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   A.openRecipeForm(null, { draft: { title: "Rösti", servings: 4, ingredients: ["1 kg Kartoffeln"], steps: "", url: "" } });
   check(fd.getElementById("recipeForm").classList.contains("nolink") && /optional/.test(fd.getElementById("recipeLinkSub").textContent), "Kurz prüfen: Link freiwillig");
 }
+{ // Rezept anpassen (eigene Kopie): Mengen, Vegi-Ersatz und «kein Salat» bleiben, Gewürze werden nicht zu Stück
+  const fw = boot({}).window, fd = fw.document, A = fw.BF_APP, I = fw.recipeImporter, C = fw.BF_CORE;
+  const norm = i => { const c = C.cleanIngredient(i.name); return `${C.formatAmount(parseFloat(i.amount || "1"), String(i.unit || "").replace(/^Scheiben?$/, "Tranchen").replace("Pck", "Packung"))}|${c.name}`; };
+  const bad = A.allRecipes().filter(r => (r.ingredients || []).map(norm).join() !== I.parseIngredients(I.ingredientsToText(r.ingredients)).map(norm).join());
+  check(bad.length === 0, `alle Rezepte: Zutaten bleiben im Formular gleich (${bad.slice(0, 3).map(r => r.title).join(", ")})`);
+  const P = l => { const i = I.parseIngredients(l)[0]; return `${i.amount}|${i.unit}|${i.name}`; };
+  check(P("1/2 Zitrone") === "0.5|Stk|Zitrone" && P("2-3 Rüebli") === "3|Stk|Rüebli" && P("2 Dosen Tomaten") === "2|Dose|Tomaten" && P("etwas Petersilie") === "||Petersilie" && /^1\|Stk\|Lachs/.test(P("Lachs à 180 g")), "von Hand: ½, 2–3, Dosen, etwas, «à 180 g»");
+  const src = A.allRecipes().find(r => r.no_salad && r.no_addons && !r.is_leftovers && !r.base_id);
+  A.state.catalogMode = "save";
+  A.openRecipeForm(null, { copyOf: src });
+  fd.getElementById("recipeForm").dispatchEvent(new fw.Event("submit", { cancelable: true }));
+  const own = I.customRecipes[I.customRecipes.length - 1];
+  check(own.title === src.title && own.no_salad && own.no_addons, `«${src.title}» angepasst: weiter ohne Salat und Extra-Fleisch`);
+
+  // Grundrezept: Karte zeigt ein anderes Gemüse → Lesen und Anpassen nehmen dieses
+  fd.querySelector('.bnav [data-tab="season"]').click();
+  const sel = id => fd.querySelector(`#allList .acard[data-id="${id}"]`);
+  const base = A.allRecipes().find(r => r.addons && r.instructions && C.seasonChoices(r, 11).length > 1 && sel(r.id));
+  sel(base.id).querySelector("[data-season]").click();
+  const veg = C.seasonChoices(base, 11)[1].label;
+  sel(base.id).querySelector(".ab-go").click();
+  check(fd.getElementById("readDialog").open && fd.getElementById("readTitle").textContent.includes(veg), `Grundrezept lesen: mit ${veg} wie auf der Karte`);
+  fd.getElementById("readDialog").close();
+  sel(base.id).querySelector(".vback [data-edit]").click();
+  check(fd.getElementById("recipeTitle").value.includes(veg), "Grundrezept anpassen: gleiches Gemüse");
+  fd.getElementById("recipeDialog").close();
+
+  // Tag abwählen: die Znacht-Zeit gehört zum Tag
+  Object.assign(A.state.plan[2], { time: "20:00", time_by: "Jo" });
+  const s2 = sel(base.id).querySelector("[data-plan]");
+  s2.value = "2"; s2.dispatchEvent(new fw.Event("change", { bubbles: true }));
+  const s3 = sel(base.id).querySelector("[data-plan]");
+  s3.value = "2"; s3.dispatchEvent(new fw.Event("change", { bubbles: true }));
+  check(A.state.plan[2].empty && A.state.plan[2].time === "20:00", "Gericht abgewählt: Zeit bleibt am Tag");
+
+  // «Im Web suchen» gehört zum Suchwort: neu geöffnetes Blatt zeigt nicht das alte
+  A.openMenuSheet(1);
+  const q = fd.getElementById("msearch"), ws = fd.querySelector('.websearch[data-ws="msearch"]');
+  q.value = "Lauch"; q.dispatchEvent(new fw.Event("input", { bubbles: true }));
+  const shown = !ws.hidden;
+  A.openMenuSheet(2);
+  check(shown && ws.hidden, "Menü-Blatt neu geöffnet: «Im Web suchen» ohne altes Suchwort");
+
+  // Standort: nur ein Nein schaltet aus, kein Empfang nicht
+  let code = 3;
+  Object.defineProperty(fw.navigator, "geolocation", { configurable: true, value: { getCurrentPosition: (ok, no) => no({ code }) } });
+  const geo = () => fw.localStorage.getItem("bringfrisch_hof_geo");
+  fw.localStorage.setItem("bringfrisch_hof_geo", "true");
+  fd.getElementById("hofLocate").click();
+  const kept = geo();
+  code = 1; fd.getElementById("hofLocate").click();
+  check(kept === "true" && geo() === "false", "Standort: ohne Empfang bleibt er an, abgelehnt ist aus");
+}
 check(errors.length === 0, `keine JS-Fehler insgesamt ${errors.join(" | ")}`);
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
 process.exit(fails ? 1 : 0);

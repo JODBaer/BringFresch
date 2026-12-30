@@ -46,12 +46,14 @@
   // ---------------------------------------------------------------------------
   // edit: eigenes Rezept bearbeiten · copyOf: Katalog-Rezept als eigene Kopie anpassen (z.B. Personen)
   let editingId = null;
-  let copying = false; // «Anpassen» eines Katalog-Rezepts: bewusst eine eigene Kopie, auch bei gleichem Link
+  let copying = null; // «Anpassen»: das Katalog-Rezept – bewusst eine eigene Kopie, auch bei gleichem Link
+  let formNo = 0; // welches Formular ist offen? Eine späte Antwort der Rezeptseite gehört nur in ihr eigenes
   function openRecipeForm(link, { edit = null, copyOf = null, draft = null } = {}) { // draft: eingelesener Text (CORE.parseRecipeText) zum Prüfen
     $("recipeForm").reset();
     lastFetched = "";
     editingId = edit ? edit.id : null;
-    copying = !!copyOf;
+    copying = copyOf;
+    formNo++;
     const base = edit || copyOf;
     $("recipeFormTitle").textContent = edit ? "Rezept bearbeiten" : copyOf ? "Rezept anpassen (eigene Kopie)" : draft ? "Kurz prüfen" : "Eigenes Rezept";
     $("recipeForm").classList.toggle("nolink", !!draft); // eingelesen: gleich zu Titel und Zutaten, Link zum Original unten
@@ -104,6 +106,7 @@
 
   $("recipeDialog").addEventListener("close", () => {
     editingId = null;
+    formNo++;
     if (state.catalogMode === "save") state.catalogMode = "day";
     if (state.catalogMode === "vote") {
       state.catalogMode = "day";
@@ -156,7 +159,7 @@
       if (mode0 === "save") return;
       return useRecipe(known, mode0);
     }
-    const recipe = editingId ? importer.updateCustomRecipe(editingId, fields) : importer.createCustomRecipe(fields);
+    const recipe = editingId ? importer.updateCustomRecipe(editingId, fields) : importer.createCustomRecipe({ ...fields, from: copying });
     const mode = state.catalogMode;
     state.catalogMode = "day";
     editingId = null;
@@ -276,13 +279,17 @@
       toast("Zutaten holen braucht den WG-Server (Einstellungen → Mehr → WG-PIN). Sonst Zutaten unten einfügen.");
       return false;
     }
+    const no = formNo;
     try {
       const r = await app.api(`/recipe?url=${encodeURIComponent(link)}`);
+      if (no !== formNo) return true; // Formular inzwischen zu oder ein anderes Rezept offen
       if (!$("recipeTitle").value.trim()) $("recipeTitle").value = r.title || "";
+      if (r.minutes && !$("recipeTotal").value) $("recipeTotal").value = r.minutes;
+      // Mengen und Personenzahl gehören zusammen: stehen schon Zutaten da, bleibt beides
+      if ($("recipeIngredients").value.trim()) { toast("Deine Zutaten bleiben – zum Neuholen das Feld leeren"); return true; }
       $("recipeServings").value = r.servings || DEFAULT_SERVINGS;
       $("recipeServingsHint").textContent = `Laut Webseite für ${r.servings || DEFAULT_SERVINGS} Personen – anpassen, falls es nicht stimmt.`;
-      if (r.minutes && !$("recipeTotal").value) $("recipeTotal").value = r.minutes;
-      if (!$("recipeIngredients").value.trim()) $("recipeIngredients").value = (r.ingredients || []).join("\n");
+      $("recipeIngredients").value = (r.ingredients || []).join("\n");
       linkNutrition = { url: link, n: CORE.cleanNutrition(r.nutrition) }; // Nährwerte der Seite, beim Speichern dabei
       // Fleisch oder Fisch im Titel/den Zutaten -> «Fleisch» vorwählen (sonst steht z.B. «Wirzwickel mit Hackfleisch» als Vegi da)
       const meat = guessMeat(`${$("recipeTitle").value}\n${$("recipeIngredients").value}`);
@@ -290,10 +297,11 @@
       toast(`${(r.ingredients || []).length} Zutaten übernommen${meat ? " · als Fleisch erkannt" : ""}${linkNutrition.n ? ` · ${linkNutrition.n.kcal} kcal pro Portion` : ""}`);
       return true;
     } catch (e) {
+      if (no !== formNo) return true;
       toast(e.message);
       return false;
     }
   }
 
-  Object.assign(app, { useRecipe, openRecipeForm, linkIn, renderSites });
+  Object.assign(app, { openRecipeForm, renderWebSearch, linkIn, renderSites });
 })();

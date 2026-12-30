@@ -127,6 +127,31 @@ check(idsB.length === 14 && new Set(idsB).size === 14 && idsB[0] === orig[0], "d
 check(new Set(JSON.parse(store.get(candKey))).size === 14, "bereinigte Wochenwahl für alle auf den WG-Server zurückgeschrieben");
 
 // B übernimmt den Plan
+{ // Gericht dazugelegt und gewählt, aber die Liste kam nie auf dem Server an (kein Netz, jemand zugleich): beim Abgleich nachholen
+  const V = B.BF_APP, v = V.state.vote, key = `week:${v.week}:candidates`, before = store.get(key), votes = JSON.stringify(v.votes), had = v.candidates.slice();
+  const extra = V.allRecipes().find(r => !had.some(id => V.CORE.sameDish(V.recipeById(id), r)));
+  v.candidates.push(String(extra.id));
+  (v.votes[V.myId()] = v.votes[V.myId()] || { likes: [], days: {} }).likes.push(String(extra.id));
+  await V.pullVote();
+  check(v.candidates.includes(String(extra.id)) && JSON.parse(store.get(key)).includes(String(extra.id)), "gewähltes Gericht fehlt auf dem Server: bleibt und wird nachgereicht");
+  store.set(key, before); v.candidates = had; v.votes = JSON.parse(votes);
+}
+{ // «Holen»: eine späte Antwort füllt nie ein anderes Formular; eigene Zutaten behalten ihre Personenzahl
+  const V = B.BF_APP, D = B.document, api = V.api, val = id => D.getElementById(id).value;
+  let answer;
+  V.api = p => (p.startsWith("/recipe") ? new Promise(r => { answer = () => r({ title: "Fremd", servings: 8, ingredients: ["1 kg Lauch"] }); }) : api(p));
+  V.state.catalogMode = "save";
+  V.openRecipeForm("https://example.org/a");
+  D.getElementById("recipeDialog").close();
+  V.openRecipeForm();
+  answer(); await wait(20);
+  check(val("recipeTitle") === "" && val("recipeIngredients") === "" && val("recipeServings") === "4", "späte Antwort der Rezeptseite landet nicht im nächsten Formular");
+  D.getElementById("recipeIngredients").value = "200 g Lauch"; D.getElementById("recipeServings").value = "2";
+  D.getElementById("recipeUrl").value = "https://example.org/b"; D.getElementById("recipeFetchBtn").click();
+  answer(); await wait(20);
+  check(val("recipeIngredients") === "200 g Lauch" && val("recipeServings") === "2", "«Holen» mit eigenen Zutaten: Mengen und Personen bleiben zusammen");
+  D.getElementById("recipeDialog").close(); V.api = api;
+}
 B.document.getElementById("voteApplyBtn").click();
 const planB = JSON.parse(B.localStorage.getItem("bringfrisch_current_plan"));
 check(planB[2].title === titles[1], `Wunschtag Mittwoch respektiert (${planB[2].title})`);

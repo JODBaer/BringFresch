@@ -1,4 +1,4 @@
-// Obsonare – Einstellungen + Willkommen: Mitbewohner, Anwesenheit, «Du bist», Verbindung (WG + PIN),
+// Obsonare – Einstellungen + Willkommen: Mitbewohner, «Du bist», Verbindung (WG + PIN),
 // erster Start, Bring!-Liste, Znacht-Zeit, Kalender-Abo, Aktualisieren.
 // Teil der App (Aufbau und Namensraum BF_APP: siehe Kopf von app.js).
 (() => {
@@ -60,7 +60,7 @@
   };
 
   // ---------------------------------------------------------------------------
-  // WG: Mitbewohner, Anwesenheit, Plan teilen
+  // WG: Mitbewohner
   // ---------------------------------------------------------------------------
   // Ernährung / Ziel antippen – gemeinsam für die WG
   $("members").addEventListener("click", e => {
@@ -196,7 +196,6 @@
     $("welcomeStatus").textContent = "";
     $("welcomeDialog").showModal();
   }
-  // pop: Wochenwahl-Pop-up danach (nicht nach «Fertig», dort steht der nächste Schritt schon)
   function closeWelcome() {
     save(WELCOME_KEY, true);
     $("welcomeDialog").close();
