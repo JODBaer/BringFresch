@@ -542,10 +542,10 @@ await step(A, "Menü wechseln: Blatt öffnen, suchen, Gericht wählen, «Rückg�
   await openMenu(A, 2);
   await until(A, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
   expect((await text(A, "#msheetTitle")).startsWith("Mi: Menü wechseln"), "Titel des Blatts");
-  // Joshua 15.12.: Menü wählen = dieselben Karten wie im Reiter Rezepte, 3 pro Zeile, Abschnitte nach «Ordnen»
+  // Joshua 15.12.: Menü wählen = dieselben Karten wie im Reiter Rezepte, 2 pro Zeile (30.12.), Abschnitte nach «Ordnen»
   expect(await A.page.$$eval("#mlist .asec .asec-h", l => l.length > 1), "Abschnitte (wie Reiter Rezepte) fehlen");
   expect(await A.page.$$eval("#mlist .mcard[data-id]", o => o.length > 0 && o.every(x => x.querySelector(".vimg"))), "Menü-Blatt: Bild-Fläche pro Gericht fehlt");
-  expect(await A.page.$eval("#mlist .asec .agrid", g => { const xs = [...g.querySelectorAll(".mcard")].slice(0, 4).map(c => Math.round(c.getBoundingClientRect().top)); return xs[0] === xs[1] && xs[1] === xs[2] && xs[3] > xs[0]; }), "Menü-Blatt: nicht 3 Karten pro Zeile");
+  expect(await A.page.$eval("#mlist .asec .agrid", g => { const xs = [...g.querySelectorAll(".mcard")].slice(0, 4).map(c => Math.round(c.getBoundingClientRect().top)); return xs[0] === xs[1] && xs[2] > xs[0] && xs[2] === xs[3]; }), "Menü-Blatt: nicht 2 Karten pro Zeile");
   await shot(A, "04-menu-blatt");
   const target = await A.page.$eval("#mlist .mcard[data-id]:nth-of-type(3) .n", e => e.textContent);
   const word = target.split(/\s+/).find(w => w.length >= 4) || target;
@@ -855,7 +855,7 @@ await step(A, "Beim Scrollen: Leiste oben klein, Filter der Rezepte bleiben daru
   expect((await h()) === big, "Leiste oben nicht wieder gross");
 });
 
-await step(A, "Rezepte = Alle Rezepte: Einfach im November oben, 3 pro Zeile, 6 + «Alle zeigen», zuklappen, Tag wählen = einplanen, Rückgängig, Suche", async () => {
+await step(A, "Rezepte = Alle Rezepte: Einfach im November oben, 2 pro Zeile, 6 + «Alle zeigen», zuklappen, Tag wählen = einplanen, Rückgängig, Suche", async () => {
   await goTab(A, "season");
   await noHScroll(A, "Rezepte");
   const heads = await A.page.$$eval("#allList .asec-h", l => l.map(h => h.firstChild.textContent.trim()));
@@ -865,7 +865,7 @@ await step(A, "Rezepte = Alle Rezepte: Einfach im November oben, 3 pro Zeile, 6 
   expect(await A.page.$$eval("#allList .asec", l => l.every(x => x.querySelectorAll(".acard").length <= 6)), "mehr als 6 Karten in einem Abschnitt");
   const sw = '#allList .asec[data-src="swissmilk"]';
   const rows = await A.page.$$eval(`${sw} .acard`, l => new Set(l.map(c => Math.round(c.getBoundingClientRect().top))).size);
-  expect(rows === 2, `3 Karten pro Zeile: ${rows} Zeilen für 6 Karten`);
+  expect(rows === 3, `2 Karten pro Zeile: ${rows} Zeilen für 6 Karten`);
   await tap(A, `${sw} .amore`);
   await until(A, x => document.querySelectorAll(`${x} .acard`).length > 6, "«Alle zeigen» klappt nicht", sw);
   await tap(A, `${sw} .asec-h`);
@@ -1436,7 +1436,7 @@ async function likeCard(P, k) {
   await until(P, s => document.querySelector(`${s} [data-like]`).getAttribute("aria-pressed") === "true", `Gericht ${k} nicht gewählt`, card(k));
 }
 async function unlikeCard(P, k) { await flipOpen(P, k); await tap(P, `${card(k)} [data-like]`); }
-await step(B, "Wochenwahl als Leonie (Memory: Umdrehen = wählen): 3 Gerichte, Wunschtag Mi, «egal», Rückseite gross mit ganzer Woche, zurückdrehen bleibt gewählt, eines abwählen", async () => {
+await step(B, "Wochenwahl als Leonie (Memory: Umdrehen = wählen): 3 Gerichte, Wunschtag Mi, «egal», Rückseite mit ganzer Woche, zurückdrehen bleibt gewählt, eines abwählen", async () => {
   await choose(B, "#voteMe", "leonie");
   for (const k of [0, 1, 2]) await likeCard(B, k);
   expect((await text(B, "#voteMine")) === "3 gewählt", "Zähler");
@@ -1451,7 +1451,7 @@ await step(B, "Wochenwahl als Leonie (Memory: Umdrehen = wählen): 3 Gerichte, W
   const links = await B.page.$$eval(`${card(0)} .vgo`, l => l.map(a => ({ href: a.href, label: a.getAttribute("aria-label"), target: a.target, w: a.getBoundingClientRect().width })));
   expect(links.length === 1 && links.every(a => a.w >= 32 && (/#rezept=/.test(a.href) ? a.label === "Zum Rezept" : a.href.startsWith("https://") && a.target === "_blank" && /^(Rezept auf .+|Auf .+ suchen) ↗$/.test(a.label))), `🌐-Link zum Rezept vorne (${JSON.stringify(links)})`);
   const back = await B.page.$eval(`${card(0)} .vback`, b => ({ w: b.getBoundingClientRect().width, days: [...b.querySelectorAll("[data-wish]")].map(x => Math.round(x.getBoundingClientRect().top)), cut: b.scrollHeight > b.clientHeight + 1, go: !!b.querySelector(".ab-go"), t: b.querySelector(".vt").textContent }));
-  expect(back.w > 300 && new Set(back.days).size === 1 && back.days.length === 8 && !back.cut && back.go && back.t === cand[0], `Rückseite nicht gross mit der ganzen Woche in einer Zeile (${JSON.stringify(back)})`);
+  expect(back.days.length === 8 && !back.cut && back.go && back.t === cand[0], `Rückseite zeigt nicht alles (${JSON.stringify(back)})`);
   await shot(B, "02a-wochenwahl-rueckseite");
   await tap(B, `${card(0)} .vback .ab-t`); // irgendwo auf die Rückseite tippen = zurück aufs Bild
   await until(B, s => !document.querySelector(s).classList.contains("open"), "Antippen dreht nicht zurück aufs Bild", card(0));
@@ -1459,6 +1459,23 @@ await step(B, "Wochenwahl als Leonie (Memory: Umdrehen = wählen): 3 Gerichte, W
   await unlikeCard(B, 2);
   await until(B, () => document.getElementById("voteMine").textContent === "2 gewählt", "Abwählen klappt nicht");
   expect((await text(B, "#voteWho")) === "1 von 4 haben gewählt", await text(B, "#voteWho"));
+});
+
+await step(B, "Umdrehen: jede Karte behält Grösse und Platz, auf der Rückseite ist alles lesbar (Joshua 30.12.)", async () => {
+  const r = await B.page.evaluate(async () => {
+    const cards = [...document.querySelectorAll("#voteGrid .vcard")], moved = new Set();
+    const at = () => cards.map(c => [c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight].join());
+    const before = at(), open = window.BF_APP.recipeCards.openCard, grid = document.getElementById("voteGrid");
+    const watch = async ms => { for (const t = performance.now(); performance.now() - t < ms;) { await new Promise(requestAnimationFrame); at().forEach((p, i) => { if (p !== before[i]) moved.add(i); }); } };
+    open(grid, cards[1]); await watch(300); // direkt zur Nachbarkarte, wie auf Joshuas Aufnahme
+    open(grid, cards[2]); await watch(700);
+    open(grid, null); await watch(700);
+    // Rückseiten in der Wahl und darunter (auch zugedreht messbar)
+    const cut = [...document.querySelectorAll("#voteGrid .vback, #voteMore .vback")].filter(b => b.scrollHeight > b.clientHeight + 1 || [...b.querySelectorAll("button, a")].some(x => x.scrollWidth > x.clientWidth + 1)).map(b => b.querySelector(".ab-t").textContent);
+    return { moved: [...moved], cut };
+  });
+  expect(!r.moved.length, `Karten ändern Platz oder Grösse: ${r.moved}`);
+  expect(!r.cut.length, `Rückseite abgeschnitten: ${r.cut.slice(0, 5).join(", ")}`);
 });
 
 await step(B, "Wochenwahl: Bilder von der Rezeptseite (WG-Server legt sie ab, Handy merkt sie sich)", async () => {
@@ -1490,9 +1507,9 @@ await step(B, "«Neu mischeln»: Gerichte ohne Stimme werden ersetzt, gewählte 
   cand = now;
 });
 
-await step(B, "Darunter «Rezepte» wie der Reiter (3 Spalten): Karte umdrehen, «Wählen» → 15 Gerichte, «↑ Wochenwahl» zurück", async () => {
+await step(B, "Darunter «Rezepte» wie der Reiter (2 Spalten): Karte umdrehen, «Wählen» → 15 Gerichte, «↑ Wochenwahl» zurück", async () => {
   await until(B, () => document.querySelectorAll("#voteMore .asec").length > 1, "keine Abschnitte unter der Wahl");
-  expect(await B.page.$eval("#voteMore .agrid", g => getComputedStyle(g).gridTemplateColumns.split(" ").length === 3), "nicht 3 Spalten");
+  expect(await B.page.$eval("#voteMore .agrid", g => getComputedStyle(g).gridTemplateColumns.split(" ").length === 2), "nicht 2 Spalten");
   const k = await B.page.evaluate(c => [...document.querySelectorAll("#voteMore .acard")].findIndex(r => !c.includes(r.querySelector(".vbt").textContent)), cand);
   expect(k >= 0, "keine weiteren Rezepte");
   const title = await B.page.evaluate(k => { const c = document.querySelectorAll("#voteMore .acard")[k]; c.setAttribute("data-e2e", "pick"); c.scrollIntoView({ block: "center" }); return c.querySelector(".vbt").textContent; }, k);

@@ -196,10 +196,8 @@ dialog.full { max-height: 100vh; height: 100%; border-radius: 0; margin: 0 auto;
 dialog.full .sheet { max-height: 100vh; height: 100%; }
 .vote-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .vote-bar select { width: auto; }
-.vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } /* 2 Spalten (Joshua 16.12.) */
 .vsec { border-top: 0; }
 .vsec-h { cursor: default; margin: 0; }
-#voteMore .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* 3 Spalten wie im Reiter Rezepte (Issue #63) */
 #voteMore .vpick { padding: 7px 4px; font-size: 12px; margin-top: auto; }
 .vote-all { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
 /* Kopf «Rezepte» bleibt oben stehen, solange man in den Rezepten ist; «↑ Wochenwahl» springt zurück */
@@ -207,24 +205,14 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 .vote-rz-head h2 { margin: 0; font-size: 26px; font-weight: 850; }
 .vote-back { border: 0; border-radius: 999px; padding: 8px 14px; font: 700 14px var(--font); background: var(--accent); color: var(--on-accent); cursor: pointer; white-space: nowrap; }
 .vote-back small { font-weight: 600; opacity: .85; }
-/* Wahl: 2 Spalten auf dem Handy, Rezepte darunter 3; mehr Spalten nur auf dem Desktop (Joshua 17.12., Issue #63) */
-@media (min-width: 900px) { .vote-grid, #voteMore .agrid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; } }
-@media (max-width: 559.98px) { /* 2 Spalten: Karten etwas kürzer (Issue #63: 9:10 statt 3:4), Schrift wie im Reiter Rezepte etwas grösser */
-  .vote-grid .vcard { width: 100%; min-height: 192px; aspect-ratio: 9 / 10; } /* 192: Rückseite (Wunschtag, Knopf, Titel) hat auch bei 320 px Platz */
-  .vote-grid .vcard .vband { padding: 0 30px 9px 10px; }
-  .vote-grid .vcard .vbt { font-size: 14px; line-height: 1.2; }
-  .vote-grid .vcard .vbm { font-size: 11.5px; }
-  .vote-grid .vcard .vtag, .vote-grid .vcard .vwish { top: 8px; right: 8px; font-size: 11px; padding: 2px 7px; }
-  .vote-grid .vcard .vtag.low { top: 32px; }
-  .vote-grid .vcard .vv { top: 8px; left: 8px; right: 40px; }
-  .vote-grid .vcard .vimg.none::after { font-size: 44px; margin-bottom: 40px; }
-  .vote-grid   .vote-grid .vback .vbm { display: none; }
-  .vote-grid .vback .vbt { -webkit-line-clamp: 2; }
-  .vote-grid .vcard .days-pick button { font-size: 11.5px; padding: 5px 0; }
-}
+/* Rezeptkarten überall gleich gross (Wahl, Reiter Rezepte, Menü-Blatt): 2 pro Zeile, damit auch die Rückseite Platz hat.
+   Umdrehen ändert weder Grösse noch Platz (Joshua 30.12.: lieber weniger Spalten). Mehr Spalten nur, wo es breit ist */
+.agrid, .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 339.98px) { .agrid, .vote-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 560px) { .agrid, .vote-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); } }
 /* Memory-Karte: vorne Bild der Rezeptseite (im WG-Server abgelegt) mit Titel, Antippen dreht um */
 .vcard {
-  position: relative; aspect-ratio: 3 / 4; min-height: 210px; min-width: 0; perspective: 1000px;
+  position: relative; height: 224px; min-width: 0; perspective: 1000px; scroll-margin: 150px 0 170px;
   transition: transform .28s cubic-bezier(.3, .7, .3, 1); /* Anheben beim Drehen */
 }
 /* Schatten unter der Karte: ruhig, beim Anheben grösser und weicher */
@@ -245,24 +233,21 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 .vback { cursor: pointer; }
 .vfront:focus-visible { outline: 2px solid var(--fg); outline-offset: 5px; }
 .vcard.open .vfront { visibility: hidden; }
-/* Umgedreht: eine ganze Zeile breit, damit die Rückseite Platz hat (Joshua 29.12.); die Karten daneben rücken nach */
-.agrid, .vote-grid { grid-auto-flow: dense; }
-.vcard.open { grid-column: 1 / -1; aspect-ratio: auto; min-height: 0; height: 194px; scroll-margin: 150px 0 170px; }
-.vcard.open::before { display: none; }
-.vcard.open .vback { display: flex; flex-direction: column; gap: 9px; padding: 14px; }
-.vcard.open:has(.ab-addon), .vcard.open:has(.days-l) { height: 222px; }
+/* Rückseite: alles lesbar auf derselben Fläche wie vorne; Wochentage in zwei Reihen */
+.vcard .vback { display: flex; flex-direction: column; gap: 4px; padding: 8px 9px; }
 .vcard .vback > * { flex: none; }
-.vcard .ab-t { font-size: 16px; font-weight: 750; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.vcard .ab-m { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-top: -6px; }
-.vcard .ab-i { font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.vcard .ab-row { display: flex; gap: 8px; margin-top: auto; }
-.vcard .ab-row > * { flex: 1; min-height: 40px; display: grid; place-items: center; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; background: var(--surface); color: var(--fg); font: 700 13.5px var(--font); text-decoration: none; cursor: pointer; }
-.vcard .ab-row > .vpick { flex: 2; border-color: transparent; background: var(--accent); color: var(--on-accent); }
-.vcard .ab-row > .vpick[aria-pressed="true"] { flex: 1; background: var(--surface); border-color: var(--line); color: var(--fg); }
-.vcard .ab-row > .ab-edit { flex: 0 0 48px; font-size: 16px; }
-.vcard .vback .days-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
-.vcard .vback .days-pick:has(.egal) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-.vcard .vback .days-pick button { min-height: 40px; padding: 0; font-size: 13px; border-radius: 10px; }
+.vcard .ab-t { font-size: 14px; font-weight: 750; line-height: 1.2; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.vcard .ab-t.long { font-size: 12.5px; } /* langer Titel: kleiner statt abgeschnitten */
+.vcard .ab-m { font-size: 11.5px; font-weight: 600; line-height: 1.25; color: var(--muted); margin-top: -2px; }
+.vcard .vback > .ab-i { flex: 1 1 0; min-height: 0; overflow-y: auto; font-size: 12px; line-height: 1.35; } /* lange Zutatenliste: darin scrollen */
+.vcard .ab-row { display: flex; gap: 6px; margin-top: auto; }
+.vcard .ab-row > * { flex: 1; min-width: 0; min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 4px; text-align: center; border: 1px solid var(--line); border-radius: 10px; padding: 0 4px; background: var(--surface); color: var(--fg); font: 700 12.5px/1.1 var(--font); text-decoration: none; cursor: pointer; }
+.vcard .ab-row > .vpick { border-color: transparent; background: var(--accent); color: var(--on-accent); }
+.vcard .ab-row > .vpick[aria-pressed="true"] { background: var(--surface); border-color: var(--line); color: var(--fg); }
+.vcard .ab-row > .ab-edit, .vcard .ab-row > .vpick + .ab-go { flex: 0 0 38px; font-size: 16px; }
+.vcard .vpick + .ab-go .go-l { display: none; } /* neben «Wählen» nur die Weltkugel, wie vorne */
+.vcard .vback .days-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.vcard .vback .days-pick button { min-height: 30px; padding: 0; font-size: 12.5px; border-radius: 9px; }
 .vback { transform: rotateY(180deg); visibility: hidden; background: var(--surface); border: 1px solid var(--line); }
 .vcard.open .vback { visibility: visible; }
 /* gewählt = Umrandung (kein Haken): Rahmen in der Akzentfarbe rund um die Karte, vorne wie hinten */
@@ -275,16 +260,16 @@ dialog.full .sheet { max-height: 100vh; height: 100%; }
 /* Vignette: ab der Bildmitte dunkler, damit Titel und Beschreibung gut lesbar sind */
 .vcard .vshade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(0, 0, 0, .18) 0%, transparent 22%, transparent 34%, rgba(0, 0, 0, .55) 62%, rgba(0, 0, 0, .82) 100%); }
 /* Titel, Beschreibung, 🌐: vorne und hinten an derselben Stelle (bleiben beim Umdrehen) */
-.vcard .vband { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 40px 10px 10px; display: flex; flex-direction: column; gap: 2px; }
+.vcard .vband { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 30px 9px 10px; display: flex; flex-direction: column; gap: 2px; }
 .vfront .vband { text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
 .vback .vband { color: var(--fg); }
-.vcard .vbt { font-size: 13.5px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
-.vcard .vbm { font-size: 11px; font-weight: 600; opacity: .9; }
+.vcard .vbt { font-size: 14px; font-weight: 700; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.vcard .vbm { font-size: 11.5px; font-weight: 600; opacity: .9; }
 .vback .vbm { color: var(--muted); opacity: 1; }
 /* Link zum Rezept: blaue Weltkugel, 36 px Fläche zum Treffen */
 .vcard .vgo { position: absolute; right: 2px; bottom: 2px; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; font-size: 19px; line-height: 1; text-decoration: none; border-radius: 50%; }
 .vfront .vgo { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
-.vcard .days-l { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.vcard .days-l { font-size: 11.5px; line-height: 1.25; font-weight: 700; color: var(--muted); }
 .vcard.on .days-l { color: var(--fg); }
 .vcard .vv { position: absolute; top: 8px; left: 8px; right: 40px; display: flex; gap: 3px; flex-wrap: wrap; }
 .vcard .vv .mini { background: rgba(255, 255, 255, .92); color: #1d2a17; }
@@ -702,13 +687,13 @@ html.dark.glass .bnav button[aria-current="page"] { background: rgba(255,255,255
 .opt small { display: block; font-size: 12px; color: var(--fg2); }
 .opt .pop { font: 750 12px var(--font); padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
 .opt:active, .opt:focus-visible { border-radius: 20px; outline: none; }
-.m3 .opt { background: var(--s0); }
+.m3 .opt:not(.vpick) { background: var(--s0); }
 .m3 .opt:focus-visible { background: var(--sec-c); color: var(--on-sec-c); }
 .m3 .opt .pop { background: var(--today); color: var(--on-today); }
-.glass .opt { background: rgba(255,255,255,.32); }
+.glass .opt:not(.vpick) { background: rgba(255,255,255,.32); }
 .glass .opt:focus-visible { background: rgba(255,255,255,.6); }
 .glass .opt .pop { background: rgba(220,60,60,.14); color: #b32626; }
-html.dark.glass .opt, html.dark.glass .msearch { background: rgba(255,255,255,.12); } html.dark.glass .opt .pop { color: #ffb4b4; }
+html.dark.glass .opt:not(.vpick), html.dark.glass .msearch { background: rgba(255,255,255,.12); } html.dark.glass .opt .pop { color: #ffb4b4; }
 
 /* ---------- Hinweis unten (Snackbar) ---------- */
 .toast {
@@ -946,15 +931,7 @@ html[data-tab="shop"] .toast { bottom: calc(var(--bottom-pad) + var(--sab) + 78p
 .asrc h3 { position: sticky; top: -1px; z-index: 3; margin: 0; padding: 8px 4px; font-size: 15px; background: var(--bg); }
 .asrc h3 small { color: var(--muted); font-weight: 600; font-size: 12px; }
 
-.agrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-.acard { min-height: 0; aspect-ratio: 1 / 1; }
 .acard::before { display: none; }
-.acard .vfront, .acard .vback { border-radius: 12px; }
-.acard .vimg.none::after { font-size: 28px; margin-bottom: 34px; }
-.acard .vband { padding: 0 7px 7px; }
-.acard .vbt { font-size: 11px; line-height: 1.2; -webkit-line-clamp: 2; }
-.acard .vbm { font-size: 10px; }
-.acard .vwish { top: 6px; right: 6px; font-size: 10px; padding: 1px 6px; }
 .acard .days-pick button { font-weight: 700; border: 0; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--fg); cursor: pointer; }
 .acard .days-pick button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .acard .ab-edit { border: 0; border-radius: 8px; padding: 0; line-height: 1; color: var(--fg); cursor: pointer; }
@@ -1034,7 +1011,6 @@ button.push-kb-sum { width: 100%; display: flex; justify-content: space-between;
   background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .all-sub { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .all-sub .hint { flex: 1; padding: 0; margin: 0; }
-#tab-season .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .asec { border-top: 1px solid var(--line); }
 .asec-h { width: 100%; border: 0; background: none; color: var(--fg); display: flex; align-items: center; gap: 8px; padding: 10px 2px; font: inherit; font-weight: 800; font-size: 15.5px; text-align: left; cursor: pointer; }
 .asec-h small { color: var(--muted); font-weight: 600; font-size: 12.5px; flex: 1; }
@@ -1043,7 +1019,7 @@ button.push-kb-sum { width: 100%; display: flex; justify-content: space-between;
 .asec .agrid { padding-bottom: 10px; }
 .acard.off .vfront { filter: saturate(.55); }
 .amore { grid-column: 1 / -1; border: 1px dashed var(--line); background: none; color: var(--fg); border-radius: 12px; padding: 8px; font: inherit; font-weight: 700; cursor: pointer; }
-.acard .ab-addon { border: 0; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 700; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--fg); align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.acard .ab-addon { border: 0; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--fg); align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .add-link { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .add-link[hidden] { display: none; }
 .add-ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
@@ -1131,10 +1107,10 @@ html.dark.glass .wahlfab { background: rgba(40,40,40,.72); }
 .mmore { padding: 0 14px 6px; flex: 0 0 auto; }
 .mmore-row { display: flex; gap: 8px; width: 100%; padding-top: 4px; }
 .mmore-row .btn { flex: 1; margin: 0; }
-.mlist .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 2px 2px 8px; }
+.mlist .agrid { padding: 2px 2px 8px; }
 .mlist .asec { padding: 0 2px; }
 .mlist .mcard.off .vfront { filter: saturate(.55); }
-.mlist .mcard .n.vbt { font: 700 11px/1.2 var(--font); }
+.mlist .mcard .n.vbt { font: 700 14px/1.2 var(--font); }
 .mlist .empty { padding: 16px; text-align: center; color: var(--muted); }
 
 /* Gekocht: Zeile nach rechts wischen wie ein Mail beim Archivieren. Die Zeile hängt am Finger, das Feld (.swfield) füllt die Lücke; danach ist der Name durchgestrichen */

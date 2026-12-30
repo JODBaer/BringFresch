@@ -270,7 +270,7 @@
               <span class="vv">${votersOf(id).map(m => `<span class="mini" title="${esc(m.name)}">${esc(short[m.id])}</span>`).join("")}</span>
             </div>
             <div class="vback" role="group" aria-label="${esc(r.title)}">
-                <span class="ab-t vt">${esc(r.title)}</span>
+                <span class="ab-t vt${app.recipeCards.longT(r)}">${esc(r.title)}</span>
                 <span class="ab-m vm">${meta}</span>
                 <span class="days-l">${on ? "✓ Gewählt · Wunschtag?" : "Nicht gewählt"}</span>
                 ${on ? `<span class="days-pick" role="group" aria-label="Wunschtag">${DAYS.map((d, i) => `<button type="button" data-wish="${esc(id)}" data-day="${i}" aria-pressed="${wish === i}">${d.slice(0, 2)}</button>`).join("")}<button type="button" class="egal" data-wish="${esc(id)}" data-day="-1" aria-pressed="${wish == null}">egal</button></span>` : ""}
@@ -313,7 +313,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Weitere Rezepte unter der Wahl (Joshua 16.12.: «gleich wie die Rezepte aufgebaut, nur zwei Spalten»; seit Issue #63 drei): Suche, Ordnen,
+  // Weitere Rezepte unter der Wahl (Joshua 16.12.: «gleich wie die Rezepte aufgebaut, nur zwei Spalten»): Suche, Ordnen,
   // Filter und Abschnitte wie im Reiter Rezepte (Bausteine app.recipeCards aus app_alle.js), ohne die Gerichte der Wahl.
   // Karte antippen = umdrehen, «Wählen» = kommt in die Wochenwahl und ist gleich meine Stimme.
   // ---------------------------------------------------------------------------
