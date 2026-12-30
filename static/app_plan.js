@@ -154,15 +154,16 @@
     `${DAYS[idx]}: für ${portionsFor(day)} kochen (${day.eaters.length + app.CORE.guestsOf(day)} Personen + ${day.leftover_buffer || 0} Reste)`;
 
   // Gast = zusätzliche Person. Im offenen Tag «+G» antippen = ein Gast mehr, nach vier wieder keiner (Joshua 29.12.)
-  function guestHTML(day, idx) {
+  function guestHTML(day, idx, r2) {
     const g = day.extra_guests || 0;
-    return `<button type="button" class="av guest${g ? "" : " none"}" data-guests="${idx}" aria-label="${DAYS[idx]}: ${g === 1 ? "1 Gast isst" : `${g || "keine"} Gäste essen`} mit. Antippen: einer mehr">${g ? `G${g > 1 ? g : ""}` : "+G"}</button>`;
+    return `<button type="button" class="av guest${g ? "" : " none"}${r2 ? " r2" : ""}" data-guests="${idx}" aria-label="${DAYS[idx]}: ${g === 1 ? "1 Gast isst" : `${g || "keine"} Gäste essen`} mit. Antippen: einer mehr">${g ? `G${g > 1 ? g : ""}` : "+G"}</button>`;
   }
 
   function rowHTML(day, idx, short, today) {
     const meId = load(ME_KEY, null);
     const many = state.members.length >= 5;
-    const cols = Math.ceil(state.members.length / 2);
+    const shown = state.members.length + (day.extra_guests ? 1 : 0); // Gast zählt mit, sonst rutscht sein Kreis in den nächsten Tag
+    const cols = Math.ceil(shown / 2);
     const ings = dayIngredients(day);
     const b = day.leftover_buffer || 0;
     const href = recipeHref(day);
@@ -175,8 +176,8 @@
         </div>
         <div class="who${many ? " many" : ""}"${many ? ` style="--cols:${cols}"` : ""}>${state.members.map((m, k) => {
           const on = day.eaters.includes(m.id);
-          return `<button type="button" class="av${on ? "" : " off"}${m.id === meId ? " me" : ""}${many && k >= cols && state.members.length % 2 ? " r2" : ""}" data-day="${idx}" data-member="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(m.name)} isst am ${DAYS[idx]} ${on ? "mit" : "nicht mit"}">${esc(short[m.id])}</button>`;
-        }).join("")}${guestHTML(day, idx)}<span class="plus${b ? "" : " zero"}" aria-hidden="true">+${b}</span></div>
+          return `<button type="button" class="av${on ? "" : " off"}${m.id === meId ? " me" : ""}${many && k >= cols && shown % 2 ? " r2" : ""}" data-day="${idx}" data-member="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(m.name)} isst am ${DAYS[idx]} ${on ? "mit" : "nicht mit"}">${esc(short[m.id])}</button>`;
+        }).join("")}${guestHTML(day, idx, many && day.extra_guests && shown % 2)}<span class="plus${b ? "" : " zero"}" aria-hidden="true">+${b}</span></div>
         <div class="tot">
           <span class="num" role="img" aria-label="${esc(totalLabel(day, idx))}">${portionsFor(day)}</span>
           <span class="dd">${CHEV}<select class="buf" data-buffer="${idx}" aria-label="Reste am ${DAYS[idx]}">${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === b ? " selected" : ""}>+${n}</option>`).join("")}</select></span>

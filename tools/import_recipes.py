@@ -216,6 +216,8 @@ AISLES = [
 def guess_aisle(name: str) -> str:
     n = name.lower()
     for aisle, pat in AISLES:
+        if aisle == "Fleisch & Fisch" and "bergkäse" in n:
+            continue  # «Bündner Bergkäse» ist kein Bündnerfleisch
         if re.search(pat, n, re.I):
             return aisle
     return "Sonstiges"

@@ -228,7 +228,7 @@
     const can = open.filter(m => info.pushers.includes(m.id) && !info.nudged.includes(m.id));
     const done = open.filter(m => info.nudged.includes(m.id));
     const without = open.filter(m => !info.pushers.includes(m.id));
-    const names = list => list.map(m => esc(m.name)).join(" &amp; ");
+    const names = list => list.map(m => esc(m.name)).join(", ").replace(/, ([^,]*)$/, " &amp; $1"); // «Lukas, Leonie & Jo»
     box.hidden = false;
     box.innerHTML = `<span class="muted">Noch offen: ${open.map(m => esc(m.name)).join(", ")}</span>`
       + (can.length ? `<button class="btn" type="button" id="nudgeBtn">👋 ${names(can)} anstupsen</button>` : "")

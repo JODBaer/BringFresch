@@ -17,6 +17,17 @@
     fab.setAttribute("aria-label", `Wochenwahl KW ${kw}${fab.classList.contains("due") ? " – du hast noch nicht gewählt" : ""}`);
   }
 
+  // Liegt der Knopf über «Rezept» des offenen Tags (Sonntag, Samstag auf kleinen Handys), tritt er so lange zurück
+  function makeWay() {
+    const links = document.querySelector("#days .prow.open .links"), fab = $("openVoteBtn");
+    const a = links && links.getBoundingClientRect(), b = fab.getBoundingClientRect();
+    fab.classList.toggle("away", !!a && a.height > 0 && a.top < b.bottom && a.bottom > b.top && a.left < b.right);
+  }
+  $("scroller").addEventListener("scroll", makeWay, { passive: true });
+  $("days").addEventListener("click", () => setTimeout(makeWay, 380)); // nach dem Auf-/Zuklappen
+  window.addEventListener("resize", () => setTimeout(makeWay, 200));
+
   app.subscribe(renderStep);
+  app.subscribe(makeWay);
   Object.assign(app, { renderStep });
 })();

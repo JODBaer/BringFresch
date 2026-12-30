@@ -508,6 +508,15 @@ await step(A, "Plan: jeden Tag auf- und zuklappen, alle 7 Tage bleiben sichtbar,
   expect(nutriDays >= 5, `Nährwerte nur bei ${nutriDays} von 7 Menüs`);
 });
 
+await step(A, "Plan: Sonntag offen → «Rezept» ist frei (Wochenwahl-Knopf tritt zurück), zugeklappt ist er wieder da", async () => {
+  const away = () => document.getElementById("openVoteBtn").classList.contains("away");
+  await tap(A, '.prow[data-i="6"] .pday');
+  await sleep(500);
+  const free = await A.page.evaluate(() => [...document.querySelectorAll('.prow[data-i="6"] .links > *')].every(e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + 8, r.top + r.height / 2); return t === e || e.contains(t); }));
+  expect(free, "Knöpfe des Sonntags sind verdeckt");
+  await tap(A, '.prow[data-i="6"] .pday');
+  await until(A, `!(${away})()`, "Wochenwahl-Knopf kommt nicht zurück");
+});
 await step(A, "Plan: Esser pro Person an- und abwählen (Portionen zählen mit, niemand = 0)", async () => {
   const start = await dayNum(A, 0);
   const members = await A.page.$$eval('.prow[data-i="0"] .av:not(.guest)', l => l.map(b => b.dataset.member));
@@ -907,6 +916,20 @@ await step(A, "Rezepte = Alle Rezepte: Einfach im November oben, 3 pro Zeile, 6 
   await A.page.$eval("#allSearch", e => { e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); });
 });
 
+await step(A, "Karte halb unter den angehefteten Filtern antippen: Rückseite ist ganz zu sehen", async () => {
+  await goTab(A, "season");
+  const r = await A.page.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), sc = document.getElementById("scroller"), stick = document.querySelector(".rz-stick");
+    const c = document.querySelectorAll("#allList .acard")[3];
+    sc.scrollTop = 300; await wait(200);
+    sc.scrollTop += c.getBoundingClientRect().top - stick.getBoundingClientRect().bottom + 60; await wait(200);
+    c.querySelector(".vfront").click(); await wait(1200);
+    const out = { top: c.getBoundingClientRect().top, stick: stick.getBoundingClientRect().bottom };
+    c.click(); sc.scrollTop = 0; await wait(300);
+    return out;
+  });
+  expect(r.top >= r.stick - 1, `Karte unter den Filtern (${Math.round(r.top)} < ${Math.round(r.stick)})`);
+});
 await step(A, "Rezepte bleiben Rezepte: Grundrezept = eine Karte, Add-on Saison wechselt das Gemüse, im Plan änderbar", async () => {
   await goTab(A, "season");
   const day0 = await A.page.evaluate(() => JSON.stringify(window.BF_APP.state.plan[0]));

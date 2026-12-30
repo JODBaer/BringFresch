@@ -11,7 +11,10 @@
   // ---------------------------------------------------------------------------
   // Hilfen: Bring!-Artikel zu einem Vorrat-Eintrag, Abteilung, Monat
   // ---------------------------------------------------------------------------
+  // Sonst stünden hier «Pfeffer» und «Butter» doppelt bzw. frische Kräuter: dieser Vorrat hat einen eigenen Bring!-Artikel
+  const OWN_TARGET = { chili: "Chiliflocken", oregano: "Oregano", bratbutter: "Bratbutter" };
   function stapleTarget(st) {
+    if (OWN_TARGET[st.id]) return OWN_TARGET[st.id];
     const name = cleanIngredient(st.name).name;
     return bringItemId(name) || name;
   }
