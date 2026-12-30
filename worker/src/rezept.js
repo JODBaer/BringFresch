@@ -169,23 +169,25 @@ export async function importRecipe(link) {
     if (!ingredients.length) {
       ingredients = [...html.matchAll(/<(li|span|div|p)[^>]*itemprop="recipeIngredient"[^>]*>([\s\S]*?)<\/\1>/g)].map(m => text(m[2])).filter(Boolean);
     }
+    // schweizerfleisch.ch: <meta itemProp="recipeIngredient" content="140 g Butter" />
+    if (!ingredients.length) ingredients = [...html.matchAll(/<meta[^>]*itemprop="recipeIngredient"[^>]*?content="([^"]*)"/gi)].map(m => text(m[1])).filter(Boolean);
     // gemuese.ch: keine schema.org-Daten, Zutaten nur im HTML (gleiche Regel wie tools/import_recipes.py)
     if (!ingredients.length) recipe = recipeFromGemuese(html);
     if (!ingredients.length && !recipe) throw httpError(422, "Keine Rezeptdaten auf der Seite gefunden – Zutaten von Hand einfügen");
     if (!recipe) {
       const og = (html.match(/<meta[^>]+property="og:title"[^>]+content="([^"]*)"/) || [])[1];
-      const title = og ? og.replace(/\s*[-|–].*$/, "") : (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "";
+      const title = og ? og.replace(/\s*\|.*$|\s+[-–]\s.*$/, "") : (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "";
       const yieldText = (html.match(/itemprop="recipeYield"[^>]*>([^<]*)/) || [])[1] || "";
       // Nährwerte als Microdata (itemprop="calories" …), z.B. Swissmilk
       const micro = p => { const m = html.match(new RegExp(`itemprop="${p}"[^>]*?(?:content="([^"]*)"[^>]*>|>([\\s\\S]*?)<\\/)`)); return m ? text(m[1] || m[2] || "") : ""; };
       const nutrition = { calories: micro("calories"), proteinContent: micro("proteinContent"), fatContent: micro("fatContent"), carbohydrateContent: micro("carbohydrateContent") };
-      recipe = { name: title.replace(/<[^>]+>/g, "").trim(), recipeIngredient: ingredients, recipeYield: yieldText, nutrition };
+      recipe = { name: title.replace(/<[^>]+>/g, "").trim(), recipeIngredient: ingredients, recipeYield: yieldText, nutrition, totalTime: micro("totalTime"), prepTime: micro("prepTime"), cookTime: micro("cookTime") };
     }
   }
   const yieldText = [].concat(recipe.recipeYield || "").join(" ");
   const servings = parseInt((yieldText.match(/\d+/) || ["4"])[0], 10);
   // auch «P0DT0H35M»; ohne Gesamtzeit = Vorbereiten + Kochen
-  const mins = v => { const t = String(v || "").match(/T(?=\d)(?:(\d+)H)?(?:(\d+)M)?/); return t ? (+(t[1] || 0)) * 60 + (+(t[2] || 0)) : 0; };
+  const mins = v => { const t = String(v || "").match(/(?:T|^P0M)(?=\d)(?:(\d+)H)?(?:(\d+)M)?/); /* «P0M50M» = 50 Min. bei schweizerfleisch.ch */ return t ? (+(t[1] || 0)) * 60 + (+(t[2] || 0)) : 0; };
   return {
     title: decodeEntities(String(recipe.name || "").trim()),
     servings: servings >= 1 && servings <= 20 ? servings : 4,
