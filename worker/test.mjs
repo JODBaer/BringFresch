@@ -867,6 +867,8 @@ check(snap3["w:sonnenhof:plan"] && !snap3["lock:sonnenhof"], `Sicherung enthält
   check(q.title === "Richtig" && q.ingredients.join() === "2 Eier", `Verweis auf andere Rezepte verdrängt das eigentliche nicht (${q.title})`);
   q = await read('<h1>K&uuml;rbis</h1><ul><li itemprop="recipeIngredient">&frac12; K&uuml;rbis &#99999999;</li></ul>');
   check(q.title === "Kürbis" && q.ingredients[0].startsWith("½ Kürbis"), `Umlaute wie «&uuml;» werden gelesen (${q.title}: ${q.ingredients})`);
+  q = await read('<meta property="og:title" content="Blut-Carbonara" /><li itemprop="totalTime" content="P0M50M"> </li><meta itemProp="recipeIngredient" content="100 g Speck" /><meta itemProp="recipeIngredient" content="140 g Butter" /><span itemprop="calories">700</span>');
+  check(q.title === "Blut-Carbonara" && q.ingredients.join("|") === "100 g Speck|140 g Butter" && q.minutes === 50, `schweizerfleisch.ch: Zutaten in <meta>, Zeit «P0M50M» (${q.title}: ${q.ingredients}, ${q.minutes})`);
   const imgTtl = async link => { await call("/img?url=" + encodeURIComponent(link)); return [...kvOpts].filter(([k]) => k.startsWith("img:")).pop()[1].expirationTtl; };
   page.status = 503;
   check((await imgTtl("https://neu.example.ch/weg")) === 3600, "Rezeptseite gerade gestört: Bild in 1 Stunde nochmals versuchen, nicht erst in 7 Tagen");
