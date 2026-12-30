@@ -960,7 +960,14 @@ await step(A, "Rezepte ordnen: Hauptgemüse, Schnell, gemerkt; «+ Einfügen» m
   // Grundrezept ohne eigenen Link, aber mit Anleitung: «Rezept» öffnet sie in der App
   await shot(A, "10-karte-bleistift");
   expect(await A.page.$eval('#allList .acard[data-id="b-hoernli"] .vback .ab-edit', b => /anpassen/.test(b.getAttribute("aria-label"))), "Bleistift auf der Rückseite fehlt");
-  expect((await A.page.$eval('#allList .acard[data-id="b-hoernli"] .ab-go', a => a.getAttribute("href"))) === "#rezept=b-hoernli", "Grundrezept öffnet nicht die Anleitung in der App");
+  // … mit dem Gemüse, das auf der Karte steht
+  expect(await A.page.$eval('#allList .acard[data-id="b-hoernli"]', c => {
+    const veg = c.querySelector(".ab-addon").textContent.replace(/^\S+ \+ /, "").trim(), dlg = document.getElementById("readDialog");
+    c.querySelector(".ab-go").click();
+    const ok = dlg.open && !!veg && document.getElementById("readTitle").textContent.includes(veg) && !!document.getElementById("readSteps").textContent.trim();
+    dlg.close();
+    return ok;
+  }), "Grundrezept öffnet nicht die Anleitung in der App");
   // feiner filtern: «vegi» + Hauptgemüse, mit jeder Ordnung kombinierbar
   const n0 = parseInt(await text(A, "#allCount"), 10);
   await tap(A, '#recipeFilters [data-filter="vegi"]');
@@ -1312,6 +1319,7 @@ await step(A, "Einstellungen: direkt die Seite (kein Pop-up)", async () => {
 await step(A, "Wochenwahl → «Einfach zufällig planen» → «Rückgängig»", async () => {
   await goTab(A, "plan");
   const before = await titles(A);
+  await clearToasts(A); // der Hinweis vom Kalender-Schritt rutscht sonst im Moment des Antippens über den Knopf
   await tap(A, "#openVoteBtn");
   await until(A, () => document.getElementById("voteDialog").open && document.querySelectorAll("#voteGrid .vcard").length === 14, "Wochenwahl geht nicht auf");
   // «＋ Einfügen» öffnet dasselbe Blatt wie überall; Schliessen ohne Rezept führt zurück in die Wochenwahl
