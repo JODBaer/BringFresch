@@ -269,6 +269,10 @@ const icsJo = await (await call("/cal/cal-secret.ics?me=jo", { pin: null })).tex
 check((icsJo.match(/BEGIN:VEVENT/g) || []).length === 7 && icsJo.includes("X-WR-CALNAME:BringFresh Znacht (Jo)"), `persönliches Abo: nur Jos Abende (${(icsJo.match(/BEGIN:VEVENT/g) || []).length})`);
 const icsJoshua = await (await call("/cal/cal-secret.ics?me=joshua", { pin: null })).text();
 check(icsJoshua.includes("DTSTART;TZID=Europe/Zurich:20261109T201500") && icsJoshua.replace(/\r\n /g, "").includes("Zeit geändert von Joshua"), "Zeit pro Tag: 20:15 im Kalender, mit wer sie geändert hat");
+await call("/plan", { method: "PUT", body: { week: "2026-W46", plan: plan.map((d, i) => (i === 0 ? { ...d, time: "23:30", extra_guests: 1 } : d)), members: [{ id: "joshua", name: "Joshua" }] } });
+const icsLate = (await (await call("/cal/cal-secret.ics", { pin: null })).text()).replace(/\r\n /g, "");
+check(icsLate.includes("DTSTART;TZID=Europe/Zurich:20261109T233000") && icsLate.includes("DTEND;TZID=Europe/Zurich:20261110T003000") && icsLate.includes("+ 1 Gast\\n"), "Znacht um 23:30 endet am nächsten Tag um 0:30 (nie «24:30»), «1 Gast»");
+await call("/plan", { method: "PUT", body: { week: "2026-W46", plan: plan3, members: [{ id: "joshua", name: "Joshua" }, { id: "jo", name: "Jo" }] } });
 
 // Neue kurze Adresse der App (docs/umzug-obsonare.md): genau diese, keine Vorschau-Adressen und nichts Ähnliches
 for (const [origin, ok] of [["https://obsonare.pages.dev", true], ["https://abc.obsonare.pages.dev", false], ["https://obsonare-x.pages.dev", false], ["http://obsonare.pages.dev", false]]) {

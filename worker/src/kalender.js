@@ -64,23 +64,18 @@ export function events(doc, me = "") {
   const monday = mondayOf(doc.week);
   if (monday && Array.isArray(doc.plan)) {
     const names = Object.fromEntries((doc.members || []).map(m => [m.id, m.name]));
-    const [hh, mm] = (doc.dinnerTime || "18:30").split(":").map(Number);
     doc.plan.forEach((day, i) => {
       if (!day || !day.title || day.empty) return; // noch offen: kein Termin
       const eaters = (day.eaters || []).map(id => names[id] || id);
       if (eaters.length === 0 && !day.extra_guests) return; // niemand zuhause
       if (me && !(day.eaters || []).includes(me)) return; // persönlich: nur meine Abende
-      const date = new Date(monday);
-      date.setUTCDate(monday.getUTCDate() + i);
-      const ymd = date.toISOString().slice(0, 10).replace(/-/g, "");
-      const [sh, sm] = (day.time || "").split(":").map(Number);
-      const start = `${ymd}T${String(sh || hh).padStart(2, "0")}${String(isNaN(sm) ? mm : sm).padStart(2, "0")}00`;
-      const endH = (sh || hh) + 1;
-      const end = `${ymd}T${String(endH).padStart(2, "0")}${String(isNaN(sm) ? mm : sm).padStart(2, "0")}00`;
+      const [hh, mm] = (day.time || doc.dinnerTime || "18:30").split(":").map(Number);
+      // Dauer 1 h; ab 23 Uhr endet es am nächsten Tag (24:xx ist keine gültige Zeit, manche Kalender verwerfen dann alles)
+      const at = plus => new Date(+monday + ((i * 24 + hh + plus) * 60 + mm) * 60000).toISOString().replace(/[-:]/g, "").slice(0, 15);
+      const start = at(0), end = at(1);
       const desc = [
-        `Es essen: ${eaters.join(", ") || "–"}${day.extra_guests ? ` + ${day.extra_guests} Gäste` : ""}`,
+        `Es essen: ${eaters.join(", ") || "–"}${day.extra_guests ? ` + ${day.extra_guests} ${day.extra_guests === 1 ? "Gast" : "Gäste"}` : ""}`,
         `Reste fürs Zmittag: +${day.leftover_buffer ?? 2} Portionen`,
-        day.cook ? `Koch: ${day.cook}` : "",
         day.time && day.time_by ? `Zeit geändert von ${day.time_by}` : "",
         day.source_url ? `Rezept: ${day.source_url}` : "",
       ].filter(Boolean).join("\n");
