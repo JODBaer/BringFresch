@@ -1,6 +1,6 @@
 // Obsonare – Reiter Rezepte = «Alle Rezepte» (Joshua 14.11. / 25.11., Entwurf docs/design/review-2511-entwurf.html):
-// kleine Memory-Karten (2 pro Zeile), Abschnitte ausklappbar (6 Karten, «Alle zeigen»), Ordnen (pro Handy gemerkt),
-// Karte antippen = umdrehen, Tag Mo–So = einplanen. Grundrezepte haben das Add-on «Saison» (Gemüse vom Monat, antippen = wechseln).
+// kleine Memory-Karten (3 pro Zeile), Abschnitte ausklappbar (6 Karten, «Alle zeigen»), Ordnen (pro Handy gemerkt),
+// Karte antippen = umdrehen, «Tag wählen» = einplanen. Grundrezepte haben das Add-on «Saison» (Gemüse vom Monat, antippen = wechseln).
 // «+ Einfügen» öffnet das Blatt mit Foto, Text, Von Hand (app_einlesen.js), Link und Rezeptseiten (app_rezepte.js).
 // Teil der App (Aufbau und Namensraum BF_APP: siehe Kopf von app.js).
 (() => {
@@ -130,8 +130,10 @@
           <div class="vback" role="group" aria-label="${esc(r.title)}">
             ${backHead(r)}
             ${s ? `<button type="button" class="ab-addon" data-season="${esc(id)}" title="Gemüse vom Monat wechseln">🥬 + ${esc(s.season_label)}</button>` : ""}
-            <span class="days-pick" role="group" aria-label="Einplanen für">${DAYS.map((d, i) =>
-              `<button type="button" data-plan="${esc(id)}" data-day="${i}" aria-pressed="${on.includes(i)}"${state.plan[i] && !state.plan[i].empty && String(state.plan[i].id) !== id ? ` title="ersetzt ${esc(state.plan[i].title)}"` : ""}>${d.slice(0, 2)}</button>`).join("")}</span>
+            <label class="day-dd"><span aria-hidden="true">${on.length ? on.map(i => DAYS[i].slice(0, 2)).join(" ") : "Tag wählen"} ▾</span><select data-plan="${esc(id)}" aria-label="Einplanen für"><option value="">Tag wählen</option>${DAYS.map((d, i) => {
+              const p = state.plan[i];
+              return `<option value="${i}">${esc(on.includes(i) ? `✓ ${d} – wegnehmen` : p && !p.empty ? `${d} – ersetzt ${p.title}` : d)}</option>`;
+            }).join("")}</select></label>
             <span class="ab-row">${goLink(r)}${editBtn(r)}</span>
           </div>
         </div>
@@ -195,7 +197,7 @@
     if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("vfront")) { e.preventDefault(); e.target.click(); }
   });
   $("allList").addEventListener("click", e => {
-    if (e.target.closest("a")) return; // Link zum Rezept: öffnen, nicht umdrehen
+    if (e.target.closest("a, .day-dd")) return; // Link, Tag-Auswahl: öffnen, nicht umdrehen
     const reset = e.target.closest("[data-reset]");
     if (reset) return $("recipeFilters").querySelector("[data-reset]").click();
     const sec = e.target.closest("[data-sec]");
@@ -215,36 +217,38 @@
       }
       return;
     }
-    const btn = e.target.closest("[data-plan]");
-    if (btn) {
-      const idx = +btn.dataset.day;
-      const found = allRecipes().find(r => String(r.id) === btn.dataset.plan);
-      if (!found) return;
-      const recipe = seasonal(found);
-      const previous = state.plan[idx];
-      // schon an diesem Tag? nochmals antippen = wieder abwählen (Tag wird offen, Esser/Gäste/Puffer bleiben)
-      const off = !!previous && !previous.empty && String(previous.id) === String(recipe.id);
-      state.plan[idx] = off
-        ? { ...app.emptyDay(idx), eaters: [...(previous.eaters || [])], leftover_buffer: previous.leftover_buffer, extra_guests: previous.extra_guests || 0 }
-        : makeDay(recipe, idx, previous);
-      if (!off) app.countDish(recipe.id);
-      savePlan();
-      refresh();
-      open = String(recipe.id); // Karte bleibt offen: weitere Tage wählen oder gleich wieder abwählen
-      render();
-      const plan = state.plan;
-      toast(off ? `${DAYS[idx].slice(0, 2)}: ${recipe.title} abgewählt – Tag ist offen` : `${DAYS[idx].slice(0, 2)}: ${recipe.title}`, {
-        label: "Rückgängig",
-        run: () => {
-          if (state.plan !== plan) return toast("Woche gewechselt – nichts geändert");
-          state.plan[idx] = previous; savePlan(); refresh();
-          toast("Rückgängig gemacht");
-        }
-      });
-      return;
-    }
     const c = e.target.closest(".acard");
     if (c) flipTo(open === c.dataset.id ? null : c.dataset.id);
+  });
+
+  // Tag wählen = Auswahl des Handys statt einer Reihe Mo–So (Joshua 30.12.); in der Wochenwahl bleibt die ganze Woche sichtbar
+  $("allList").addEventListener("change", e => {
+    const sel = e.target.closest("[data-plan]");
+    if (!sel || sel.value === "") return;
+    const idx = +sel.value;
+    const found = allRecipes().find(r => String(r.id) === sel.dataset.plan);
+    if (!found) return;
+    const recipe = seasonal(found);
+    const previous = state.plan[idx];
+    // schon an diesem Tag? nochmals wählen = wieder abwählen (Tag wird offen, Esser/Gäste/Puffer bleiben)
+    const off = !!previous && !previous.empty && String(previous.id) === String(recipe.id);
+    state.plan[idx] = off
+      ? { ...app.emptyDay(idx), eaters: [...(previous.eaters || [])], leftover_buffer: previous.leftover_buffer, extra_guests: previous.extra_guests || 0 }
+      : makeDay(recipe, idx, previous);
+    if (!off) app.countDish(recipe.id);
+    savePlan();
+    refresh();
+    open = String(recipe.id); // Karte bleibt offen: weitere Tage wählen oder gleich wieder abwählen
+    render();
+    const plan = state.plan;
+    toast(off ? `${DAYS[idx].slice(0, 2)}: ${recipe.title} abgewählt – Tag ist offen` : `${DAYS[idx].slice(0, 2)}: ${recipe.title}`, {
+      label: "Rückgängig",
+      run: () => {
+        if (state.plan !== plan) return toast("Woche gewechselt – nichts geändert");
+        state.plan[idx] = previous; savePlan(); refresh();
+        toast("Rückgängig gemacht");
+      }
+    });
   });
 
   // «+ Einfügen»: Blatt mit Link, Rezeptseiten, Text, Von Hand

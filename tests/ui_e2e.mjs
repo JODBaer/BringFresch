@@ -855,7 +855,7 @@ await step(A, "Beim Scrollen: Leiste oben klein, Filter der Rezepte bleiben daru
   expect((await h()) === big, "Leiste oben nicht wieder gross");
 });
 
-await step(A, "Rezepte = Alle Rezepte: Einfach im November oben, 2 pro Zeile, 6 + «Alle zeigen», zuklappen, Tag wählen = einplanen, Rückgängig, Suche", async () => {
+await step(A, "Rezepte = Alle Rezepte: Einfach im November oben, 3 pro Zeile, 6 + «Alle zeigen», zuklappen, Tag wählen = einplanen, Rückgängig, Suche", async () => {
   await goTab(A, "season");
   await noHScroll(A, "Rezepte");
   const heads = await A.page.$$eval("#allList .asec-h", l => l.map(h => h.firstChild.textContent.trim()));
@@ -865,7 +865,7 @@ await step(A, "Rezepte = Alle Rezepte: Einfach im November oben, 2 pro Zeile, 6 
   expect(await A.page.$$eval("#allList .asec", l => l.every(x => x.querySelectorAll(".acard").length <= 6)), "mehr als 6 Karten in einem Abschnitt");
   const sw = '#allList .asec[data-src="swissmilk"]';
   const rows = await A.page.$$eval(`${sw} .acard`, l => new Set(l.map(c => Math.round(c.getBoundingClientRect().top))).size);
-  expect(rows === 3, `2 Karten pro Zeile: ${rows} Zeilen für 6 Karten`);
+  expect(rows === 2, `3 Karten pro Zeile: ${rows} Zeilen für 6 Karten`);
   await tap(A, `${sw} .amore`);
   await until(A, x => document.querySelectorAll(`${x} .acard`).length > 6, "«Alle zeigen» klappt nicht", sw);
   await tap(A, `${sw} .asec-h`);
@@ -878,20 +878,24 @@ await step(A, "Rezepte = Alle Rezepte: Einfach im November oben, 2 pro Zeile, 6 
   const title = await A.page.$eval(`${card} .vbt`, e => e.textContent);
   await tap(A, `${card} .vfront`);
   await until(A, c => document.querySelector(c)?.classList.contains("open"), "Karte dreht nicht um", card);
+  // Rückseiten in 3 Spalten: nichts abgeschnitten, Umdrehen ändert Grösse und Platz nicht (Joshua 30.12.)
+  const cut = await A.page.$$eval("#allList .vback", l => l.filter(b => b.scrollHeight > b.clientHeight + 1 || [...b.querySelectorAll("button, a, .day-dd > span")].some(x => x.scrollWidth > x.clientWidth + 1)).map(b => b.querySelector(".ab-t").textContent));
+  expect(!cut.length, `Rückseite abgeschnitten: ${cut.slice(0, 5).join(", ")}`);
+  expect(await A.page.$$eval("#allList .acard", l => new Set(l.map(c => `${c.offsetWidth}x${c.offsetHeight}`)).size === 1), "umgedrehte Karte hat eine andere Grösse");
   await clearToasts(A);
-  await tap(A, `${card} [data-day="2"]`);
+  await choose(A, `${card} [data-plan]`, "2");
   await until(A, t => document.querySelector('.prow[data-i="2"] .t').textContent === t, "nicht am Mittwoch eingeplant", title);
   await toastIs(A, /^Mi: /);
   expect(await A.page.$eval(`${card} .vwish`, e => e.textContent.includes("Mi")), "Karte zeigt den Tag nicht");
   await tap(A, ".toast button");
   await until(A, t => document.querySelector('.prow[data-i="2"] .t').textContent === t, "Rückgängig klappt nicht", before);
-  // Karte bleibt offen: weitere Tage wählen, aus Versehen gewählten Tag nochmals antippen = abwählen, Tag ist offen
+  // Karte bleibt offen: weitere Tage wählen, aus Versehen gewählten Tag nochmals wählen = abwählen, Tag ist offen
   await until(A, c => document.querySelector(c)?.classList.contains("open"), "Karte bleibt nach dem Wählen nicht offen", card);
-  await tap(A, `${card} [data-day="3"]`);
+  await choose(A, `${card} [data-plan]`, "3");
   await until(A, c => document.querySelector(`${c} .vwish`)?.textContent.includes("Do"), "Do nicht eingeplant", card);
-  await until(A, c => document.querySelector(`${c} [data-day="3"]`)?.getAttribute("aria-pressed") === "true", "Do nicht als gewählt markiert", card);
+  await until(A, c => document.querySelector(`${c} [data-plan] option[value="3"]`)?.textContent.startsWith("✓ Donnerstag"), "Do nicht als gewählt markiert", card);
   await clearToasts(A);
-  await tap(A, `${card} [data-day="3"]`);
+  await choose(A, `${card} [data-plan]`, "3");
   await toastIs(A, /abgewählt/);
   await until(A, c => !(document.querySelector(`${c} .vwish`)?.textContent || "").includes("Do") && window.BF_APP.state.plan[3].empty === true, "Abwählen klappt nicht", card);
   await tap(A, ".toast button");
@@ -920,7 +924,7 @@ await step(A, "Rezepte bleiben Rezepte: Grundrezept = eine Karte, Add-on Saison 
   await until(A, ([c, a]) => document.querySelector(`${c} .ab-addon`).textContent !== a, "Gemüse wechselt nicht", [ho, addon0]);
   const veg = (await text(A, `${ho} .ab-addon`)).replace("🥬 + ", "");
   await clearToasts(A);
-  await tap(A, `${ho} [data-day="0"]`);
+  await choose(A, `${ho} [data-plan]`, "0");
   await toastIs(A, new RegExp(`^Mo: Hörnli & Ghacktes mit ${veg}`));
   expect(await A.page.evaluate(v => { const d = window.BF_APP.state.plan[0]; return d.id === "b-hoernli" && d.season_label === v; }, veg), "Montag nicht mit dem Gemüse eingeplant");
   await goTab(A, "plan");
