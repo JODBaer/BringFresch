@@ -132,9 +132,11 @@ async function route(request, env, url) {
     }
     if (part === "vote" && member && method === "PUT") {
       const { likes = [], days = {} } = await body(request);
-      await env.WG.put(`week:${key}:vote:${member}`, JSON.stringify({ likes: likes.map(String), days }), { expirationTtl: 60 * 60 * 24 * 21 });
-      await countWeek(env, key); // Beliebtheit pro WG (bleibt länger als die Stimmen)
-      await afterVote(env, key, member, likes.map(String)); // erste Stimme: die anderen bekommen eine Meldung
+      if (!Array.isArray(likes)) throw httpError(400, "Stimme ungültig");
+      const vote = { likes: likes.map(String), days };
+      await env.WG.put(`week:${key}:vote:${member}`, JSON.stringify(vote), { expirationTtl: 60 * 60 * 24 * 21 });
+      await countWeek(env, key, { [member]: vote }); // Beliebtheit pro WG (bleibt länger als die Stimmen)
+      await afterVote(env, key, member, vote); // erste Stimme: die anderen bekommen eine Meldung
       return json({ ok: true });
     }
   }

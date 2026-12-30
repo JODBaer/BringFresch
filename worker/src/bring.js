@@ -140,9 +140,14 @@ export async function bringDetails(s) {
   const purchase = (data.items && data.items.purchase) || data.purchase || [];
   return purchase.map(p => ({ name: p.name || p.itemId, spec: p.specification || "", uuid: p.uuid || "" }));
 }
-export async function bringPurchase(s) {
-  return (await bringDetails(s)).map(p => p.name);
+// Nach dem Schreiben nachsehen. Fällt Bring! genau dann aus (null), gilt die Zusage der Batch-Schnittstelle – ein Fehler
+// hier liesse den Bot vergessen, was er eben gesetzt oder weggenommen hat (Eintrag gälte als fremd bzw. als gekauft).
+async function lookAgain(s) {
+  for (let i = 0; i < 2; i++) try { return await bringDetails(s); } catch { /* nochmals */ }
+  return null;
 }
+// Ein Artikel pro Aufruf; Netzfehler = abgelehnt, die übrigen gehen trotzdem
+const putOne = (s, params) => bringPut(s, params).catch(() => ({ ok: false, status: "keine Antwort" }));
 
 // Was hat der Bot selbst auf die Liste gesetzt? Nur das darf er wieder wegnehmen.
 export const ownKey = s => `bot:${s.listUuid}`;
@@ -267,16 +272,17 @@ export async function bringSync(env, { items }) {
   let rest = list;
   if (list.length && (await bringBatch(s, list.map(it => ({ itemId: it.name, spec: it.spec, uuid: uuids.get(it.name.toLowerCase()), operation: "TO_PURCHASE" }))))) {
     // Nachsehen statt glauben: was nicht mit der gesendeten Menge auf der Liste steht, geht einzeln hinterher
-    const after = new Map((await bringDetails(s)).map(d => [d.name.toLowerCase(), d.spec]));
-    rest = list.filter(it => after.get(it.name.toLowerCase()) !== it.spec);
-    list.filter(it => !rest.includes(it)).forEach(it => take(it, true));
+    const seen = await lookAgain(s);
+    const after = new Map((seen || []).map(d => [d.name.toLowerCase(), d.spec]));
+    rest = seen ? list.filter(it => after.get(it.name.toLowerCase()) !== it.spec) : [];
+    list.filter(it => !rest.includes(it)).forEach(it => take(it, !!seen));
     pushed = list.length - rest.length;
     if (rest.length) mode = "mixed";
   } else mode = "single";
   if (rest.length) { // Rückfall: ein Artikel pro Aufruf (Free-Plan: höchstens MAX_ITEMS)
     for (const [i, it] of rest.entries()) {
       if (i >= MAX_ITEMS) { errors.push(`${it.name}: zu viele Artikel für den Einzelversand`); continue; }
-      const res = await bringPut(s, { purchase: it.name, specification: it.spec });
+      const res = await putOne(s, { purchase: it.name, specification: it.spec });
       if (res.ok) { pushed++; take(it, false); } else errors.push(`${it.name}: ${res.status}`);
     }
   }
@@ -309,7 +315,7 @@ export async function bringRemove(env, { names }) {
   }
   let removed = 0, rest = todo;
   if (todo.length && (await bringBatch(s, todo.map(name => ({ itemId: name, spec: "", uuid: uuids.get(name.toLowerCase()), operation: "REMOVE" }))))) {
-    const still = new Set((await bringPurchase(s)).map(n => n.toLowerCase())); // nachsehen: noch drauf -> einzeln
+    const still = new Set((await lookAgain(s) || []).map(d => d.name.toLowerCase())); // nachsehen: noch drauf -> einzeln
     rest = todo.filter(name => still.has(name.toLowerCase()));
     todo.filter(name => !rest.includes(name)).forEach(name => { removed++; delete own[name.toLowerCase()]; });
   }
@@ -317,7 +323,7 @@ export async function bringRemove(env, { names }) {
   if (rest.length) {
     for (const [i, name] of rest.entries()) {
       if (i >= MAX_ITEMS) break; // Rückfall: Free-Plan-Limit; der Rest bleibt gemerkt und kann nochmals weg
-      const res = await bringPut(s, { remove: name });
+      const res = await putOne(s, { remove: name });
       if (res.ok) { removed++; delete own[name.toLowerCase()]; }
     }
   }

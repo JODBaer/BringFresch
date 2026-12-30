@@ -797,5 +797,66 @@ check(snap3["w:sonnenhof:plan"] && !snap3["lock:sonnenhof"], `Sicherung enthält
   check(!bringList.some(x => x.name === "Test-Kerzen"), "Test-Server: wieder gelöscht");
 }
 
+// 11. Störungen: Bring! fällt mitten im Senden aus, KV liefert noch die alte Stimme, Rezeptseite gerade nicht erreichbar
+{
+  const before = globalThis.fetch;
+  let failGetAfterPut = 0, wrote = false, putDown = "";
+  globalThis.fetch = async (url, init = {}) => {
+    url = String(url);
+    const m = init.method || "GET";
+    if (url.includes("/bringlists/list-1")) {
+      if (m === "PUT" && putDown && String(init.body).includes(putDown)) throw new TypeError("Netz weg");
+      if (m === "PUT") wrote = true;
+      else if (wrote && failGetAfterPut) { failGetAfterPut--; return new Response("kaputt", { status: 503 }); }
+    }
+    return before(url, init);
+  };
+  store.delete("bringList");
+  const own = () => JSON.parse(store.get("bot:list-1") || "{}"), boughtTxt = () => store.get("bought:list-1") || "";
+  const w = "2026-W46", item = n => ({ name: n, spec: "1 Stk", w, rows: [{ name: n, unit: "Stk", amount: 1 }] });
+  failGetAfterPut = 2; wrote = false;
+  let r = await call("/bring/sync", { method: "POST", body: { items: [item("Stoer1")] } });
+  check(r.status === 200 && (await r.json()).pushed === 1 && own().stoer1, "Bring! fällt beim Nachsehen aus: Artikel ist drauf und bleibt dem Bot");
+  await call("/bring/list");
+  failGetAfterPut = 2; wrote = false;
+  r = await call("/bring/remove", { method: "POST", body: { names: ["Stoer1"] } });
+  const rm = await r.json();
+  await call("/bring/list");
+  check(r.status === 200 && rm.removed === 1 && !own().stoer1 && !boughtTxt().includes("Stoer1"), "Wegnehmen, Nachsehen fällt aus: gilt nicht als gekauft");
+  batchFail = true; putDown = "Stoer2";
+  r = await call("/bring/sync", { method: "POST", body: { items: [item("Stoer3"), item("Stoer2"), item("Stoer4")] } });
+  const part = await r.json();
+  check(r.status === 200 && part.pushed === 2 && part.errors.length === 1 && own().stoer3 && own().stoer4 && !own().stoer2, "ein Artikel ohne Antwort: die anderen gehen durch und gehören dem Bot");
+  batchFail = false; putDown = "";
+  await call("/bring/remove", { method: "POST", body: { names: ["Stoer3", "Stoer4"] } });
+
+  // KV liest die eben gespeicherte Stimme noch alt (bis 60 s möglich)
+  const get = KV.get;
+  KV.get = async (k, type) => (k === "week:2026-W50:vote:jo" ? null : get(k, type));
+  await call("/week/2026-W50/vote/jo", { method: "PUT", body: { likes: ["neu"] } });
+  KV.get = get;
+  check(JSON.parse(store.get("pop")).weeks["2026-W50"].neu === 1, "eben abgegebene Stimme zählt, auch wenn der Speicher noch die alte liefert");
+  check((await call("/week/2026-W50/vote/jo", { method: "PUT", body: { likes: "x" } })).status === 400, "kaputte Stimme: 400 statt Serverfehler");
+
+  // Rezeptseiten
+  const page = { html: "", status: 200 };
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, init) => (String(url).startsWith("https://neu.example.ch/") ? new Response(page.html, { status: page.status }) : inner(url, init));
+  const read = async html => { page.html = html; const x = await call("/recipe?url=" + encodeURIComponent("https://neu.example.ch/r")); return { status: x.status, ...(await x.json()) }; };
+  const ld = o => `<script type="application/ld+json">${o}</script>`;
+  let q = await read(ld('{"@type":"Recipe","name":"Wähe","description":"Zeile 1\nZeile 2","prepTime":"PT20M","cookTime":"PT1H","recipeIngredient":["1 Teig"]}'));
+  check(q.status === 200 && q.ingredients.length === 1 && q.minutes === 80, `Zeilenumbruch mitten im Text geht; Zeit = Vorbereiten + Kochen (${q.status}, ${q.minutes})`);
+  q = await read(ld('{"@graph":[{"@type":"Recipe","name":"Richtig","recipeIngredient":["2 Eier"]},{"@type":"ItemList","itemListElement":[{"@type":"Recipe","name":"Auch gut"}]}]}'));
+  check(q.title === "Richtig" && q.ingredients.join() === "2 Eier", `Verweis auf andere Rezepte verdrängt das eigentliche nicht (${q.title})`);
+  q = await read('<h1>K&uuml;rbis</h1><ul><li itemprop="recipeIngredient">&frac12; K&uuml;rbis &#99999999;</li></ul>');
+  check(q.title === "Kürbis" && q.ingredients[0].startsWith("½ Kürbis"), `Umlaute wie «&uuml;» werden gelesen (${q.title}: ${q.ingredients})`);
+  const imgTtl = async link => { await call("/img?url=" + encodeURIComponent(link)); return [...kvOpts].filter(([k]) => k.startsWith("img:")).pop()[1].expirationTtl; };
+  page.status = 503;
+  check((await imgTtl("https://neu.example.ch/weg")) === 3600, "Rezeptseite gerade gestört: Bild in 1 Stunde nochmals versuchen, nicht erst in 7 Tagen");
+  page.status = 404;
+  check((await imgTtl("https://neu.example.ch/nie")) === 7 * 86400, "Seite gibt es nicht: 7 Tage merken");
+  globalThis.fetch = before;
+}
+
 console.log(fails ? `\n${fails} FEHLER` : "\nALLES OK");
 process.exit(fails ? 1 : 0);

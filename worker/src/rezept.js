@@ -84,14 +84,18 @@ export async function recipeImage(env, link) {
     if (hit.metadata && hit.metadata.none) { if (hit.metadata.v === IMG_V) return new Response(null, { status: 204 }); }
     else return send(hit.value, (hit.metadata && hit.metadata.type) || "image/jpeg", hit.metadata && hit.metadata.small);
   }
-  const none = async () => { await kv.put(key, "", { metadata: { none: true, v: IMG_V }, expirationTtl: 7 * 86400 }); return new Response(null, { status: 204 }); };
+  // Seite hat kein Bild: 7 Tage merken; Seite gerade gestört (keine Antwort, 5xx, 429): nur 1 Stunde
+  const none = async (ttl = 7 * 86400) => { await kv.put(key, "", { metadata: { none: true, v: IMG_V }, expirationTtl: ttl }); return new Response(null, { status: 204 }); };
+  const HOUR = 3600;
+  let down = false;
+  const busy = s => s >= 500 || s === 429;
   const UA = { "User-Agent": "Mozilla/5.0 (compatible; Obsonare-RecipeImport/1.1; private WG meal planner)" };
   let html = "";
   try {
     const res = await safeFetch(u.toString(), { ...UA, Accept: "text/html" });
-    if (!res.ok) return none();
+    if (!res.ok) return none(busy(res.status) ? HOUR : undefined);
     html = (await res.text()).slice(0, 2_000_000);
-  } catch { return none(); }
+  } catch (e) { return none(e.status ? undefined : HOUR); }
   const src = pickImage(html);
   if (!src) return none();
   let imgUrl;
@@ -102,14 +106,15 @@ export async function recipeImage(env, link) {
     try {
       const res = await safeFetch(url, { ...UA, Accept: "image/avif,image/webp,image/jpeg,image/png,image/*" });
       const type = (res.headers.get("Content-Type") || "").split(";")[0].trim();
+      down = busy(res.status);
       if (!res.ok || !/^image\/(jpeg|png|webp|avif|gif)$/.test(type)) return null;
       const buf = await res.arrayBuffer();
       return buf.byteLength && buf.byteLength <= IMG_MAX ? { buf, type } : null;
-    } catch { return null; }
+    } catch (e) { down = !e.status; return null; }
   };
   const small = smallerImage(imgUrl);
   const got = (small !== imgUrl.toString() && await getImg(small)) || await getImg(imgUrl.toString());
-  if (!got) return none();
+  if (!got) return none(down ? HOUR : undefined);
   const { buf, type } = got;
   await kv.put(key, buf, { metadata: { type, from: imgUrl.hostname } });
   return send(buf, type);
@@ -137,21 +142,24 @@ export async function importRecipe(link) {
   if (!res.ok) throw httpError(502, `Seite nicht erreichbar (${res.status}) – Zutaten von Hand einfügen`);
   const html = (await res.text()).slice(0, 3_000_000);
   let recipe = null;
+  const lines = r => [].concat((r && r.recipeIngredient) || []).filter(Boolean).length;
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)) {
     try {
-      const stack = [JSON.parse(m[1].trim())];
-      while (stack.length && !recipe) {
+      const stack = [readJson(m[1])];
+      // Verweise auf andere Rezepte («Das passt auch») haben keine Zutaten: weitersuchen
+      while (stack.length && !lines(recipe)) {
         const x = stack.pop();
         if (Array.isArray(x)) stack.push(...x);
         else if (x && typeof x === "object") {
           const t = [].concat(x["@type"]);
-          if (t.includes("Recipe")) recipe = x;
+          if (t.includes("Recipe")) { if (!recipe || lines(x)) recipe = x; }
           else stack.push(...Object.values(x).filter(v => v && typeof v === "object"));
         }
       }
     } catch { /* nächster Block */ }
-    if (recipe) break;
+    if (lines(recipe)) break;
   }
+  if (!lines(recipe)) recipe = null;
   if (!recipe) {
     // Microdata (z.B. Swissmilk: Tabellenzeilen <tr itemprop="recipeIngredient">, Menge und Zutat in eigenen Zellen)
     const text = h => h.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -176,12 +184,12 @@ export async function importRecipe(link) {
   }
   const yieldText = [].concat(recipe.recipeYield || "").join(" ");
   const servings = parseInt((yieldText.match(/\d+/) || ["4"])[0], 10);
-  const time = String(recipe.totalTime || "");
-  const t = time.match(/T(?=\d)(?:(\d+)H)?(?:(\d+)M)?/); // auch «P0DT0H35M»
+  // auch «P0DT0H35M»; ohne Gesamtzeit = Vorbereiten + Kochen
+  const mins = v => { const t = String(v || "").match(/T(?=\d)(?:(\d+)H)?(?:(\d+)M)?/); return t ? (+(t[1] || 0)) * 60 + (+(t[2] || 0)) : 0; };
   return {
     title: decodeEntities(String(recipe.name || "").trim()),
     servings: servings >= 1 && servings <= 20 ? servings : 4,
-    minutes: t ? (+(t[1] || 0)) * 60 + (+(t[2] || 0)) : null,
+    minutes: mins(recipe.totalTime) || mins(recipe.prepTime) + mins(recipe.cookTime) || null,
     ingredients: [].concat(recipe.recipeIngredient || []).map(s => decodeEntities(String(s).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())).filter(Boolean),
     url: u.toString(),
     // schema.org NutritionInformation gilt pro Portion (servingSize); nur Zahlen, nur wenn plausibel – sonst schätzt die App
@@ -207,6 +215,14 @@ export function recipeFromGemuese(html) {
   return { name: t ? strip(t[1]).split(" | ")[0].replace(/\s+Rezept$/, "") : "", recipeYield: n ? `${n[1]} Personen` : "", recipeIngredient: lines, totalTime: min ? `PT${min[1]}M` : "" };
 }
 
+// Viele Blogs schreiben echte Zeilenumbrüche mitten in die Texte: ungültiges JSON, sonst aber in Ordnung
+function readJson(txt) {
+  const t = txt.trim();
+  try { return JSON.parse(t); } catch { return JSON.parse(t.replace(/[\u0000-\u001f]+/g, " ")); }
+}
+
+const NAMED = { auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ss", eacute: "é", egrave: "è", ecirc: "ê", agrave: "à", acirc: "â", ccedil: "ç", icirc: "î", ocirc: "ô", ntilde: "ñ", frac12: "½", frac14: "¼", frac34: "¾", ndash: "–", mdash: "–", rsquo: "’", lsquo: "‘", deg: "°", laquo: "«", raquo: "»" };
 export function decodeEntities(s) {
-  return s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
+  const char = n => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "");
+  return s.replace(/&#(\d+);/g, (_, n) => char(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => char(parseInt(n, 16))).replace(/&(\w+);/g, (all, n) => NAMED[n] || all).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ");
 }

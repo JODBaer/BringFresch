@@ -29,7 +29,8 @@ export async function putDoc(env, key, doc, base, opts) {
 
 // ---------------------------------------------------------------------------------------------
 // Wochenwahl
-export async function getWeek(env, key) {
+// fresh = { member: Stimme } eben gespeichert: KV kann kurz nach dem Schreiben noch die alte liefern
+export async function getWeek(env, key, fresh = {}) {
   // Stimmen direkt pro Mitbewohner lesen statt die Schlüssel aufzulisten: «list» ist im Gratis-Tarif auf
   // 1000 pro Tag begrenzt (und die Wochenwahl fragt alle 30 s nach). Nur ohne bekannte Mitbewohner wird gelistet.
   const [candidates, settings, plan] = await Promise.all([
@@ -46,14 +47,14 @@ export async function getWeek(env, key) {
     const v = await env.WG.get(n, "json");
     if (v) votes[n.split(":").pop()] = v;
   }));
-  return { week: key, candidates: candidates || null, votes };
+  return { week: key, candidates: candidates || null, votes: { ...votes, ...fresh } };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Beliebtheit pro WG: Stimmen der Wochenwahl bleiben nur 21 Tage. Nach jeder Stimme wird die Zählung dieser Woche
 // in «pop» festgehalten ({ weeks: { "2026-W46": { rezeptId: Anzahl } } }, die letzten 52 Wochen).
-export async function countWeek(env, key) {
-  const { votes } = await getWeek(env, key);
+export async function countWeek(env, key, fresh) {
+  const { votes } = await getWeek(env, key, fresh);
   const counts = {};
   Object.values(votes || {}).forEach(v => [...new Set((v && v.likes) || [])].forEach(id => { counts[id] = (counts[id] || 0) + 1; }));
   const pop = (await env.WG.get("pop", "json")) || { weeks: {} };

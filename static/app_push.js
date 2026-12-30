@@ -40,9 +40,10 @@
     if (!sub) return;
     const market = p.marketOn && p.market && p.market.name && p.market.day != null ? p.market : null;
     const body = { id: p.id, member: load(ME_KEY, null), sub: sub.toJSON(), prefs: { ...p.prefs, market } };
-    if (onlyNew && p.sent === JSON.stringify(body)) return;
+    // alle 3 Tage trotzdem: schalten zwei Handys im selben Moment ein, kann auf dem Server eines fehlen
+    if (onlyNew && p.sent === JSON.stringify(body) && Date.now() - (p.sentAt || 0) < 3 * 86400000) return;
     await app.api("/push", { method: "PUT", body });
-    put({ ...P(), sent: JSON.stringify(body) }); // was der Server von diesem Handy weiss
+    put({ ...P(), sent: JSON.stringify(body), sentAt: Date.now() }); // was der Server von diesem Handy weiss
   }
   const subscribe = (reg, key) => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
   // Beim Start: hat der Browser das Abo erneuert oder verloren, oder kam eine Änderung nie an (kein Netz)? Sonst stünde
