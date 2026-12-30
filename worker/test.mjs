@@ -247,6 +247,10 @@ check(r.status === 404, "Kalender mit falschem Token -> 404");
 r = await call("/cal/cal-secret.ics", { pin: null });
 const ics = await r.text();
 check(r.headers.get("Content-Type").startsWith("text/calendar"), "Kalender als text/calendar");
+{
+  const l = (await (await call("/cal/cal-secret.ics", { pin: null })).text()).split("\r\n"), n = t => l.filter(x => x === t).length;
+  check(n("BEGIN:VTIMEZONE") === 1 && l.indexOf("END:VTIMEZONE") < l.indexOf("BEGIN:VEVENT") && l.includes("TZID:Europe/Zurich"), "Kalender beschreibt seine Zeitzone, vor den Terminen");
+}
 check((ics.match(/BEGIN:VEVENT/g) || []).length === 6, "6 Znacht-Termine (Sonntag niemand zuhause)");
 check(ics.includes("DTSTART;TZID=Europe/Zurich:20261111T183000"), "Mittwoch KW46 = 11.11.2026 um 18:30");
 check(ics.includes("SUMMARY:🍲 Lauchwähe\\, mit Käseguss"), "Titel korrekt escaped");
@@ -429,6 +433,14 @@ const got = shr.recipes.find(x => x.title === "Mamas Lauchgratin");
 check(!!got && got.id.startsWith("x-") && got.id.endsWith("-custom-1") && got.shared_from === true && got.ingredients[0].name === "Lauch" && got.instructions === "Ofen 200°", `zweite WG sieht das geteilte Rezept der ersten (${got && got.id}), ohne WG-Namen`);
 check(!shr.recipes.some(x => x.title === "Geheimrezept"), "abgewähltes Rezept bleibt in der eigenen WG");
 check(got && got.nutrition && got.nutrition.kcal === 480 && got.nutrition.protein === 21, "geteiltes Rezept behält die Nährwerte der Rezeptseite");
+{
+  const swap = { name: "Rote Linsen", unit: "g", amount: 60, bring_cat: "Vorrat & Konserven" };
+  const kept = { quick: true, no_addons: true, no_salad: true, vegi_swap: swap, primary_vegetables: ["lauch"], ingredients: [{ name: "Milch", amount: "2", unit: "dl", bring_cat: "Milch & Käse" }] };
+  await call("/settings", { method: "PUT", body: { settings: { members: smem, customRecipes: [srec("custom-7", "Mein Müesli", { ...kept, meat_swap: { name: "", amount: "viel" } })] } } });
+  const m = (await (await sh("/recipes/shared")).json()).recipes.find(x => x.title === "Mein Müesli");
+  check(Object.entries(kept).every(([k, v]) => JSON.stringify(m[k]) === JSON.stringify(v)) && !m.meat_swap, "geteiltes Rezept behält, was zum Gericht gehört (kein Salat, kein Speck, Vegi-Ersatz, Abteilung)");
+  await call("/settings", { method: "PUT", body: { settings: { members: smem, customRecipes: [srec("custom-1", "Mamas Lauchgratin")] } } });
+}
 check(shr.recipes.some(x => x.title === "Unsinn-Werte" && !x.nutrition), "unbrauchbare Nährwerte werden beim Teilen weggelassen");
 check((await (await call("/recipes/shared")).json()).recipes.length === 0, "eigene Rezepte kommen nicht doppelt zurück");
 r = await sh("/settings", { method: "PUT", body: { settings: { members: smem, customRecipes: [srec("custom-1", "Sonnenhof-Curry")] } } });
