@@ -176,6 +176,13 @@
     "cervelats": "Cervelat", "luganighe": "Wurst", "mortadella": "Aufschnitt", "schinkentranchen": "Schinken",
     "cornichons": "Essiggurken", "kopfsalatblätter": "Salat", "kopfsalat": "Salat", "lattich": "Salat", "sojasauce": "Soyasauce",
   };
+  // Davon nur ein anderes Wort für dasselbe. Alles andere ist eine Sorte und steht in der Angabe: «Kohl: 300 g, Rosenkohl»,
+  // «Chicken Wings: 12 Stk, Chicken Nuggets» – sonst kauft jemand das Falsche.
+  const SAME_THING = new Set(["zwiebel", "rüebli", "knoblauchzehe", "knoblauchzehen", "peterli", "ei", "freilandeier", "bio-zitrone", "zitronenschnitz",
+    "limetten", "bundzwiebel", "bundzwiebeln", "zucchini", "auberginen", "peperoncino", "chilischote", "maiskolben", "salatgurke", "tomate", "tomatenpüree",
+    "maizena", "maisstärke", "crème fraîche", "paprika", "zimtpulver", "teigwaren", "risotto-reis", "tiefkühlpizza", "raclettekäse", "speckwürfeli",
+    "speckwürfelchen", "cornflakes", "cervelats", "schinkentranchen", "cornichons", "sojasauce", "salbeiblätter"]);
+  const isKind = (name, bring) => { const w = String(name).toLowerCase().trim(); return bringLookup(w) !== bring || (!!BRING_SYNONYMS[w] && !SAME_THING.has(w)); };
   const BRING_PREFIX = [
     [/^kalbs?/, "Kalbfleisch"], [/^schweins?/, "Schweinefleisch"], [/^rinds?/, "Rindfleisch"], [/^lamm/, "Lamm"],
     [/^poulet/, "Poulet"], [/^lachs/, "Lachs"], [/^thunfisch/, "Thunfisch"],
@@ -232,25 +239,29 @@
   // Einkaufsliste -> Bring!-Einträge. Ziel ist der Bring!-Katalogname (mit Bild); Bring! kennt pro Artikel nur
   // einen Eintrag, also alles mit demselben Ziel zusammenfassen: Mengen gleicher Einheit addieren,
   // genaue Sorte und Zusatzinfos dahinter: «Kartoffeln: 3.3 kg, Fest kochende Kartoffeln, Schweizer».
+  // Verschiedene Sorten behalten ihre eigene Menge («Käse: 110 g + 600 g Grillkäse»), sonst kauft jemand 710 g Grillkäse.
   const UNIT_BASE = { g: ["g", 1], kg: ["g", 1000], ml: ["dl", 0.01], dl: ["dl", 1], l: ["dl", 10] };
   function bringPayload(list) {
     const groups = new Map();
     for (const it of list) {
       const target = it.bring || it.name;
       const k = target.toLowerCase();
-      const g = groups.get(k) || { name: target, amounts: new Map(), extra: new Set(), from: new Set(), rows: [] };
+      const g = groups.get(k) || { name: target, kinds: new Map([["", new Map()]]), extra: new Set(), from: new Set(), rows: [] };
       g.rows.push({ name: it.name, unit: it.unit || "", amount: it.amount });
       (it.from || []).forEach(f => g.from.add(f));
       const [base, f] = UNIT_BASE[(it.unit || "").toLowerCase()] || [it.unit || "", 1];
-      g.amounts.set(base, (g.amounts.get(base) || 0) + it.amount * f);
-      if (it.bring && bringLookup(it.name) !== it.bring) g.extra.add(it.name); // Sorte nur, wenn nicht schon der Katalogname
+      const kind = it.bring && isKind(it.name, it.bring) ? it.name : ""; // Sorte nur, wenn nicht schon der Katalogname
+      const amounts = g.kinds.get(kind) || new Map();
+      g.kinds.set(kind, amounts.set(base, (amounts.get(base) || 0) + it.amount * f));
       it.spec.split(", ").slice(1).forEach(x => g.extra.add(x));
       groups.set(k, g);
     }
+    const text = amounts => [...amounts].map(([u, a]) =>
+      u === "g" && a >= 1000 ? formatAmount(a / 1000, "kg") : u === "dl" && a >= 10 ? formatAmount(a / 10, "l") : formatAmount(a, u)).filter(Boolean).join(" + "); // ohne Einheit = nach Bedarf, keine Zahl
     return [...groups.values()].map(g => {
-      const parts = [...g.amounts].map(([u, a]) =>
-        u === "g" && a >= 1000 ? formatAmount(a / 1000, "kg") : u === "dl" && a >= 10 ? formatAmount(a / 10, "l") : formatAmount(a, u)).filter(Boolean); // ohne Einheit = nach Bedarf, keine Zahl
-      return { name: g.name, spec: [parts.join(" + "), ...g.extra].filter(Boolean).join(", "), from: [...g.from], rows: g.rows };
+      const kinds = [...g.kinds].filter(([, amounts]) => amounts.size); // zuerst der Artikel selbst, dann die Sorten
+      const parts = kinds.length > 1 ? [kinds.map(([kind, amounts]) => `${text(amounts)} ${kind}`.trim()).filter(Boolean).join(" + ")] : [text(kinds[0][1]), kinds[0][0]];
+      return { name: g.name, spec: [...new Set([...parts, ...g.extra])].filter(Boolean).join(", "), from: [...g.from], rows: g.rows };
     });
   }
 
@@ -292,7 +303,7 @@
   function partPayload(rows, group) {
     const [p] = bringPayload(rows);
     if (rows.length >= group.length) return p;
-    const extra = rows.map(r => r.name).filter(n => !p.spec.split(", ").includes(n));
+    const extra = rows.map(r => r.name).filter(n => !p.spec.includes(n));
     return { ...p, spec: [p.spec, ...extra].filter(Boolean).join(", ") };
   }
   // Welche Zeilen eines Bring!-Artikels hat der Bot geschickt? Der Teil, dessen Angabe genau auf Bring! steht (sent).

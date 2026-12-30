@@ -19,6 +19,7 @@
     return bringItemId(name) || name;
   }
   const known = st => !!(window.BRING_CATALOG || {})[stapleTarget(st)];
+  const katName = n => (window.BRING_CATALOG || {})[n] || n; // so heisst der Artikel in Bring! («Randen», nicht «Rote Bete»)
   const label = st => (known(st) ? window.BRING_CATALOG[stapleTarget(st)] : stapleTarget(st));
   const sectionOf = st => (known(st) && (window.BRING_SECTIONS || {})[stapleTarget(st)]) || "Eigene Artikel";
   function onBringNow(name) {
@@ -135,14 +136,14 @@
     const plan = bringPayload(src).map(d => {
       const group = own.filter(it => nameOf(it) === d.name), on = group.filter(it => it.isOnBring);
       const add = src.filter(it => nameOf(it) === d.name && !it.isOnBring);
-      if (!add.length) return { key: "p:" + d.name, name: d.name, spec: d.spec, on: onBringNow(d.name) };
+      if (!add.length) return { key: "p:" + d.name, name: d.name, label: katName(d.name), spec: d.spec, on: onBringNow(d.name) };
       // Ein Teil steht schon auf Bring! (z.B. Appenzeller): der Rest kommt dazu, «Rückgängig» stellt die alte Menge zurück
       // oder zu wenig (Plan nach dem Senden geändert, Issue #94): neue Menge, die alte steht dabei
       const { spec, rows } = CORE.partPayload(group.filter(it => on.includes(it) || add.includes(it)), group);
       const old = onBringNow(d.name) ? app.sentBefore(d.name) : null;
       const more = add.filter(it => it.now), fresh = add.filter(it => !it.now);
       const sub = [spec, more.length ? `bisher ${more.map(it => it.now).join(" + ")}` : "", old && fresh.length ? `kommt dazu: ${fresh.map(it => it.name).join(", ")}` : ""].filter(Boolean).join(" · ");
-      return { key: "p:" + d.name, name: d.name, spec, rows, old, sub: old ? sub : "", on: false };
+      return { key: "p:" + d.name, name: d.name, label: katName(d.name), spec, rows, old, sub: old ? sub : "", on: false };
     });
     const seen = new Set();
     const vor = leere().filter(i => { const k = stapleTarget(state.staples[i]).toLowerCase(); return !seen.has(k) && seen.add(k); })
@@ -189,7 +190,7 @@
     const items = picked.map(x => ({ name: x.name, spec: x.spec, rows: x.rows, w: x.rows && app.shownWeek() }));
     const btn = $("compareSendBtn");
     if (!app.connected()) {
-      const ok = await copyText(items.map(x => `${x.name} (${x.spec})`).join("\n"));
+      const ok = await copyText(items.map(x => `${katName(x.name)} (${x.spec})`).join("\n"));
       $("compareDialog").close();
       return toast(ok ? `${items.length} Artikel kopiert – in Bring! einfügen` : "Kopieren nicht möglich");
     }
@@ -221,7 +222,7 @@
         await app.undoBring({ remove: picked.filter(x => x.old == null).map(x => x.name), restore: more.map(x => x.old) });
       };
       const undoOnce = async () => { clearInterval(undoTimer); undoLeft = 0; undoRun = null; renderTray(); await undo(); }; // nur einmal (Hinweis oder Knopf)
-      toast(lost.length ? `${picked.length} auf Bring!, nicht angekommen: ${lost.join(", ")}` : `${picked.length} auf Bring! ✓`, { label: "Rückgängig", run: undoOnce });
+      toast(lost.length ? `${picked.length} auf Bring!, nicht angekommen: ${lost.map(katName).join(", ")}` : `${picked.length} auf Bring! ✓`, { label: "Rückgängig", run: undoOnce });
       startUndo(undo); // 10 Sekunden «Rückgängig» direkt im Knopf
     } catch (err) {
       toast(`Bring!: ${err.message}`);
@@ -306,18 +307,18 @@
       if (onBringNow(target)) {
         const r = await app.api("/bring/remove", { method: "POST", body: { names: [target] } });
         if (r.notMine && r.notMine.length) {
-          toast(`${target} hat jemand anderes auf Bring! gesetzt – dort abhaken`);
+          toast(`${katName(target)} hat jemand anderes auf Bring! gesetzt – dort abhaken`);
           result = "foreign";
         } else {
-          toast(`${target} von Bring! genommen – nochmals antippen legt es zurück`);
+          toast(`${katName(target)} von Bring! genommen – nochmals antippen legt es zurück`);
           markSent([target], false);
           result = "off";
         }
       } else {
         const r = await app.api("/bring/sync", { method: "POST", body: { items: [{ name: target, spec: spec || "", rows, w: rows && app.shownWeek() }] } });
-        if (r.ok === false) throw new Error(`${target} ist nicht angekommen`);
+        if (r.ok === false) throw new Error(`${katName(target)} ist nicht angekommen`);
         markSent([target], true);
-        toast(`${target} auf Bring! ✓`);
+        toast(`${katName(target)} auf Bring! ✓`);
         result = "on";
       }
       app.setBringList(await app.api("/bring/list"));

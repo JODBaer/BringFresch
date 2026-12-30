@@ -134,7 +134,8 @@ dialog::backdrop { background: rgba(12, 10, 9, 0.45); }
 .av.me { box-shadow: 0 0 0 2px var(--ring), 0 0 0 3.5px var(--fg); }
 .links a, .links button { white-space: nowrap; }
 .links:has(.tm) a, .links:has(.tm) button { padding: 0 12px; }
-.links .tm { margin-left: auto; align-self: center; width: 70px; min-width: 0; font: 650 13px var(--font); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; }
+.links .tm { margin-left: auto; align-self: center; width: 88px; min-width: 0; font: 650 13px var(--font); color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; }
+.links .tm::-webkit-calendar-picker-indicator { display: none; } /* sonst steht auf Handys mit «06:30 PM» nur «06:» da; Antippen öffnet die Auswahl auch so */
 .welcome-ok { font-size: 14px; font-weight: 650; color: var(--accent); margin: 0; }
 .legal { font-size: 11.5px; color: var(--muted); text-align: center; margin: 4px 0 0; }
 .legal a { color: inherit; }
@@ -195,7 +196,7 @@ html, body { overscroll-behavior-y: contain; } /* eigenes «Herunterziehen» sta
 
 /* Wochenwahl (Memory) */
 dialog.full { max-height: 100vh; height: 100%; border-radius: 0; margin: 0 auto; background: var(--bg); } /* ganze Seite: nicht durchsichtig (Glas-Fläche liess die Seite darunter durchscheinen) */
-dialog.full .sheet { max-height: 100vh; height: 100%; }
+dialog.full .sheet { max-height: 100vh; height: 100%; padding-top: env(safe-area-inset-top, 0px); }
 .vote-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .vote-bar select { width: auto; }
 .vsec { border-top: 0; }
@@ -435,10 +436,11 @@ html.dark.glass, html.dark.m3 { --brand: #90ee90; }
 .appbar.scrolled h1 { flex-direction: row; align-items: baseline; gap: 10px; }
 .appbar.scrolled .latin { display: none; }
 .glass .appbar.scrolled { height: 44px; }
-.glass .appbar.scrolled .brand { font-size: 17px; }
+.glass .appbar.scrolled, .glass .bnav { background: linear-gradient(155deg, rgba(255,255,255,.22), transparent 45%), color-mix(in srgb, var(--bg) 74%, transparent); } /* über dunklen Rezeptkarten sonst nicht lesbar */
+.glass .appbar.scrolled .brand { font-size: 17px; line-height: 1.25; }
 .glass .appbar.scrolled .sub { margin-top: 0; }
 .m3 .appbar.scrolled { height: calc(52px + var(--sat)); padding-block: var(--sat) 0; align-items: center; }
-.m3 .appbar.scrolled .brand { font-size: 20px; padding-bottom: 0; }
+.m3 .appbar.scrolled .brand { font-size: 20px; line-height: 1.25; padding-bottom: 0; } /* sonst ist das «g» unten abgeschnitten */
 .m3 .appbar.scrolled .sub { order: 0; margin-bottom: 0; }
 html.glass { --bar: 60px; } html.m3 { --bar: 52px; }
 .appbar.nextwk .sub { color: var(--primary); font-weight: 750; }
@@ -482,6 +484,10 @@ html:not(.d2):not(.d3) .prow:not(.open) .dish .t { white-space: normal; display:
 .who { position: relative; display: flex; align-items: center; justify-self: end; padding-left: 4px; margin-right: 16px; --ov: -7px; padding-top: calc((var(--dayh) - 24px) / 2); }
 .av { position: relative; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 750 8.5px var(--font); font-stretch: 90%; border: 0; cursor: pointer; padding: 0; box-shadow: 0 0 0 2px var(--ring); transition: transform .3s var(--spring); }
 .av + .av { margin-left: var(--ov); }
+/* Kürzel in den sichtbaren Teil rücken, der nächste Kreis deckt rechts zu («Le» war halb weg) */
+.who:not(.many) .av { box-sizing: border-box; }
+.who:not(.many) .av:has(+ .av) { padding-right: 7px; }
+.prow:not(.open) .who:not(.many) .av:has(+ .av.guest.none) { padding-right: 0; }
 /* Gast = zusätzliche Person, gestrichelt (Joshua 3.12.); nicht antippbar – eingetragen unter Einstellungen */
 .av.guest { box-sizing: border-box; background: var(--surface) !important; color: var(--fg2) !important; border: 1.5px dashed var(--fg2); }
 .prow:not(.open) .av.guest.none { display: none; }
@@ -551,7 +557,11 @@ html.dark.glass .links button { background: color-mix(in srgb, var(--primary) 12
 /* Dichte-Stufen: einmal beim Start/Drehen bestimmt, nie beim Aufklappen */
 html.measuring * { transition: none !important; animation: none !important; }
 html.d1 { --dayh: 40px; } html.d1 .phead { min-height: 52px; padding-block: 4px; }
-html.d2 { --dayh: 36px; } html.d2 .phead { min-height: 46px; padding-block: 2px; } html.d2 .prow:not(.open) .meta { display: none; } html.d2 .dish, html.d3 .dish { padding-top: calc((var(--dayh) - 19px) / 2); } /* Name allein in der Zeile: auf Höhe des Wochentags */ html.d2 .pad { --row-gap: 2px; } html.d2 .av { width: 21px; height: 21px; }
+html.d2 { --dayh: 36px; } html.d2 .phead { min-height: 46px; padding-block: 2px; } html.d2 .prow:not(.open) .meta { display: none; } html.d3 .dish { padding-top: calc((var(--dayh) - 19px) / 2); } /* Name allein in der Zeile: auf Höhe des Wochentags */ html.d2 .pad { --row-gap: 2px; } html.d2 .av { width: 21px; height: 21px; }
+/* d2 (iPhone): lange Namen auf zwei Zeilen, in der Höhe mittig zum Wochentag, zu und offen gleich */
+html.d2 .dish { padding-top: 0; display: grid; grid-template-rows: minmax(var(--dayh), auto) auto; align-items: center; }
+html.d2 .dish .t { font-size: 14px; line-height: 1.12; }
+html.d2 .prow:not(.open) .dish .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 html.d3 { --dayh: 32px; } html.d3 .phead { min-height: 42px; padding-block: 1px; } html.d3 .prow:not(.open) .meta { display: none; } html.d3 .pad { --row-gap: 2px; } html.d3 .av { width: 19px; height: 19px; }
 html.d3 .who .plus { display: none; } html.d3 .inner { padding-bottom: 6px; } html.d3 .ing { font-size: 11.5px; } html.d3 .links { margin-top: 4px; } html.d3 .links a, html.d3 .links button { height: 32px; }
 @media (max-height: 760px) {
@@ -1026,7 +1036,8 @@ button.push-kb-sum { width: 100%; display: flex; justify-content: space-between;
 /* Ordnen, Filter und Woche bleiben beim Scrollen durch die Karten oben stehen, direkt unter der kleinen Leiste; Titel und Suche
    scrollen weg (Joshua 27.11., Issue #82). «top» zählt ab dem padding von main (--top-pad), die kleine Leiste ist niedriger */
 .rz-all { display: flex; flex-direction: column; gap: 10px; }
-.rz-stick { position: sticky; top: calc(var(--bar) - var(--top-pad)); z-index: 6; margin: 0 -10px; padding: 0 10px;
+.rz-stick { position: sticky; top: calc(var(--bar) - var(--top-pad)); z-index: 6; margin: 0 -10px; padding: 0 10px; }
+.appbar.scrolled ~ main .rz-stick { /* erst wenn Karten darunter durchlaufen, sonst ein Kasten auf dem Hintergrund */
   background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .all-sub { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .all-sub .hint { flex: 1; padding: 0; margin: 0; }

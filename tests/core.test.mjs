@@ -243,6 +243,16 @@ check(C.stapleUse(oel, wplan) === 2 && C.stapleUse(mehl, wplan) === 0, "diese Wo
   check(all.length === 2 && C.bringPayload(all).length === 1 && part.spec.includes(b.name), `Teil eines Bring!-Artikels nennt die Sorte (${part.spec})`);
   check(on({ [k]: part.spec }) === b.name, "nur die geschickte Sorte gilt als auf Bring!");
   check(on({ [k]: C.partPayload(all, all).spec }) === `${a.name},${b.name}`, "alles geschickt = beide drauf");
+  check(C.partPayload(all, all).spec === "150 g Appenzeller + 150 g Gruyère AOP", `zwei Sorten: jede mit ihrer Menge (${C.partPayload(all, all).spec})`);
+  const row = (name, bring, amount) => ({ name, bring, unit: "g", amount, spec: `${amount} g` });
+  const mix = [row("Grillkäse", "Käse", 600), row("Käse", "Käse", 110), row("Appenzeller", "Käse", 100)];
+  check(C.bringPayload(mix)[0].spec === "110 g + 600 g Grillkäse + 100 g Appenzeller", `Käse und Grillkäse nicht zusammengezählt (${C.bringPayload(mix)[0].spec})`);
+  for (const some of [[0], [1], [2], [0, 1], [1, 2], [0, 2]].map(l => l.map(i => mix[i])))
+    check(C.partOnBring(mix, C.partPayload(some, mix).spec).map(x => x.name).join() === some.map(x => x.name).join(), `Teil wieder erkannt: ${C.partPayload(some, mix).spec}`);
+  const sent = name => { const [p] = C.bringPayload([row(name, C.bringItemId(name), 300)]); return `${p.name}: ${p.spec}`; };
+  const want = ["Kohl: 300 g, Rosenkohl", "Chicken Wings: 300 g, Chicken Nuggets", "Pasta: 300 g, Hörnli", "Käse: 300 g, Appenzeller", "Karotten: 300 g", "Zwiebeln: 300 g", "Rote Bete: 300 g"];
+  const got = ["Rosenkohl", "Chicken Nuggets", "Hörnli", "Appenzeller", "Rüebli", "Zwiebel", "Randen"].map(sent);
+  check(got.join("|") === want.join("|"), `die Sorte steht auf Bring!, ein anderes Wort für dasselbe nicht (${got.join(" · ")})`);
   check(on({}) === `${a.name},${b.name}`, "von jemand anderem eingetragen = wie bisher drauf");
 }
 

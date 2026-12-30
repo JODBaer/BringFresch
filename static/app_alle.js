@@ -42,8 +42,7 @@
   const seasonal = r => (r.addons ? CORE.withSeason(r, pick[String(r.id)], currentMonth()) : r);
 
   function weekText() {
-    const kw = +app.shownWeek().split("W")[1];
-    return `KW ${kw}${state.viewNext ? " (nächste Woche)" : ""} · Karte antippen, dann Tag wählen`;
+    return `${state.viewNext ? "Nächste Woche: " : ""}Karte antippen, Tag wählen`; // KW steht oben und auf dem Umschalter
   }
 
   // Kurzzeile auf der Karte: Ernährung · Zutaten · Zeit (aktive Zeit zählt, Ofen daneben steht dabei – Joshua 25.11.)
