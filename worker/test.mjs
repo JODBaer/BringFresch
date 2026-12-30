@@ -822,13 +822,30 @@ check(snap3["w:sonnenhof:plan"] && !snap3["lock:sonnenhof"], `Sicherung enthält
   r = await call("/bring/remove", { method: "POST", body: { names: ["Stoer1"] } });
   const rm = await r.json();
   await call("/bring/list");
-  check(r.status === 200 && rm.removed === 1 && !own().stoer1 && !boughtTxt().includes("Stoer1"), "Wegnehmen, Nachsehen fällt aus: gilt nicht als gekauft");
+  check(r.status === 200 && rm.removed === 1 && !(own().stoer1 || {}).name && !boughtTxt().includes("Stoer1"), "Wegnehmen, Nachsehen fällt aus: gilt nicht als gekauft");
   batchFail = true; putDown = "Stoer2";
   r = await call("/bring/sync", { method: "POST", body: { items: [item("Stoer3"), item("Stoer2"), item("Stoer4")] } });
   const part = await r.json();
   check(r.status === 200 && part.pushed === 2 && part.errors.length === 1 && own().stoer3 && own().stoer4 && !own().stoer2, "ein Artikel ohne Antwort: die anderen gehen durch und gehören dem Bot");
   batchFail = false; putDown = "";
   await call("/bring/remove", { method: "POST", body: { names: ["Stoer3", "Stoer4"] } });
+
+  // Schnell getippt, Bring! liefert noch die alte Liste: weggenommen und gleich wieder hingelegt bleibt Eigenes …
+  await call("/bring/sync", { method: "POST", body: { items: [item("Flink")] } });
+  staleList = bringList.map(o => ({ ...o }));
+  await call("/bring/remove", { method: "POST", body: { names: ["Flink"] } });
+  staleReads = 1;
+  await call("/bring/sync", { method: "POST", body: { items: [item("Flink")] } });
+  staleReads = 0;
+  r = await (await call("/bring/remove", { method: "POST", body: { names: ["Flink"] } })).json();
+  check(r.removed === 1 && !r.notMine.length && !bringList.some(o => o.name === "Flink"), "weggenommen, sofort zurückgelegt (Bring! liest noch alt): gehört weiter dem Bot");
+  // … und «Rückgängig» gleich nach dem Senden nimmt den Artikel wirklich weg
+  staleList = bringList.map(o => ({ ...o }));
+  await call("/bring/sync", { method: "POST", body: { items: [item("Flott")] } });
+  staleReads = 1;
+  r = await (await call("/bring/remove", { method: "POST", body: { names: ["Flott"] } })).json();
+  staleReads = 0;
+  check(r.removed === 1 && !bringList.some(o => o.name === "Flott") && !boughtTxt().includes("Flott"), "«Rückgängig» gleich nach dem Senden (Bring! liest noch alt): Artikel ist weg");
 
   // KV liest die eben gespeicherte Stimme noch alt (bis 60 s möglich)
   const get = KV.get;
