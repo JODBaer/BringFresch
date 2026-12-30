@@ -61,6 +61,9 @@
       void c.offsetWidth; // frisch gezeichnete Karte: Ausgangslage festhalten, sonst springt sie ohne Drehung
       c.classList.toggle("open", on);
     });
+    // Reiter Rezepte: nicht unter die angehefteten Filter scrollen (Höhe je nach Handy und Filtern verschieden)
+    const stick = card && card.closest(".rz-all") && document.querySelector(".rz-stick");
+    if (stick) card.style.scrollMarginTop = `${(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar")) || 60) + stick.offsetHeight + 8}px`;
     if (card && card.scrollIntoView) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   const longT = r => (r.title.length > 40 ? " long" : "");

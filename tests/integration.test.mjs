@@ -233,6 +233,8 @@ A2.document.getElementById("openStaplesBtn").click();
 await wait(300);
 const line = name => [...A2.document.querySelectorAll("#staplesList .vline")].find(t => t.querySelector(".l").textContent.trim() === name);
 check(!!line("Pfeffer") && /^da/.test(line("Olivenöl").querySelector(".r").textContent), "Vorrat zeigt Bring!-Artikel als Zeilen (Pfeffer, Olivenöl da)");
+const stapleNames = [...A2.document.querySelectorAll("#staplesList .vline .l")].map(l => l.textContent.trim());
+check(new Set(stapleNames).size === stapleNames.length && stapleNames.includes("Chiliflocken") && stapleNames.includes("Oregano"), "Vorrat: kein Name doppelt (Chiliflocken statt zweimal Pfeffer, Oregano statt Kräuter)");
 check(A2.document.querySelectorAll("#staplesList .bsec h3")[0].textContent.length > 0, "Vorrat in Bring!-Abteilungen");
 A2.document.getElementById("staplesDialog").close();
 A2.document.querySelector('#tab-shop .seg [data-filter="staples"]').click();
