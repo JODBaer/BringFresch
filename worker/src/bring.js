@@ -160,9 +160,19 @@ const OWN_GRACE_MS = 5 * 60 * 1000;
 const unseenFresh = o => !!(o && o.seen === false && o.t && Date.now() - o.t < OWN_GRACE_MS);
 export async function loadOwn(env, s) {
   const raw = (await env.WG.get(ownKey(s), "json")) || {};
-  for (const k of Object.keys(raw)) if (typeof raw[k] === "string") raw[k] = { name: raw[k], spec: "" }; // altes Format
+  const off = {};
+  for (const k of Object.keys(raw)) {
+    if (typeof raw[k] === "string") raw[k] = { name: raw[k], spec: "" }; // altes Format
+    if (raw[k].off) { if (Date.now() - raw[k].off < JUST_SENT_MS) off[k] = raw[k]; delete raw[k]; }
+  }
+  raw[OFF] = off;
   return raw;
 }
+// Eben selbst weggenommen ({ off: Zeitpunkt }, 60 s gemerkt): zeigt Bring! den Artikel noch, ist das die alte Liste. Wer ihn
+// gleich wieder hinlegt (nochmals antippen), hätte ihn sonst als fremden Eintrag, den der Bot nie mehr wegnehmen darf.
+const OFF = Symbol("off");
+const forget = (own, k) => { delete own[k]; own[OFF][k] = { off: Date.now() }; };
+const saveOwn = (env, s, own) => env.WG.put(ownKey(s), JSON.stringify({ ...own[OFF], ...own }));
 
 // Gekauft = vom Bot für eine Woche gesetzt und in Bring! abgehakt (Issue #93). Der Einkauf bietet es dann nicht nochmals an.
 // { "2026-W46": { "eier@<Zeitpunkt der Sendung>": [{ name, unit, amount }] } } – pro Sendung ein Eintrag, damit zwei Handys,
@@ -204,7 +214,7 @@ export async function bringList(env) {
   const nowSeen = Object.keys(own).filter(k => onList.has(k) && own[k].seen === false);
   gone.forEach(k => delete own[k]);
   nowSeen.forEach(k => { own[k].seen = true; });
-  if (gone.length || nowSeen.length) await env.WG.put(ownKey(s), JSON.stringify(own)); // nur bei Änderung schreiben (KV-Kontingent)
+  if (gone.length || nowSeen.length) await saveOwn(env, s, own); // nur bei Änderung schreiben (KV-Kontingent)
   const mineDetails = Object.values(own).map(({ name, spec, w, rows }) => (w ? { name, spec, w, rows } : { name, spec }));
   return { items: details.map(d => d.name), details, mine: mineDetails.map(o => o.name), mineDetails, bought };
 }
@@ -265,7 +275,7 @@ export async function bringSync(env, { items }) {
   // der Bot gibt an, was er gesetzt hat; seen = schon mit dieser Menge auf der Liste gesehen
   const take = (it, seen) => {
     const k = it.name.toLowerCase();
-    if (!before.has(k) || own[k]) own[k] = { name: it.name, spec: it.spec, t: Date.now(), seen, ...(it.w && it.rows.length ? { w: it.w, rows: it.rows } : {}) }; // neu oder schon vom Bot -> gehört ihm, Menge merken
+    if (!before.has(k) || own[k] || own[OFF][k]) own[k] = { name: it.name, spec: it.spec, t: Date.now(), seen, ...(it.w && it.rows.length ? { w: it.w, rows: it.rows } : {}) }; // neu oder schon vom Bot -> gehört ihm, Menge merken
   };
   let pushed = 0, mode = "batch";
   const errors = [];
@@ -286,7 +296,7 @@ export async function bringSync(env, { items }) {
       if (res.ok) { pushed++; take(it, false); } else errors.push(`${it.name}: ${res.status}`);
     }
   }
-  await env.WG.put(ownKey(s), JSON.stringify(own));
+  await saveOwn(env, s, own);
   return { ok: errors.length === 0, pushed, errors, mode };
 }
 
@@ -305,9 +315,9 @@ export async function bringRemove(env, { names }) {
     const name = String(n || "").trim().slice(0, 80);
     const k = name.toLowerCase();
     if (!name) continue;
-    if (!onList.has(k) && unseenFresh(own[k])) { byName.push(name); continue; } // eben gesetzt, Lesen noch veraltet -> trotzdem wegnehmen (ohne uuid: per Name)
+    if (!onList.has(k) && (unseenFresh(own[k]) || justSent(own[k]))) { byName.push(name); continue; } // eben gesetzt, Lesen noch veraltet -> trotzdem wegnehmen (ohne uuid: per Name)
     if (!onList.has(k)) { // schon abgehakt = gekauft
-      if (!justSent(own[k]) && markBought(bought, k, own[k])) newlyBought = true;
+      if (markBought(bought, k, own[k])) newlyBought = true;
       gone.push(name); delete own[k]; continue;
     }
     if (!own[k]) { notMine.push(name); continue; }
@@ -317,17 +327,17 @@ export async function bringRemove(env, { names }) {
   if (todo.length && (await bringBatch(s, todo.map(name => ({ itemId: name, spec: "", uuid: uuids.get(name.toLowerCase()), operation: "REMOVE" }))))) {
     const still = new Set((await lookAgain(s) || []).map(d => d.name.toLowerCase())); // nachsehen: noch drauf -> einzeln
     rest = todo.filter(name => still.has(name.toLowerCase()));
-    todo.filter(name => !rest.includes(name)).forEach(name => { removed++; delete own[name.toLowerCase()]; });
+    todo.filter(name => !rest.includes(name)).forEach(name => { removed++; forget(own, name.toLowerCase()); });
   }
   rest = [...rest, ...byName];
   if (rest.length) {
     for (const [i, name] of rest.entries()) {
       if (i >= MAX_ITEMS) break; // Rückfall: Free-Plan-Limit; der Rest bleibt gemerkt und kann nochmals weg
       const res = await putOne(s, { remove: name });
-      if (res.ok) { removed++; delete own[name.toLowerCase()]; }
+      if (res.ok) { removed++; forget(own, name.toLowerCase()); }
     }
   }
-  await env.WG.put(ownKey(s), JSON.stringify(own));
+  await saveOwn(env, s, own);
   if (newlyBought) await env.WG.put(boughtKey(s), JSON.stringify(bought));
   return { ok: true, removed, notMine, gone };
 }
