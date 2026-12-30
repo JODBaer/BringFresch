@@ -1547,6 +1547,8 @@
     const ai = at >= 0;
     if (ai) raw = raw.slice(at + AI_HEAD.length).split("```")[0];
     raw = raw.replace(/^(\W*(?:link|quelle|original)\s*:\s*)((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?)\s*$/im, "$1https://$2"); // «Quelle: www.fooby.ch/…»
+    // Tabelle («| 200 g | Reis |»): Kopf und Strichzeile weg, Zellen hintereinander
+    raw = raw.replace(/^[ \t]*\|.*\|[ \t]*$/gm, l => (/^[\s|:-]+$/.test(l) || /\b(menge|zutat(en)?|einheit)\b\s*\|/i.test(l) ? "" : l.split("|").map(c => c.trim()).filter(Boolean).join(" ")));
     const url = (raw.match(/https?:\/\/[\w-]+\.[^\s<>"']+/) || [""])[0].replace(/[),.!?]+$/, "");
     const lines = raw.split("\n").map(l => cleanLine(l.replace(/https?:\/\/\S+/g, ""))).filter(l => l && !/^(link|quelle|original)\s*:\s*(\W*|\(nur wenn.*)$/i.test(l) && !/^(#[\wäöü]+\s*)+$/i.test(l));
     const out = { title: "", servings: null, active: null, total: null, diet: "", ingredients: [], steps: "", url, estimated: false };
@@ -1557,7 +1559,7 @@
       const serv = l.match(/(?:^(?:portionen|personen|für)\s*:?\s*(?:ca\.?\s*)?(\d+))|(?:(\d+)\s*(?:portionen|personen|pers\b))/i);
       const kv = l.match(/^(titel|rezept|zeit aktiv|aktive zeit|arbeitszeit|zubereitungszeit|zeit total|gesamtzeit|zeit|ernährung|hinweis)\s*:\s*(.*)$/i);
       const head = l.match(/^(?:(?:die|das|unsere)\s+)?(zutaten(?:liste)?|ingredients|einkaufsliste|schritte|zubereitung|anleitung|so geht'?s|instructions|method|directions|du brauchst|ihr braucht)\b([^:]*):?\s*(.*)$/i);
-      if (kv && part !== "steps") {
+      if (kv && (part !== "steps" || /^geschätzt\W*$/i.test(kv[2]))) { // «Hinweis: geschätzt» auch nach den Schritten
         const k = kv[1].toLowerCase(), v = kv[2].trim();
         if (/^(titel|rezept)$/.test(k)) out.title = v;
         else if (/aktiv|arbeitszeit/.test(k)) out.active = minutesIn(v);

@@ -280,4 +280,51 @@ check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s =>
   A.close(); B.close();
 }
 
+// 14. Von selbst nachsehen: App verlassen schickt Wartendes sofort, zurück in der App kommt der Stand der anderen, und gut eine
+//     Minute nach dem Speichern fällt eine überschriebene Änderung auf, ohne dass jemand die App neu öffnet.
+{
+  const A = phone("joshua"), B = phone("lukas");
+  await wait(500);
+  await A.BF_APP.pullShared(); await B.BF_APP.pullShared();
+  const hide = (w, hidden) => { Object.defineProperty(w.document, "hidden", { value: hidden, configurable: true }); w.document.dispatchEvent(new w.Event("visibilitychange")); };
+  const later = w => { const real = w.Date.now; w.Date.now = () => real() + 61000; }; // eine Minute später
+  A.BF_APP.state.plan[1].leftover_buffer = 6; A.BF_APP.savePlan();
+  hide(A, true);
+  await wait(300);
+  check(serverPlan()[1].leftover_buffer === 6, "App verlassen: die letzte Änderung geht sofort weg, nicht erst nach 1.5 s");
+  hide(B, true); hide(B, false);
+  await wait(300);
+  check(localPlan(B)[1].leftover_buffer !== 6, "Gleich wieder zurück: kein unnötiges Laden");
+  later(B);
+  let drawn = 0;
+  B.BF_APP.subscribe(() => drawn++);
+  B.document.getElementById("hofDialog").open = true; // Blatt offen
+  hide(B, false);
+  await wait(300);
+  check(localPlan(B)[1].leftover_buffer !== 6 && drawn === 0, "Mit offenem Blatt ändert sich darunter nichts");
+  B.document.getElementById("hofDialog").open = false;
+  hide(B, false);
+  await wait(400);
+  check(localPlan(B)[1].leftover_buffer === 6 && drawn > 0, "Zurück in der App: der Stand der anderen ist da, ohne Herunterziehen");
+  drawn = 0;
+  later(B);
+  hide(B, false);
+  await wait(400);
+  check(drawn === 0, "Nichts Neues: es wird nicht neu gezeichnet");
+  // Nachsehen gut eine Minute nach dem eigenen Speichern: Uhr von Hand auslösen
+  hide(A, false);
+  let check65 = null;
+  const realTimeout = A.setTimeout;
+  A.setTimeout = (fn, ms, ...x) => (ms === 65000 ? ((check65 = fn), 0) : realTimeout(fn, ms, ...x));
+  netz.staleMs = 400;
+  for (const [w, i, v] of [[A, 4, 1], [B, 5, 1]]) { w.BF_APP.state.plan[i].leftover_buffer = v; w.BF_APP.savePlan(); await w.BF_APP.pushPlanNow(); }
+  check(serverPlan()[4].leftover_buffer !== 1 && !!check65, "Überschrieben, und das Nachsehen ist vorgemerkt");
+  await wait(450);
+  netz.staleMs = 0;
+  check65();
+  await wait(500);
+  check(serverPlan()[4].leftover_buffer === 1 && serverPlan()[5].leftover_buffer === 1, "Beide Änderungen stehen von selbst wieder da");
+  A.close(); B.close();
+}
+
 finish();

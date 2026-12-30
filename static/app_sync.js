@@ -124,6 +124,7 @@
     if (b && b.updated >= updated) return;
     if (load(key, 0) === stamp) save(key, updated);
     setBase(name, updated, sent, { line: lineOf(b), before: b, sent: true });
+    catchUpSoon();
   }
   // Pro Dokument ein Speichern nach dem anderen: überholt das zweite das erste (langsames Netz), hielte die App den eigenen
   // ersten Stand für den eines anderen Handys, und kurz hin und zurück Getipptes käme falsch heraus.
@@ -207,6 +208,7 @@
         save(NEXT_KEY, state.nextDoc);
       }
       setBase("next", r.updated, sent, { week, line: lineOf(b), before: nextBase(week), sent: true });
+      catchUpSoon();
     } catch (e) {
       const theirs = conflictOf(e);
       if (!theirs || again || !Array.isArray(theirs.plan)) throw e;
@@ -410,8 +412,14 @@
   // gehen nach 0.8 s von selbst an alle, «Abgleichen» schickt sofort)
   function showSettingsState(t) { const el = $("settingsState"); if (el) el.textContent = t; }
 
-  async function pullShared() {
+  // quiet = von selbst (catchUp): zeichnet nur neu, wenn sich etwas geändert hat
+  let pulling = 0, pulledAt = 0;
+  const shown = () => JSON.stringify([state.plan, state.nextDoc, state.staples, state.members, state.bringItems, state.bringMine, state.bringSpecs, state.sentSpecs, state.boughtWeeks, load(STORE.KEYS.POPULAR_KEY, null)]);
+  async function pullShared({ quiet = false } = {}) {
     if (!connected()) return;
+    const before = quiet ? shown() : "", seq = bringSeq, bringOld = quiet && Date.now() - bringAt < BRING_FRESH_MS;
+    pulling++;
+    pulledAt = Date.now();
     try {
       const [remote, bring, vorrat, remoteNext, remoteSettings, shared, popular] = await Promise.all([
         api("/plan"), api("/bring/list"), api("/vorrat"),
@@ -461,7 +469,7 @@
         } else if (todo === "push") saveStaples();
         else if (!baseOf("vorrat")) setBase("vorrat", vorrat.updated, state.staples);
       }
-      setBringList(bring);
+      if (!bringOld && seq === bringSeq) setBringList(bring); // inzwischen gesendet: der neuere Stand gilt
       // Neue Woche, und ein anderes Handy hat sie schon geplant: dieser Plan wird zur laufenden Woche
       const promoted = remote.week && remote.week < weekKey() ? await api(`/plan/${weekKey()}`).catch(() => null) : null;
       await settled("plan");
@@ -513,11 +521,39 @@
       app.sendUnsentVotes();
       app.renderHeader();
       app.markWahl();
-      refresh();
+      if (!quiet || shown() !== before) refresh();
       setSyncStatus("Verbunden ✓", true);
     } catch (e) {
       setSyncStatus(e.message, false);
+    } finally {
+      pulling--;
     }
+  }
+
+  // Von selbst nachsehen, was die anderen geändert haben: zurück in der App, wieder Netz, und gut eine Minute nach eigenem
+  // Speichern (dann liest der Server sicher neu, und eine überschriebene Änderung kommt zurück, siehe «Überschrieben?»).
+  // Nie, während jemand tippt, zieht oder ein Blatt offen ist: dann später nochmals.
+  const CATCH_UP_MS = 65000;
+  let catchTimer = null;
+  function catchUpSoon() {
+    clearTimeout(catchTimer);
+    catchTimer = setTimeout(() => catchUp(0), CATCH_UP_MS);
+  }
+  function catchUp(minAge = 60000) {
+    if (!connected() || document.hidden || pulling || Date.now() - pulledAt < minAge) return false;
+    const el = document.activeElement;
+    if (app.dragging || app.swiping || document.querySelector("dialog[open]") || $("msheet").classList.contains("show") || (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName))) {
+      catchUpSoon();
+      return false;
+    }
+    pullShared({ quiet: true });
+    return true;
+  }
+  // App wird verlassen: was noch auf das Senden wartet, geht sofort weg (sonst erst beim nächsten Öffnen)
+  function flush() {
+    if (!connected()) return;
+    [[settingsTimer, pushSettingsNow], [state.planPushTimer, pushPlanNow], [state.nextPushTimer, pushNextNow], [state.vorratTimer, pushVorratNow]]
+      .forEach(([waiting, send]) => { if (waiting) send().catch(e => setSyncStatus(e.message, false)); });
   }
 
   // Bring!-Stand übernehmen. Vorrat, den der Bot gesetzt hat und der jetzt weg ist, wurde gekauft -> wieder da.
@@ -593,5 +629,5 @@
 
   Object.assign(app, { connected, api, rebasePlan, promoteNext, setSyncStatus, setBase, pushPlanNow, pushNextNow, pushVorratNow,
     scheduleNextPush, schedulePlanPush, syncNow, runPullSync, wgSettings, settingsChanged, pushSettingsNow,
-    applySettings, pullShared, setBringList, sentBefore, reloadBring, undoBring, forgetWgStand });
+    applySettings, pullShared, catchUp, flush, setBringList, sentBefore, reloadBring, undoBring, forgetWgStand });
 })();

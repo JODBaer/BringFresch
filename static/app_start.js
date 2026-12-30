@@ -84,12 +84,13 @@
     showTab(b.dataset.tab);
     trackTab(b.dataset.tab);
   });
-  // Zurück aus der Bring!-App: Abgehaktes und Neues gleich zeigen
+  // Zurück in der App: Stand der anderen holen; aus der Bring!-App: Abgehaktes und Neues gleich zeigen
+  window.addEventListener("online", () => app.catchUp(0));
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) return;
+    if (document.hidden) return app.flush();
     // App blieb über den Montag offen: neu laden, sonst stünde der alte Plan als neue Woche da (nicht mitten in einem Blatt)
     if (load(PLAN_WEEK_KEY, weekKey()) < weekKey() && !document.querySelector("dialog[open]")) return location.reload();
-    if (!$("tab-shop").hidden) app.reloadBring();
+    if (!app.catchUp() && !$("tab-shop").hidden) app.reloadBring();
   });
   $("repoLink").href = REPO_URL;
   // «Issue»: leeres Formular für ein neues Issue auf GitHub, die Version steht schon drin
