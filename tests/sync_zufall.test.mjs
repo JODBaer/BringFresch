@@ -5,9 +5,13 @@ import { check, netz, phone, wait, finish } from "./sync_handys.mjs";
 
 const seeds = process.argv.slice(3).map(Number);
 const OWN = [[0, 1], [2, 3], [4, 5, 6]]; // Tage pro Handy
-netz.oneByOne = true;
 
-for (const start of seeds.length ? seeds : [11]) {
+// Einmal bearbeitet der Server eins nach dem anderen, einmal alles durcheinander mit verspätetem Lesen: dann überschreibt
+// ein Handy das andere, ohne dass der Server es merkt (der Speicher kann nicht «lesen und schreiben in einem»)
+const view = x => `${x.leftover_buffer ?? ""}|${x.time || ""}|${x.in_stock ?? ""}|${x.runde ?? ""}`;
+for (const start of seeds.length ? seeds : [11]) for (const durcheinander of [false, true]) {
+  netz.oneByOne = !durcheinander;
+  netz.staleMs = durcheinander ? 300 : 0;
   let seed = start, recipes = 0;
   const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return Math.floor(seed / 0x7fffffff * n); };
   netz.offline.clear();
@@ -28,14 +32,16 @@ for (const start of seeds.length ? seeds : [11]) {
       const next = op >= 3;
       app.setWeekView(next);
       app.state.plan[day].leftover_buffer = value;
+      if (durcheinander) app.state.plan[day].time = `${10 + Math.floor(round / 60)}:${String(round % 60).padStart(2, "0")}`; // jede Änderung eindeutig
       app.savePlan();
       app.setWeekView(false);
-      want[next ? "next" : "plan"][day] = value;
+      want[next ? "next" : "plan"][day] = view(app.state.nextDoc && next ? app.state.nextDoc.plan[day] : app.state.plan[day]);
     } else if (op < 7) {
       const name = names[rnd(Math.floor(names.length / 3)) * 3 + i], st = app.state.staples.find(s => s.name === name);
       st.in_stock = value > 3;
+      if (durcheinander) st.runde = round;
       app.saveStaples();
-      want.vorrat[name] = st.in_stock;
+      want.vorrat[name] = view(st);
     } else if (op === 7) {
       const id = `c-${start}-${++recipes}`;
       app.importer.customRecipes.push({ id, title: `Rezept ${id}`, servings: 4, diet: "vegetarian", ingredients: [{ name: "Reis", amount: "300", unit: "g" }], is_custom: true });
@@ -52,17 +58,17 @@ for (const start of seeds.length ? seeds : [11]) {
     if (rnd(5) === 0) await wait(60);
   }
   netz.offline.clear();
-  for (let k = 0; k < 3; k++) { await wait(1700); for (const w of phones) await w.BF_APP.pullShared(); }
+  for (let k = 0; k < (durcheinander ? 6 : 3); k++) { await wait(1700); for (const w of phones) await w.BF_APP.pullShared(); }
 
   const lost = [];
   phones.forEach((w, i) => {
     const { state, importer } = w.BF_APP, miss = what => lost.push(`Handy ${i + 1}: ${what}`);
-    for (const d in want.plan) if (state.plan[d].leftover_buffer !== want.plan[d]) miss(`Tag ${+d + 1}`);
-    for (const d in want.next) if (state.nextDoc.plan[d].leftover_buffer !== want.next[d]) miss(`nächste Woche Tag ${+d + 1}`);
-    for (const n in want.vorrat) if (state.staples.find(s => s.name === n).in_stock !== want.vorrat[n]) miss(n);
+    for (const d in want.plan) if (view(state.plan[d]) !== want.plan[d]) miss(`Tag ${+d + 1}`);
+    for (const d in want.next) if (view(state.nextDoc.plan[d]) !== want.next[d]) miss(`nächste Woche Tag ${+d + 1}`);
+    for (const n in want.vorrat) if (view(state.staples.find(s => s.name === n)) !== want.vorrat[n]) miss(n);
     for (const id of want.rezepte) if (!importer.customRecipes.some(r => r.id === id)) miss(id);
   });
-  check(!lost.length, `Zufall ${start}: 150 Schritte auf drei Handys, ${netz.conflicts} Konflikte, nichts verloren ${lost.join(", ")}`);
+  check(!lost.length, `Zufall ${start}${durcheinander ? " (gleichzeitig, verspätetes Lesen)" : ""}: 150 Schritte auf drei Handys, ${netz.conflicts} Konflikte, nichts verloren ${lost.join(", ")}`);
   phones.forEach(w => w.close());
 }
 finish();

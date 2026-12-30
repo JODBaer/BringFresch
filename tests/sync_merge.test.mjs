@@ -238,4 +238,46 @@ check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s =>
   check(localPlan(Z).map(d => d.title).join() === weekend.map(d => d.title).join(), "Montag: ein Handy ohne die geplante Woche holt sie");
 }
 
+// 13. Zwei Handys speichern kurz nacheinander, der Server liest beim zweiten noch alt und merkt den Konflikt nicht: das zweite
+//     ersetzt das erste. Das erste Handy sieht beim nächsten Abgleich, dass sein Stand fehlt, und legt seine Änderung nochmals drauf.
+{
+  store.delete("plan:2026-W46");
+  const A = phone("joshua"), B = phone("lukas");
+  await wait(400);
+  await A.BF_APP.pushPlanNow(); await A.BF_APP.pushVorratNow(); await A.BF_APP.pushSettingsNow();
+  await B.BF_APP.pullShared(); await A.BF_APP.pullShared();
+  const before = netz.conflicts, stock = [A, B].map((w, i) => w.BF_APP.state.staples[i].name);
+  const want = stock.map((n, i) => !A.BF_APP.state.staples[i].in_stock);
+  netz.staleMs = 400;
+  for (const [i, w] of [A, B].entries()) {
+    const app = w.BF_APP;
+    app.state.plan[i].leftover_buffer = 5; app.savePlan();
+    app.state.staples[i].in_stock = want[i]; app.saveStaples();
+    app.importer.customRecipes.push({ id: `kurz-${i}`, title: `Kurz nacheinander ${i}`, servings: 4, diet: "vegetarian", ingredients: [{ name: "Reis", amount: "300", unit: "g" }], is_custom: true });
+    app.importer.saveCustomRecipes(); app.settingsChanged();
+    await app.pushPlanNow(); await app.pushVorratNow(); await app.pushSettingsNow();
+  }
+  check(netz.conflicts === before && serverPlan()[0].leftover_buffer !== 5, "Kurz nacheinander: der Server merkt nichts, das zweite Handy hat das erste ersetzt");
+  await wait(450);
+  netz.staleMs = 0;
+  for (let k = 0; k < 2; k++) { for (const w of [A, B]) await w.BF_APP.pullShared(); await wait(1700); }
+  const has = (plan, staples, recipes) => [0, 1].every(i => plan[i].leftover_buffer === 5 && staples.find(s => s.name === stock[i]).in_stock === want[i] && recipes.some(r => r.id === `kurz-${i}`));
+  check(has(serverPlan(), JSON.parse(store.get("vorrat")).staples, JSON.parse(store.get("settings")).settings.customRecipes), "Kurz nacheinander: auf dem Server stehen beide Änderungen (Plan, Vorrat, Rezepte)");
+  for (const [n, w] of [["erstes", A], ["zweites", B]]) check(has(w.BF_APP.state.plan, w.BF_APP.state.staples, w.BF_APP.importer.customRecipes), `Kurz nacheinander: ${n} Handy zeigt beide Änderungen`);
+  // zur Ruhe gekommen: weiteres Abgleichen speichert nichts mehr
+  const stamps = () => ["plan", "vorrat", "settings"].map(k => JSON.parse(store.get(k)).updated).join();
+  const still = stamps();
+  for (const w of [A, B]) await w.BF_APP.pullShared();
+  await wait(1700);
+  check(stamps() === still, "Kurz nacheinander: danach ist Ruhe, kein Hin und Her");
+  // Dasselbe an derselben Stelle: beide ändern denselben Tag, am Schluss zeigen alle dasselbe
+  netz.staleMs = 400;
+  for (const [i, w] of [A, B].entries()) { w.BF_APP.state.plan[3].leftover_buffer = i ? 6 : 1; w.BF_APP.savePlan(); await w.BF_APP.pushPlanNow(); }
+  await wait(450);
+  netz.staleMs = 0;
+  for (let k = 0; k < 2; k++) { for (const w of [A, B]) await w.BF_APP.pullShared(); await wait(1700); }
+  check(new Set([serverPlan(), A.BF_APP.state.plan, B.BF_APP.state.plan].map(p => p[3].leftover_buffer)).size === 1, "Beide ändern denselben Tag: am Schluss zeigen alle dasselbe");
+  A.close(); B.close();
+}
+
 finish();

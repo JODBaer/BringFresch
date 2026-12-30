@@ -145,7 +145,7 @@ async function route(request, env, url) {
   if (path === "/plan" && method === "PUT") {
     const data = await body(request);
     if (!Array.isArray(data.plan) || data.plan.length !== 7) throw httpError(400, "plan ungültig");
-    return putDoc(env, "plan", { week: data.week, plan: data.plan, members: data.members || [], dinnerTime: data.dinnerTime || "18:30" }, data.base);
+    return putDoc(env, "plan", { week: data.week, plan: data.plan, members: data.members || [], dinnerTime: data.dinnerTime || "18:30" }, data);
   }
 
   // Plan einer bestimmten Woche (die nächste Woche wird ab Donnerstag schon geplant)
@@ -154,7 +154,7 @@ async function route(request, env, url) {
   if (planWeek && method === "PUT") {
     const data = await body(request);
     if (!Array.isArray(data.plan) || data.plan.length !== 7) throw httpError(400, "plan ungültig");
-    return putDoc(env, `plan:${planWeek[1]}`, { week: planWeek[1], plan: data.plan, members: data.members || [], dinnerTime: data.dinnerTime || "18:30" }, data.base, { expirationTtl: 60 * 60 * 24 * 35 });
+    return putDoc(env, `plan:${planWeek[1]}`, { week: planWeek[1], plan: data.plan, members: data.members || [], dinnerTime: data.dinnerTime || "18:30" }, data, { expirationTtl: 60 * 60 * 24 * 35 });
   }
 
   // Grundvorrat der WG – Wahrheit liegt in Obsonare (Bring! sagt nur, was auf der Liste steht)
@@ -162,7 +162,7 @@ async function route(request, env, url) {
   if (path === "/vorrat" && method === "PUT") {
     const data = await body(request);
     if (!Array.isArray(data.staples) || data.staples.length > 300) throw httpError(400, "Vorrat ungültig");
-    return putDoc(env, "vorrat", { staples: data.staples }, data.base);
+    return putDoc(env, "vorrat", { staples: data.staples }, data);
   }
 
   // WG-Einstellungen für alle Handys: Mitbewohner, Znacht-Zeit, Rezept-Webseiten, eigene Rezepte (neuerer Stand gewinnt)
@@ -174,7 +174,7 @@ async function route(request, env, url) {
       || st.members.some(m => !m || typeof m.id !== "string" || typeof m.name !== "string")) throw httpError(400, "Einstellungen ungültig");
     const raw = JSON.stringify(st);
     if (raw.length > 400000) throw httpError(400, "Einstellungen zu gross");
-    const res = await putDoc(env, "settings", { settings: st }, data.base);
+    const res = await putDoc(env, "settings", { settings: st }, data);
     if (res.status === 200) await publishShared(env, st); // eigene Rezepte für alle WGs (ausser abgewählte)
     return res;
   }

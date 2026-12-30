@@ -51,31 +51,68 @@
   // Stempel mit («base»); hat inzwischen jemand gespeichert, antwortet der Server 409 mit seinem Stand.
   // ---------------------------------------------------------------------------
   const baseOf = n => load(baseKey(n), null); // { updated, data, week? }
-  const setBase = (n, updated, data, extra) => save(baseKey(n), { updated, data, ...(extra || {}) });
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // Überschrieben? Der Speicher des Servers liest bis zu 60 s alt. Speichern zwei Handys kurz nacheinander, sieht der Server
+  // den Konflikt nicht und das zweite ersetzt das erste. Darum trägt jeder Stand mit, auf welchen Ständen er aufbaut («line»,
+  // Stempel), und jedes Handy merkt sich 10 Min., was es selbst geändert hat («log»: Stempel + geänderte Teile mit Prüfzahl).
+  // Fehlt der Stempel einer eigenen Änderung in der line, ging sie verloren: dieses Handy legt sie nochmals drauf.
+  const LINE = 40, LOG_MS = 10 * 60 * 1000;
+  const lineOf = b => (b ? [...(b.line || []), b.updated].slice(-LINE) : undefined);
+  const digest = v => { const t = JSON.stringify(v) || ""; let h = 0; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; return `${t.length}.${h}`; };
+  // Ein Dokument als Teile { Schlüssel: Prüfzahl }: Tag, Artikel, Einstellung (Listen darin pro Eintrag, siehe LIST_KEYS)
+  function parts(name, data) {
+    const out = {};
+    (data || []).forEach((x, i) => {
+      if (name === "vorrat") out[stapleKey(x)] = digest(x);
+      else if (name !== "settings") out[i] = digest(x);
+      else if (LIST_KEYS[x[0]] && Array.isArray(x[1])) x[1].forEach(y => { out[`${x[0]}/${LIST_KEYS[x[0]](y)}`] = digest(y); });
+      else out[x[0]] = digest(x[1]);
+    });
+    return out;
+  }
+  // Teile, die dieses Handy geändert hat, hier noch so stehen, dem Server aber fehlen
+  function lostParts(name, b, remote, mine, theirs) {
+    const line = remote && remote.line, lost = new Set();
+    if (!b || !b.log || !Array.isArray(line) || !(remote.updated > b.updated)) return lost;
+    const m = parts(name, mine), t = parts(name, theirs), latest = {};
+    b.log.forEach(e => Object.entries(e.set).forEach(([k, v]) => { latest[k] = { v, gone: e.updated >= line[0] && !line.includes(e.updated) }; }));
+    Object.entries(latest).forEach(([k, { v, gone }]) => { if (gone && (m[k] || "") === v && (t[k] || "") !== v) lost.add(k); });
+    return lost;
+  }
+  // line = Stände, auf denen der neue aufbaut. before = bisher gemerkter Stand (fehlt beim Wochenwechsel: neue Zählung),
+  // sent = eben selbst gespeichert: was sich seit before geändert hat, kommt ins log
+  function setBase(n, updated, data, { line, before, sent, ...extra } = {}) {
+    const log = ((before && before.log) || []).filter(e => updated - e.updated < LOG_MS);
+    if (sent && before) {
+      const a = parts(n, before.data), b = parts(n, data), set = {};
+      new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => { if (a[k] !== b[k]) set[k] = b[k] || ""; });
+      if (Object.keys(set).length) log.push({ updated, set });
+    }
+    save(baseKey(n), { updated, data, ...(line ? { line } : {}), ...(log.length ? { log } : {}), ...extra });
+  }
   // Was ein Mensch an einem Tag ändert (Rezeptdaten selbst kommen aus der Datenbank und zählen nicht als Änderung)
   const dayView = d => d && [d.id, d.title, [...(d.eaters || [])].sort(), d.leftover_buffer, d.extra_guests || 0, d.time || "", !!d.empty, d.servings || 0,
     ...(d.cooked ? ["gekocht"] : [])]; // nur wenn gesetzt: so passt der gemerkte Stand älterer Versionen weiter
   const planViews = plan => (plan || []).map(dayView);
   const byIndex = (x, i) => i;
-  function merge3(base, mine, theirs, keyOf, view = x => x) {
+  function merge3(base, mine, theirs, keyOf, view = x => x, lost = null, prefix = "") {
     if (!Array.isArray(base)) return mine; // kein gemeinsamer Stand bekannt: dieses Handy gilt (wie früher)
     const b = new Map(base.map((x, i) => [keyOf(x, i), x]));
     const m = new Map(mine.map((x, i) => [keyOf(x, i), x]));
     const t = new Set(theirs.map(keyOf));
-    const changed = k => !same(m.has(k) ? view(m.get(k)) : undefined, b.get(k));
+    const changed = k => (lost && lost.has(prefix + k)) || !same(m.has(k) ? view(m.get(k)) : undefined, b.get(k));
     const out = [];
     theirs.forEach((x, i) => { const k = keyOf(x, i); if (!changed(k)) out.push(x); else if (m.has(k)) out.push(m.get(k)); });
     mine.forEach((x, i) => { const k = keyOf(x, i); if (!t.has(k) && changed(k)) out.push(x); }); // hier neu (oder dort gelöscht, hier geändert)
     return out;
   }
   // "take" = Stand des Servers übernehmen · "push" = meinen senden · "merge" = zusammenführen · "" = gleich
-  function syncCase(b, localStamp, remoteStamp) {
+  function syncCase(b, localStamp, remoteStamp, lost) {
     if (!b) return remoteStamp > localStamp ? "take" : localStamp > remoteStamp ? "push" : ""; // Handy ohne gemerkten Stand: wie früher
     // «Server geändert» heisst: sein Stempel ist NEUER als der gemerkte. Ein älterer Stempel ist kein fremder Stand,
     // sondern ein verspätetes Lesen (der Speicher des Servers liefert kurz nach dem Speichern noch den alten Stand)
     // und wird nie übernommen. Beide Stempel stammen vom Server – Handy-Uhren spielen keine Rolle.
-    const dirty = localStamp !== b.updated, moved = remoteStamp > b.updated;
+    const dirty = localStamp !== b.updated || !!(lost && lost.size), moved = remoteStamp > b.updated;
     return dirty && moved ? "merge" : dirty ? "push" : moved ? "take" : "";
   }
   // Nach dem Senden: gemerkt wird, was gesendet wurde – nicht, was inzwischen auf dem Handy steht. Hat jemand während des
@@ -86,7 +123,7 @@
     const b = baseOf(name);
     if (b && b.updated >= updated) return;
     if (load(key, 0) === stamp) save(key, updated);
-    setBase(name, updated, sent);
+    setBase(name, updated, sent, { line: lineOf(b), before: b, sent: true });
   }
   // Pro Dokument ein Speichern nach dem anderen: überholt das zweite das erste (langsames Netz), hielte die App den eigenen
   // ersten Stand für den eines anderen Handys, und kurz hin und zurück Getipptes käme falsch heraus.
@@ -106,7 +143,7 @@
     try {
       const r = await api("/plan", {
         method: "PUT",
-        body: { week: weekKey(), plan: currentPlan(), members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), ...(b ? { base: b.updated } : {}) }
+        body: { week: weekKey(), plan: currentPlan(), members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), ...(b ? { base: b.updated, line: lineOf(b) } : {}) }
       });
       landed("plan", PLAN_UPDATED_KEY, stamp, r.updated, sent);
     } catch (e) {
@@ -134,15 +171,17 @@
     const b = baseOf("plan"), n = baseOf("next");
     if (!b || !n || n.week !== doc.week) return false;
     setBase("plan", b.updated, n.data);
-    save(PLAN_UPDATED_KEY, doc.updated === n.updated ? b.updated : Date.now());
+    save(PLAN_UPDATED_KEY, doc.updated === n.updated ? b.updated : app.stamp());
     return true;
   }
+  // (nur innerhalb derselben Woche)
+  const planLost = (b, remote, theirs) => (remote.week === weekKey() ? lostParts("plan", b, remote, planViews(currentPlan()), planViews(theirs)) : null);
   function mergePlan(remote) {
     if (!newer("plan", remote)) return;
     const theirs = weekPlanOf(remote), b = baseOf("plan");
-    setCurrentPlan(merge3(b && b.data, currentPlan(), theirs, byIndex, dayView));
-    setBase("plan", remote.updated, planViews(theirs));
-    save(PLAN_UPDATED_KEY, Date.now());
+    setCurrentPlan(merge3(b && b.data, currentPlan(), theirs, byIndex, dayView, planLost(b, remote, theirs)));
+    setBase("plan", remote.updated, planViews(theirs), { line: remote.line, before: b });
+    save(PLAN_UPDATED_KEY, app.stamp());
   }
   // Nächste Woche noch nie abgeglichen: gemeinsamer Stand ist die leere Woche. So führen zwei Handys, die gleichzeitig zu
   // planen beginnen, ihre Tage zusammen, statt dass das zweite die Woche des ersten ersetzt.
@@ -156,18 +195,18 @@
     clearTimeout(state.nextPushTimer);
     state.nextPushTimer = null;
     if (!state.nextDoc) return;
-    const { week, updated: stamp } = state.nextDoc, sent = copyOf(planViews(state.nextDoc.plan));
+    const { week, updated: stamp } = state.nextDoc, sent = copyOf(planViews(state.nextDoc.plan)), b = nextBase(week);
     try {
       const r = await api(`/plan/${week}`, {
         method: "PUT",
-        body: { plan: state.nextDoc.plan, members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), base: nextBase(week).updated }
+        body: { plan: state.nextDoc.plan, members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), base: b.updated, line: lineOf(b) }
       });
       if (nextBase(week).updated >= r.updated) return;
       if (state.nextDoc && state.nextDoc.week === week && state.nextDoc.updated === stamp) {
         state.nextDoc.updated = r.updated;
         save(NEXT_KEY, state.nextDoc);
       }
-      setBase("next", r.updated, sent, { week });
+      setBase("next", r.updated, sent, { week, line: lineOf(b), before: nextBase(week), sent: true });
     } catch (e) {
       const theirs = conflictOf(e);
       if (!theirs || again || !Array.isArray(theirs.plan)) throw e;
@@ -176,13 +215,14 @@
       refresh();
     }
   }
+  const nextLost = (b, remote, theirs) => lostParts("next", b, remote, planViews(state.nextDoc.plan), planViews(theirs));
   function mergeNext(remote) {
     const b = nextBase(state.nextDoc.week);
     if (remote.updated <= b.updated) return;
     const theirs = normalizeWeek(remote.plan);
-    state.nextDoc = { week: state.nextDoc.week, plan: merge3(b.data, state.nextDoc.plan, theirs, byIndex, dayView), updated: Date.now() };
+    state.nextDoc = { week: state.nextDoc.week, plan: merge3(b.data, state.nextDoc.plan, theirs, byIndex, dayView, nextLost(b, remote, theirs)), updated: app.stamp() };
     save(NEXT_KEY, state.nextDoc);
-    setBase("next", remote.updated, planViews(theirs), { week: state.nextDoc.week });
+    setBase("next", remote.updated, planViews(theirs), { week: state.nextDoc.week, line: remote.line, before: b });
     if (state.viewNext) state.plan = state.nextDoc.plan;
   }
   const stapleKey = st => String(st.name).toLowerCase();
@@ -192,7 +232,7 @@
     state.vorratTimer = null;
     const b = baseOf("vorrat"), sent = copyOf(state.staples), stamp = load(VORRAT_UPDATED_KEY, 0);
     try {
-      const r = await api("/vorrat", { method: "PUT", body: { staples: state.staples, ...(b ? { base: b.updated } : {}) } });
+      const r = await api("/vorrat", { method: "PUT", body: { staples: state.staples, ...(b ? { base: b.updated, line: lineOf(b) } : {}) } });
       landed("vorrat", VORRAT_UPDATED_KEY, stamp, r.updated, sent);
     } catch (e) {
       const theirs = conflictOf(e);
@@ -205,10 +245,10 @@
   function mergeVorrat(remote) {
     if (!newer("vorrat", remote)) return;
     const b = baseOf("vorrat");
-    state.staples = merge3(b && b.data, state.staples, remote.staples, stapleKey);
+    state.staples = merge3(b && b.data, state.staples, remote.staples, stapleKey, undefined, lostParts("vorrat", b, remote, state.staples, remote.staples));
     save(KEYS.staples, state.staples);
-    setBase("vorrat", remote.updated, remote.staples);
-    save(VORRAT_UPDATED_KEY, Date.now());
+    setBase("vorrat", remote.updated, remote.staples, { line: remote.line, before: b });
+    save(VORRAT_UPDATED_KEY, app.stamp());
   }
   function scheduleNextPush() {
     if (!connected()) return;
@@ -294,7 +334,7 @@
     return { members: state.members, dinnerTime: load(DINNER_KEY, "18:30"), recipeSites: state.mySites, favMarkets: load(STORE.KEYS.FAV_KEY, []), marketsMapUrl: load(STORE.KEYS.MAPS_URL_KEY, ""), customRecipes: importer.customRecipes };
   }
   function settingsChanged() {
-    save(SETTINGS_UPDATED_KEY, Date.now());
+    save(SETTINGS_UPDATED_KEY, app.stamp());
     showSettingsState("Wird gesendet …");
     clearTimeout(settingsTimer);
     settingsTimer = setTimeout(pushSettingsNow, 800);
@@ -308,14 +348,14 @@
       const b = baseOf("settings");
       let updated, sent = copyOf(wgSettings()), stamp = load(SETTINGS_UPDATED_KEY, 0);
       try {
-        ({ updated } = await api("/settings", { method: "PUT", body: { settings: sent, ...(b ? { base: b.updated } : {}) } }));
+        ({ updated } = await api("/settings", { method: "PUT", body: { settings: sent, ...(b ? { base: b.updated, line: lineOf(b) } : {}) } }));
       } catch (e) {
         const theirs = conflictOf(e);
         if (!theirs || !theirs.settings) throw e;
         mergeSettings(theirs); // jemand war schneller: zusammenführen und nochmals senden
         sent = copyOf(wgSettings());
         stamp = load(SETTINGS_UPDATED_KEY, 0);
-        ({ updated } = await api("/settings", { method: "PUT", body: { settings: sent, base: theirs.updated } }));
+        ({ updated } = await api("/settings", { method: "PUT", body: { settings: sent, base: theirs.updated, line: lineOf(baseOf("settings")) } }));
       }
       landed("settings", SETTINGS_UPDATED_KEY, stamp, updated, Object.entries(sent));
       settingsServer = true;
@@ -329,17 +369,18 @@
   }
   // Listen in den Einstellungen einzeln zusammenführen: erfassen zwei gleichzeitig je ein Rezept, bleiben beide
   const LIST_KEYS = { members: x => x.id, customRecipes: x => String(x.id), recipeSites: x => x.url, favMarkets: x => x };
+  const settingsLost = (b, remote) => lostParts("settings", b, remote, Object.entries(wgSettings()), Object.entries(remote.settings));
   function mergeSettings(remote) {
     if (!newer("settings", remote)) return;
-    const b = baseOf("settings");
-    const merged = Object.fromEntries(merge3(b && b.data, Object.entries(wgSettings()), Object.entries(remote.settings), e => e[0]));
+    const b = baseOf("settings"), lost = settingsLost(b, remote);
+    const merged = Object.fromEntries(merge3(b && b.data, Object.entries(wgSettings()), Object.entries(remote.settings), e => e[0], undefined, lost));
     const mine = wgSettings(), before = b && Object.fromEntries(b.data || []);
     if (before) Object.entries(LIST_KEYS).forEach(([k, keyOf]) => {
-      if (Array.isArray(mine[k]) && Array.isArray(remote.settings[k])) merged[k] = merge3(before[k] || [], mine[k], remote.settings[k], keyOf);
+      if (Array.isArray(mine[k]) && Array.isArray(remote.settings[k])) merged[k] = merge3(before[k] || [], mine[k], remote.settings[k], keyOf, undefined, lost, `${k}/`);
     });
     applySettings(merged);
-    setBase("settings", remote.updated, Object.entries(remote.settings));
-    save(SETTINGS_UPDATED_KEY, Date.now());
+    setBase("settings", remote.updated, Object.entries(remote.settings), { line: remote.line, before: b });
+    save(SETTINGS_UPDATED_KEY, app.stamp());
   }
   function applySettings(st) {
     if (Array.isArray(st.members) && st.members.length) {
@@ -389,11 +430,11 @@
       if (remoteSettings) {
         settingsServer = true;
         await settled("settings");
-        const todo = remoteSettings.settings ? syncCase(baseOf("settings"), load(SETTINGS_UPDATED_KEY, 0), remoteSettings.updated) : "push";
+        const todo = remoteSettings.settings ? syncCase(baseOf("settings"), load(SETTINGS_UPDATED_KEY, 0), remoteSettings.updated, settingsLost(baseOf("settings"), remoteSettings)) : "push";
         if (todo === "take") {
           applySettings(remoteSettings.settings);
           save(SETTINGS_UPDATED_KEY, remoteSettings.updated);
-          setBase("settings", remoteSettings.updated, Object.entries(wgSettings()));
+          setBase("settings", remoteSettings.updated, Object.entries(wgSettings()), { line: remoteSettings.line, before: baseOf("settings") });
           showSettingsState("Aktuell ✓");
         } else if (todo === "merge") {
           mergeSettings(remoteSettings);
@@ -408,12 +449,12 @@
       // Grundvorrat: hat der Server noch keinen, bekommt er unseren
       {
         await settled("vorrat");
-        const todo = Array.isArray(vorrat.staples) ? syncCase(baseOf("vorrat"), load(VORRAT_UPDATED_KEY, 0), vorrat.updated) : "push";
+        const todo = Array.isArray(vorrat.staples) ? syncCase(baseOf("vorrat"), load(VORRAT_UPDATED_KEY, 0), vorrat.updated, lostParts("vorrat", baseOf("vorrat"), vorrat, state.staples, vorrat.staples)) : "push";
         if (todo === "take") {
           state.staples = vorrat.staples;
           save(KEYS.staples, state.staples);
           save(VORRAT_UPDATED_KEY, vorrat.updated);
-          setBase("vorrat", vorrat.updated, vorrat.staples);
+          setBase("vorrat", vorrat.updated, vorrat.staples, { line: vorrat.line, before: baseOf("vorrat") });
         } else if (todo === "merge") {
           mergeVorrat(vorrat);
           saveStaples();
@@ -429,19 +470,19 @@
         // (älter als der gemerkte Stand = verspätetes Lesen, siehe syncCase.) Was dieses Handy diese Woche schon selbst geändert hat, bleibt (merge3); ohne gemerkten Stand gilt der geplante Plan ganz
         const theirs = normalizeWeek(promoted.plan);
         setCurrentPlan(b0 ? merge3(b0.data, currentPlan(), theirs, byIndex, dayView) : theirs);
-        save(PLAN_UPDATED_KEY, Date.now());
+        save(PLAN_UPDATED_KEY, app.stamp());
         setBase("plan", remote.updated, planViews(theirs));
         await pushPlanNow();
         toast("Neue Woche: euer geplanter Plan gilt jetzt");
       } else if (remote.plan) {
-        const todo = syncCase(baseOf("plan"), localUpdated, remote.updated);
+        const todo = syncCase(b0, localUpdated, remote.updated, planLost(b0, remote, weekPlanOf(remote)));
         if (todo === "take") {
           if (!settingsServer && Array.isArray(remote.members) && remote.members.length) state.members = remote.members;
           const theirs = weekPlanOf(remote);
           setCurrentPlan(theirs);
           save(KEYS.members, state.members);
           save(PLAN_UPDATED_KEY, remote.updated);
-          setBase("plan", remote.updated, planViews(theirs));
+          setBase("plan", remote.updated, planViews(theirs), { line: remote.line, before: remote.week === weekKey() ? b0 : null });
           app.renderMembers();
           toast("Wochenplan der WG geladen");
         } else if (todo === "merge") {
@@ -456,11 +497,11 @@
       await settled("next");
       const localNext = state.nextDoc && state.nextDoc.week === nextWeekKey() ? state.nextDoc.updated || 0 : 0;
       if (remoteNext && Array.isArray(remoteNext.plan)) {
-        const todo = localNext ? syncCase(nextBase(nextWeekKey()), localNext, remoteNext.updated) : "take";
+        const todo = localNext ? syncCase(nextBase(nextWeekKey()), localNext, remoteNext.updated, nextLost(nextBase(nextWeekKey()), remoteNext, normalizeWeek(remoteNext.plan))) : "take";
         if (todo === "take") {
           state.nextDoc = { week: nextWeekKey(), plan: normalizeWeek(remoteNext.plan), updated: remoteNext.updated };
           save(NEXT_KEY, state.nextDoc);
-          setBase("next", remoteNext.updated, planViews(state.nextDoc.plan), { week: state.nextDoc.week });
+          setBase("next", remoteNext.updated, planViews(state.nextDoc.plan), { week: state.nextDoc.week, line: remoteNext.line, before: nextBase(state.nextDoc.week) });
           if (state.viewNext) state.plan = state.nextDoc.plan;
         } else if (todo === "merge") {
           mergeNext(remoteNext);

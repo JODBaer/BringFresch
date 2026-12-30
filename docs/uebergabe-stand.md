@@ -6,7 +6,7 @@ Ein neuer Chat startet von hier aus, ohne einen alten Chat zu öffnen.
 
 - **Bei der WG:** seit v1.24.0 (29.12. abends freigegeben) der Umzug auf `obsonare.pages.dev` (PR 110), 13 % weniger (PR 118) und einfacher bedienen (PR 119). Danach nur Fehlerbehebungen, sie gehen nach den Tests von selbst zur WG.
 - **Nacht 29./30.12.:** Fehler gesucht und behoben (PR 122 bis 126): Abgleich zwischen Handys, Einkauf und Vorrat, Plan und Wochenwahl, Rezepttext einlesen. Neue Tests: `sync_zufall.test.mjs` (drei Handys, Zufall) und `jahreswechsel.test.mjs`.
-- **Offen, selten:** Speichern zwei Handys im selben Augenblick, kann eine Änderung verloren gehen. Cloudflare KV kann nicht unteilbar lesen und schreiben; ganz weg ginge es nur mit einem Durable Object. Erst bauen, wenn es der WG wirklich passiert.
+- **Zwei Handys kurz nacheinander** (30.12.): Cloudflare KV liest bis zu 60 s alt, darum ersetzte das zweite Speichern manchmal still das erste. Jetzt trägt jeder Stand seine Vorgänger mit (`line`), das überschriebene Handy merkt es beim nächsten Abgleich und legt seine Änderung nochmals drauf (`lostParts` in `app_sync.js`). Grenze: Dieses Handy muss die App nochmals öffnen. Ändern zwei dieselbe Stelle, gilt eine der beiden Änderungen.
 - Der Tag `v1.23.2` fehlt (nur Doku, PR 117): ausgeliefert, aber GitHub lehnte den Tag ab, weil inzwischen ein Workflow auf `main` geändert war. Kein Handlungsbedarf.
 - **Offene Issues und PRs:** am 30.12. keine. Aktuelles immer auf GitHub nachsehen.
 

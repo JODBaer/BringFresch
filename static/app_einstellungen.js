@@ -290,7 +290,7 @@
       save(app.KEYS.plan, state.plan);
       return app.afterWho();
     }
-    save(SETTINGS_UPDATED_KEY, Date.now());
+    save(SETTINGS_UPDATED_KEY, app.stamp());
     await app.pushSettingsNow();
     savePlan();
     app.afterWho();
