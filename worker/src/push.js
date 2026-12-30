@@ -125,8 +125,11 @@ export async function pushRoute(request, env, path, url) {
     const doc = await loadSubs(env);
     const old = doc.subs.find(s => s.id === id);
     const entry = { id, member, endpoint, p256dh: keys.p256dh, auth: keys.auth, prefs: cleanPrefs(prefs), sentMarket: old ? old.sentMarket || null : null };
-    doc.subs = [...doc.subs.filter(s => s.id !== id && s.endpoint !== endpoint), entry].slice(-MAX_SUBS);
-    await env.WG.put("push", JSON.stringify(doc));
+    // unverändert (die App meldet sich alle paar Tage wieder): nichts schreiben
+    if (JSON.stringify(old) !== JSON.stringify(entry)) {
+      doc.subs = [...doc.subs.filter(s => s.id !== id && s.endpoint !== endpoint), entry].slice(-MAX_SUBS);
+      await env.WG.put("push", JSON.stringify(doc));
+    }
     await indexWg(env, true);
     return json({ ok: true });
   }
@@ -181,15 +184,15 @@ export async function weekPushInfo(env, week) {
 const members = async env => (((await env.WG.get("settings", "json")) || {}).settings || {}).members || ((await env.WG.get("plan", "json")) || {}).members || [];
 
 // Nach einer Stimme (PUT /week/:week/vote/:member): nur die erste Stimme pro Person und Woche meldet sich
-export async function afterVote(env, week, member, likes) {
-  if (!likes.length) return;
+export async function afterVote(env, week, member, vote) {
+  if (!vote.likes.length) return;
   const seen = (await env.WG.get(`week:${week}:notified`, "json")) || {};
   if (seen[member]) return;
   seen[member] = true;
   await env.WG.put(`week:${week}:notified`, JSON.stringify(seen), { expirationTtl: 60 * 60 * 24 * 21 });
   const doc = await loadSubs(env);
   if (!doc.subs.length) return;
-  const { votes } = await getWeek(env, week);
+  const { votes } = await getWeek(env, week, { [member]: vote });
   const msg = C.voteMessage(await members(env), votes, member, week);
   const targets = doc.subs.filter(s => s.prefs.voted !== false && (msg.all || s.member !== member));
   await later(env, deliver(env, doc, targets, { title: msg.title, body: msg.body, tag: `wahl-${week}`, open: "wahl" }));
