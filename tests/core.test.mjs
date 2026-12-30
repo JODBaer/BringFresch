@@ -275,6 +275,8 @@ check(C.stapleUse(oel, wplan) === 2 && C.stapleUse(mehl, wplan) === 0, "diese Wo
   const di10 = new Date(2026, 10, 10, 10, 0), di19 = new Date(2026, 10, 10, 19, 0);
   const hof = "Mo-Fr 08:00-12:00,14:00-18:30; Sa 08:00-12:00; PH off";
   check(C.openState(hof, di10).text === "offen bis 12:00" && C.openState(hof, di10).open, "Hofladen Di 10 Uhr: offen bis 12:00");
+  check(["Tu 08:00-12:00; SH off", "Mo-Su 08:00-12:00; PH open", "Apr-Nov Tu 08:00-12:00, PH unknown", '24/7 "ohne Schild"'].every(oh => (C.openState(oh, di10) || {}).open), "Zusätze zu Ferien, Feiertagen und Bemerkungen: die Zeiten gelten trotzdem");
+  check(C.openState('"Verkauf nur im Sommer"', di10) === null, "nur eine Bemerkung: Zeiten unbekannt");
   check(C.openState(hof, new Date(2026, 10, 10, 12, 30)).text === "öffnet 14:00", "Mittagspause: öffnet 14:00");
   check(C.openState(hof, di19).text === "öffnet morgen 8:00", "abends: öffnet morgen");
   check(C.hoursText(hof, di10) === "Mo–Fr 8:00–12:00, 14:00–18:30 · Sa 8:00–12:00", `Wochentext: ${C.hoursText(hof, di10)}`);

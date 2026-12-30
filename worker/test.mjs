@@ -474,7 +474,11 @@ check(viaSrc.some(x => x.title === "Allmen-Rösti" && x.id === "x-allmen-custom-
   check((await neu({ name: "Neuhof", pin: "1" })).status === 400 && (await neu({ name: "!!", pin: "4711" })).status === 400, "neue WG: zu kurzer PIN / leerer Name abgelehnt");
   check((await neu({ name: "sonnenhöf", pin: "4711" })).status === 409 && (await neu({ name: "Allmen", pin: "4711" })).status === 409, "neue WG: vergebener oder reservierter Name -> 409");
   const id = "d".repeat(64);
+  const readAs = KV.get, missed = [];
+  KV.get = async (k, t) => { if (!store.has(k)) missed.push(k); return readAs(k, t); };
   r = await neu({ name: "Neuhof", pin: "4711", invite: { id, iv: "iv", box: "box" } });
+  KV.get = readAs;
+  check(!missed.includes("wgs:neuhof"), "neue WG: vorher nicht einzeln gelesen (KV merkt sich sonst 60 s «gibt es nicht», der Link geht dann nicht)");
   check(r.status === 200 && (await r.json()).slug === "neuhof" && !store.get("wgs:neuhof").includes("4711"), "neue WG angelegt, PIN nur als Hash");
   check((await call("/wg", { wg: "Neuhof", pin: "4711" })).status === 200 && (await call("/wg", { wg: "Neuhof", pin: "4712" })).status === 401, "neue WG: Anmelden geht nur mit ihrem PIN");
   check((await (await call(`/join/${id}`, { pin: null })).json()).wg === "neuhof", "neue WG: erste Einladung führt in die neue WG");

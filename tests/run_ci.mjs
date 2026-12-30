@@ -37,6 +37,7 @@ export function changedFiles() {
 export const needsUi = files => !files || files.some(f => /^static\/|^tests\/ui_e2e\.mjs$|^worker\/src\//.test(f));
 // Umzugsseite der alten Adresse: eigene Dateien + was die Einladung dahinter ausmacht
 export const needsUmzug = files => !files || files.some(f => /^umzug\/|^tools\/build_umzug\.mjs$|^tests\/umzug\.test\.mjs$|^static\/app_einladen\.js$|^worker\/src\/(einladung|http)\.js$/.test(f));
+export const needsOffline = files => !files || files.some(f => /^static\/(sw\.js|index\.html|app_einstellungen\.js|app_start\.js)$|^tests\/offline\.test\.mjs$/.test(f));
 export const needsLayout = files => !files || files.some(f => /^static\/(app\.css|index\.html|app\.js|app_plan\.js|app_theme\.js)$|^tests\/layout_check\.mjs$/.test(f));
 
 const results = []; // [name, ok, sekunden, wiederholt]
@@ -103,6 +104,8 @@ if (!args.includes("--no-layout")) {
   else skippedNotes.push("Layout: kein CSS/HTML/Plan geändert");
 }
 if (!args.includes("--no-ui")) {
+  if (needsOffline(files)) step("Offline und Aktualisieren (Browser)", node, ["offline.test.mjs"], { retry: true });
+  else skippedNotes.push("Offline: sw.js und Aktualisieren nicht geändert");
   if (needsUmzug(files)) step("Umzug auf obsonare.pages.dev (Browser)", node, ["umzug.test.mjs", ...shotArg], { retry: true });
   else skippedNotes.push("Umzug: Umzugsseite und Einladung nicht geändert");
   if (!PR) step("UI wie ein Mensch (Browser, alle Abläufe)", node, ["ui_e2e.mjs", ...shotArg], { retry: true });

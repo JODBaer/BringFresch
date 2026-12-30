@@ -57,16 +57,25 @@ self.addEventListener('activate', (event) => {
 // Network-First: immer das Neueste laden, offline aus dem Cache. Bei schwachem Empfang (keine Antwort nach
 // SLOW_MS) kommt die Seite sofort aus dem Cache; das Netz lädt im Hintergrund weiter und füllt den Cache.
 // Nur Dateien der eigenen Seite cachen (keine Sync-Aufrufe an den Worker).
+// Seiten: «?open=wahl» (Meldung angetippt) ist dieselbe Seite; eine umgeleitete Antwort (Cloudflare: rechtliches.html ->
+// rechtliches) nimmt der Browser als Seite nur ohne den Vermerk «umgeleitet».
+async function fromCache(request) {
+  const page = request.mode === 'navigate';
+  const hit = await caches.match(request, { ignoreSearch: page });
+  return hit && page && hit.redirected ? new Response(await hit.blob(), { status: hit.status, headers: hit.headers }) : hit;
+}
 const SLOW_MS = 2500;
 let slowUntil = 0; // war gerade eine Antwort zu langsam, kommen die nächsten Dateien (30 s lang) direkt aus dem Cache
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  if (new URL(event.request.url).origin !== self.location.origin) return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.searchParams.has('v')) return; // «neue Version?» (app.js?v=…): immer vom Netz, nie speichern – sonst liegt nach jedem Start eine Kopie mehr da
 
   // no-cache: beim Server nachfragen (ETag, kostet fast nichts). Ohne das lieferte der Browser-Cache bis 10 Min. lang
   // die alte app.js, obwohl «Neue Version» schon die neue sah -> «Laden» drehte im Kreis (19.11., 1.14.0 -> 1.14.1).
   const net = fetch(event.request, { cache: 'no-cache' }).then((response) => {
-    if (response && response.status === 200) {
+    if (response && response.status === 200 && !url.search) {
       const clone = response.clone();
       caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
     }
@@ -74,11 +83,11 @@ self.addEventListener('fetch', (event) => {
   });
   event.waitUntil(net.catch(() => {}));
   event.respondWith((async () => {
-    const cached = await caches.match(event.request);
+    const cached = await fromCache(event.request);
     try {
       if (cached && Date.now() < slowUntil) return cached;
       const first = await Promise.race([net, new Promise((r) => setTimeout(r, SLOW_MS, null))]);
-      if (first) return first;
+      if (first) return cached && first.status >= 500 ? cached : first; // Server gestört: lieber die gespeicherte Seite
       slowUntil = Date.now() + 30000;
       return cached || net;
     } catch (e) {

@@ -1168,7 +1168,7 @@
   }
   const ohMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
   function parseHours(oh) {
-    const s = String(oh || "").trim();
+    const s = String(oh || "").replace(/(\S)\s*"[^"]*"\s*$/, "$1").trim(); // Bemerkung am Schluss weg
     if (!s) return null;
     if (s === "24/7") return [{ months: null, days: new Set([0, 1, 2, 3, 4, 5, 6]), spans: [[0, 1440]] }];
     const rules = [];
@@ -1176,6 +1176,7 @@
     const parts = s.replace(new RegExp(`(\\d)\\s*,\\s*(?=${DAY}\\b)`, "g"), "$1; ").split(/\s*(?:;|\|\|)\s*/).filter(Boolean);
     const MONS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
     for (let part of parts) {
+      if (/^(PH|SH)\s+(off|closed|open|unknown)$/.test(part)) continue; // nur Feiertage oder Schulferien
       // Tagesgenauer Zeitraum vorne: «2026 Oct 31-2027 Mar 25 off» (mit Jahr = einmalig, z.B. Winterpause) oder «Mar 28 - Oct 24 Sa …» (jedes Jahr)
       let range = null;
       const dr = part.match(new RegExp(`^(?:(\\d{4})\\s+)?(${MONS})\\s+(\\d{1,2})\\s*-\\s*(?:(\\d{4})\\s+)?(${MONS})\\s+(\\d{1,2})\\s*:?\\s*(.*)$`));
