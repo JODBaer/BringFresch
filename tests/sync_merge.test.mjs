@@ -256,6 +256,7 @@ check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s =>
     app.importer.customRecipes.push({ id: `kurz-${i}`, title: `Kurz nacheinander ${i}`, servings: 4, diet: "vegetarian", ingredients: [{ name: "Reis", amount: "300", unit: "g" }], is_custom: true });
     app.importer.saveCustomRecipes(); app.settingsChanged();
     await app.pushPlanNow(); await app.pushVorratNow(); await app.pushSettingsNow();
+    await wait(5); // «nacheinander»: in derselben Millisekunde entscheidet der Bruchteil im Stempel, wer als später gilt
   }
   check(netz.conflicts === before && serverPlan()[0].leftover_buffer !== 5, "Kurz nacheinander: der Server merkt nichts, das zweite Handy hat das erste ersetzt");
   await wait(450);
@@ -272,7 +273,7 @@ check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s =>
   check(stamps() === still, "Kurz nacheinander: danach ist Ruhe, kein Hin und Her");
   // Dasselbe an derselben Stelle: beide ändern denselben Tag, am Schluss zeigen alle dasselbe
   netz.staleMs = 400;
-  for (const [i, w] of [A, B].entries()) { w.BF_APP.state.plan[3].leftover_buffer = i ? 6 : 1; w.BF_APP.savePlan(); await w.BF_APP.pushPlanNow(); }
+  for (const [i, w] of [A, B].entries()) { w.BF_APP.state.plan[3].leftover_buffer = i ? 6 : 1; w.BF_APP.savePlan(); await w.BF_APP.pushPlanNow(); await wait(5); }
   await wait(450);
   netz.staleMs = 0;
   for (let k = 0; k < 2; k++) { for (const w of [A, B]) await w.BF_APP.pullShared(); await wait(1700); }
@@ -317,7 +318,7 @@ check(svEnd.find(s => /Senf/.test(s.name)).in_stock === false && svEnd.find(s =>
   const realTimeout = A.setTimeout;
   A.setTimeout = (fn, ms, ...x) => (ms === 65000 ? ((check65 = fn), 0) : realTimeout(fn, ms, ...x));
   netz.staleMs = 400;
-  for (const [w, i, v] of [[A, 4, 1], [B, 5, 1]]) { w.BF_APP.state.plan[i].leftover_buffer = v; w.BF_APP.savePlan(); await w.BF_APP.pushPlanNow(); }
+  for (const [w, i, v] of [[A, 4, 1], [B, 5, 1]]) { w.BF_APP.state.plan[i].leftover_buffer = v; w.BF_APP.savePlan(); await w.BF_APP.pushPlanNow(); await wait(5); }
   check(serverPlan()[4].leftover_buffer !== 1 && !!check65, "Überschrieben, und das Nachsehen ist vorgemerkt");
   await wait(450);
   netz.staleMs = 0;
