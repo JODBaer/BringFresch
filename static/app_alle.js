@@ -1,5 +1,5 @@
 // Obsonare – Reiter Rezepte = «Alle Rezepte» (Joshua 14.11. / 25.11., Entwurf docs/design/review-2511-entwurf.html):
-// kleine Memory-Karten (3 pro Zeile), Abschnitte ausklappbar (6 Karten, «Alle zeigen»), Ordnen (pro Handy gemerkt),
+// kleine Memory-Karten (2 pro Zeile), Abschnitte ausklappbar (6 Karten, «Alle zeigen»), Ordnen (pro Handy gemerkt),
 // Karte antippen = umdrehen, Tag Mo–So = einplanen. Grundrezepte haben das Add-on «Saison» (Gemüse vom Monat, antippen = wechseln).
 // «+ Einfügen» öffnet das Blatt mit Foto, Text, Von Hand (app_einlesen.js), Link und Rezeptseiten (app_rezepte.js).
 // Teil der App (Aufbau und Namensraum BF_APP: siehe Kopf von app.js).
@@ -52,7 +52,7 @@
     const n = r.is_leftovers ? 0 : CORE.ingredientCount(r); // ohne Salz/Pfeffer/Öl/Wasser (Plan Schritt 0: «6 Zutaten · 25 Min.»)
     return `${r.is_leftovers ? "♻️" : r.quick ? "⚡" : DIET_LABEL[r.diet] || "Vegi"}${n ? ` · ${n} Zutaten` : ""} · ${a}′${t > a ? ` · ${t}′ total` : ""}`;
   }
-  // Umgedrehte Karte = eine ganze Zeile breit (Joshua 29.12.: auf der kleinen Kachel hatte die Rückseite keinen Platz).
+  // Umdrehen: Karte behält Grösse und Platz (Joshua 30.12.).
   // box = Liste, card = Karte die aufgeht (null = alle zu). Nur Klassen umschalten, damit man die Drehung sieht.
   function openCard(box, card) {
     box.querySelectorAll(".vcard").forEach(c => {
@@ -63,10 +63,11 @@
     });
     if (card && card.scrollIntoView) card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-  const backHead = r => `<span class="ab-t">${esc(r.title)}</span><span class="ab-m">${esc(cardMeta(r))}</span>`;
+  const longT = r => (r.title.length > 40 ? " long" : "");
+  const backHead = r => `<span class="ab-t${longT(r)}">${esc(r.title)}</span><span class="ab-m">${esc(cardMeta(r))}</span>`;
   // Zutaten kurz (Menü-Blatt, weitere Rezepte der Wochenwahl): hilft beim Entscheiden
   const backIngs = r => `<span class="ab-i">${esc((r.ingredients || []).map(i => app.CORE.cleanIngredient(i.name)).map(n => (n && n.name) || n).join(", "))}</span>`;
-  const goLink = r => { const h = recipeHref(r); return h ? `<a class="ab-go" href="${esc(h)}" target="_blank" rel="noopener" title="${esc(recipeLinkLabel(r))}">🌐 Rezept</a>` : ""; };
+  const goLink = r => { const h = recipeHref(r); return h ? `<a class="ab-go" href="${esc(h)}" target="_blank" rel="noopener" title="${esc(recipeLinkLabel(r))}" aria-label="${esc(recipeLinkLabel(r))}">🌐<span class="go-l"> Rezept</span></a>` : ""; };
   // Karte im Menü-Blatt des Plans: antippen = umdrehen wie überall, hinten der Knopf zum Wählen (.opt, «Für Mittwoch»)
   function pickCard(r, month, pop, label) {
     return `<div class="mcard vcard acard${inSeason(r, month) ? "" : " off"}" data-id="${esc(r.id)}"><div class="vflip">`
@@ -253,5 +254,5 @@
 
   // Reiter offen: nach jeder Änderung neu zeichnen (Plan-Tage auf den Karten, Woche, neue Rezepte)
   app.subscribe(() => app.renderRecipes());
-  Object.assign(app, { renderRecipes: () => { if (!$("tab-season").hidden) render(); }, recipeCards: { pickCard, openCard, backHead, backIngs, goLink, filter, filterChips, sections, sortMode, sortOptions, sortLabel, vegName } });
+  Object.assign(app, { renderRecipes: () => { if (!$("tab-season").hidden) render(); }, recipeCards: { pickCard, openCard, longT, backHead, backIngs, goLink, filter, filterChips, sections, sortMode, sortOptions, sortLabel, vegName } });
 })();
