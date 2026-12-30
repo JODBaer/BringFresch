@@ -7,7 +7,7 @@
   const { STORE, load, save, remove, OS_KEY, THEME_KEY, MODE_KEY, $, esc, toast } = app;
 
   // ---------------------------------------------------------------------------
-  // Rahmen: Formen, Stil (iPhone/Android), Bring!-Chip, Wochenwahl-Pop-up, Navigation, Scrollbalken
+  // Rahmen: Formen, Stil (iPhone/Android)
   // ---------------------------------------------------------------------------
   // Ausdrucksstarke Formen: Keks (9 Wellen, «heute») und Blume (6 Blätter, Ladeanzeige)
   (function shapes() {

@@ -3,11 +3,11 @@
 //
 // Die App besteht aus klassischen Skripten (kein Bündler, kein Bau-Schritt), Reihenfolge wie in index.html:
 //   app.js               Grundlage: Konstanten, Zustand (state, Woche), Speichern, Hilfsfunktionen, refresh()
-//   app_plan.js          Plan-Ansicht (Tage, Menü-Blatt, Dichte, Bring!-Chip, Woche wechseln, Plan teilen)
+//   app_plan.js          Plan-Ansicht (Tage, Menü-Blatt, Dichte, Woche wechseln, Plan teilen)
 //   app_einkauf.js       Einkauf (Liste, Bring! füllen per Teilen/Kopieren)
 //   app_vorrat.js        Grundvorrat (da oder leer) und Gegenüberstellung vor dem Senden
 //   app_rezepte.js       Rezept-Formular (eigene, anpassen, löschen), Webseiten, Link-Import
-//   app_wahl.js          Wochenwahl (Memory, Stimmen, Bilder, Pop-up)
+//   app_wahl.js          Wochenwahl (Memory, Stimmen, Bilder)
 //   app_sync.js          Abgleich mit dem WG-Server (Plan, nächste Woche, Vorrat, Einstellungen, Bring!)
 //   app_einstellungen.js Einstellungen + Willkommen (Mitbewohner, Verbindung, Bring!-Liste, Kalender, Aktualisieren)
 //   app_theme.js         Formen, Stil iPhone/Android, Farben, Hell/Dunkel
@@ -370,7 +370,7 @@
   const { dietGroup } = CORE;
 
   const nextWeekKey = () => weekKey(plusWeek());
-  const canPlanNext = () => todayIndex() >= 3; // ab Donnerstag: Wochenwahl und «Nächster Schritt» gelten der nächsten Woche
+  const canPlanNext = () => todayIndex() >= 3; // ab Donnerstag: die Wochenwahl gilt der nächsten Woche
   const canViewNext = () => todayIndex() >= 1; // ab Dienstag: nächste Woche ansehen und planen (Chip, Wischen; Issue #54)
   const shownWeek = () => (state.viewNext ? nextWeekKey() : weekKey());
 

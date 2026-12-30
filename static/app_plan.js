@@ -1,13 +1,13 @@
 // Obsonare – Plan-Ansicht: Kopf, Tage (auf/zu, Esser, Reste, Zeit), Menü-Blatt «Gericht wechseln», Dichte d1–d3,
-// Bring!-Chip, Woche wechseln (Chip/Wischen), Plan per Link teilen, Scrollbalken.
+// Woche wechseln (Chip/Wischen), Plan als Text teilen, Scrollbalken.
 // Teil der App (Aufbau und Namensraum BF_APP: siehe Kopf von app.js).
 (() => {
   "use strict";
   const app = window.BF_APP;
   if (!app) return;
-  const { DATA, isoWeek, plusWeek, portionsFor, formatAmount, formatCookAmount, cleanIngredient, importer, DAYS, MONTHS,
+  const { DATA, isoWeek, plusWeek, portionsFor, formatCookAmount, cleanIngredient, importer, DAYS, MONTHS,
     DEFAULT_SERVINGS, load, save, DINNER_KEY, ME_KEY, COUNTS_KEY, state, savePlan, $, recipeHref, recipeLinkLabel, esc, currentMonth,
-    todayIndex, initialsMap, toast, copyText, allRecipes, inSeason, makeDay, generateWeek, refresh, canViewNext,
+    todayIndex, initialsMap, toast, copyText, allRecipes, makeDay, generateWeek, refresh, canViewNext,
     nextPlan, isOpenWeek, normalizeWeek, STORE } = app;
 
   // ---------------------------------------------------------------------------
@@ -479,6 +479,7 @@
     sheetBack();
     sheetBack = app.onBack(() => closeMenuSheet());
     $("msearch").value = "";
+    app.renderWebSearch($("msearch")); // sonst steht «Im Web suchen» noch mit dem letzten Suchwort da
     setMore(false);
     sheetOptions();
     $("mlist").scrollTop = 0;
@@ -813,7 +814,6 @@
     });
   })();
 
-  app.subscribe(renderHeader);
-  Object.assign(app, { dayIngredients, openMenuSheet, renderHeader, renderSeasonHint, sheetOptions, swapDays, toggleEater, planRandomWeek, setWeekView,
+  Object.assign(app, { dayIngredients, openMenuSheet, renderHeader, renderSeasonHint, sheetOptions, swapDays, planRandomWeek, setWeekView,
     renderDays, scroller, fitDensity, countDish });
 })();

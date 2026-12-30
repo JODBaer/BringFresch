@@ -96,11 +96,12 @@
       save(STORE.KEYS.HOF_GEO_KEY, true);
       renderGeo();
       then && then();
-    }, () => {
+    }, err => {
       state.hof.ref = null;
-      save(STORE.KEYS.HOF_GEO_KEY, false);
+      const denied = !!err && err.code === 1; // nur ein Nein schaltet aus; kein Empfang (drinnen) = beim nächsten Öffnen wieder versuchen
+      if (denied) save(STORE.KEYS.HOF_GEO_KEY, false);
       renderGeo();
-      toast("Standort nicht erlaubt – Entfernung ab Rapperswil-Jona");
+      toast(`${denied ? "Standort nicht erlaubt" : "Standort gerade nicht gefunden"} – Entfernung ab Rapperswil-Jona`);
       then && then();
     }, { timeout: 10000, maximumAge: 60000 });
   }

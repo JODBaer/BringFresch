@@ -1,6 +1,8 @@
 // Obsonare: Eigene Rezepte (von Hand oder mit Link einer Rezeptseite), bearbeiten, löschen
 
-const UNIT_PATTERN = "kg|g|dl|ml|cl|l|el|tl|stk|stück|bund|prise|glas|dose|becher|pck|packung|tranchen|kopf|rolle|zehe|zehen|portion";
+const UNIT_PATTERN = "kg|g|dl|ml|cl|l|el|tl|stk|stück|bund|prise|glas|dose|becher|pck|packung|tranchen|kopf|rolle|zehe|zehen|portion|packung|stange|stangen|flasche|flaschen|tube|würfel|zweig|zweige|blatt|blätter|handvoll|msp|cm";
+
+const KEEP_KEYS = ["season_months", "primary_vegetables", "quick", "no_addons", "no_salad", "vegi_swap", "meat_swap"];
 
 class RecipeImporter {
   constructor() {
@@ -45,15 +47,17 @@ class RecipeImporter {
     const re = new RegExp(`^([0-9]+(?:[.,][0-9]+)?)?\\s*(?:(${UNIT_PATTERN})\\.?\\s+)?(.+)$`, "i");
     return (text || "")
       .split("\n")
-      .map(l => l.trim().replace(/^[-•*]\s*/, ""))
+      .map(l => window.BF_CORE.ingredientLine(l.trim().replace(/^[-•*]\s*/, "")))
       .filter(Boolean)
       .map(line => {
         const m = line.match(re);
         const amount = m && m[1] ? m[1].replace(",", ".") : "1";
         const unit = m && m[2] ? m[2] : "Stk";
         const name = (m && m[3] ? m[3] : line).trim();
-        // «Salz», «etwas Petersilie» ohne Menge: nach Bedarf statt «1 Stk Salz»
-        if (!(m && (m[1] || m[2])) && /^(salz|pfeffer|muskat|etwas|wenig|einige|nach belieben)\b/i.test(name)) return { name, amount: "", unit: "", bring_cat: this.guessCategory(name) };
+        // «etwas Petersilie» = nach Bedarf (so schreibt es auch ingredientsToText)
+        if (!(m && (m[1] || m[2])) && /^etwas\s+\S/i.test(name)) { const n = name.replace(/^etwas\s+/i, ""); return { name: n, amount: "", unit: "", bring_cat: this.guessCategory(n) }; }
+        // «Salz», «wenig Öl» ohne Menge: nach Bedarf statt «1 Stk Salz»
+        if (!(m && (m[1] || m[2])) && /^(salz|pfeffer|muskat|wenig|einige|nach belieben)\b/i.test(name)) return { name, amount: "", unit: "", bring_cat: this.guessCategory(name) };
         return { name, amount, unit, bring_cat: this.guessCategory(name) };
       });
   }
@@ -89,7 +93,8 @@ class RecipeImporter {
 
   // shared: für alle WGs sichtbar (Standard). Nur «false» wird gespeichert (fehlt = geteilt).
   // nutrition: Nährwerte der Rezeptseite pro Portion (vom WG-Server beim Link-Import), sonst schätzt die App aus den Zutaten
-  createCustomRecipe({ title, url = "", diet = "vegi", servings = 4, ingredientsText = "", instructions = "", shared = true, nutrition, active, total }) {
+  // from: angepasstes Katalog-Rezept – was zum Gericht gehört und nicht im Formular steht (kein Salat zum Müesli, Vegi-Ersatz …), bleibt
+  createCustomRecipe({ title, url = "", diet = "vegi", servings = 4, ingredientsText = "", instructions = "", shared = true, nutrition, active, total, from = null }) {
     const cleanUrl = (url || "").trim();
     const recipe = {
       id: this.freeId("custom-" + Date.now()), // zwei Rezepte in derselben Millisekunde: eindeutig bleiben
@@ -103,6 +108,7 @@ class RecipeImporter {
       season_months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
       is_custom: true
     };
+    for (const k of KEEP_KEYS) if (from && from[k] !== undefined) recipe[k] = from[k];
     this.setTimes(recipe, active, total);
     if (shared === false) recipe.shared = false;
     if (cleanUrl) recipe.source_url = cleanUrl;
@@ -148,7 +154,12 @@ class RecipeImporter {
 
   // Zutaten zurück in Text (zum Bearbeiten): «500 g Lauch»
   ingredientsToText(ingredients) {
-    return (ingredients || []).map(i => [i.amount && !(i.amount === "1" && i.unit === "Stk" && !/^\d/.test(i.name)) ? i.amount : "", i.unit && i.unit !== "Stk" ? i.unit : (i.amount && i.amount !== "1" ? "Stk" : ""), i.name].filter(Boolean).join(" ")).join("\n");
+    return (ingredients || []).map(i => {
+      const amount = String(i.amount ?? "").trim(), unit = String(i.unit || "").trim();
+      if (!unit) return /^(salz|pfeffer|muskat|wenig|einige|nach belieben)\b/i.test(i.name) ? i.name : `etwas ${i.name}`; // ohne Einheit = nach Bedarf
+      if (unit === "Stk" && (amount === "1" || !amount) && !/^\d/.test(i.name)) return i.name;
+      return [amount, unit, i.name].filter(Boolean).join(" ");
+    }).join("\n");
   }
 
   deleteCustomRecipe(id) {
