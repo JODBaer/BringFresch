@@ -14,7 +14,9 @@ export async function createWg(env, b) {
   const slug = wgSlug(name);
   if (!slug || name.length > 40) throw httpError(400, "WG-Name fehlt oder ist zu lang (höchstens 40 Zeichen)");
   if (pin.length < 4 || pin.length > 64) throw httpError(400, "PIN: mindestens 4 Zeichen");
-  if (RESERVED.includes(slug) || (env.WG_CTX.aliases || []).includes(slug) || await env.RAW.get(`wgs:${slug}`)) {
+  // Auflisten statt lesen: KV merkt sich bis 60 s lang «gibt es nicht», die neue WG liesse sich so lange nicht öffnen
+  const taken = (await env.RAW.list({ prefix: `wgs:${slug}` })).keys.some(k => k.name === `wgs:${slug}`);
+  if (RESERVED.includes(slug) || (env.WG_CTX.aliases || []).includes(slug) || taken) {
     throw httpError(409, `«${name}» gibt es schon – bitte anderen Namen wählen`);
   }
   const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, "0")).join("");

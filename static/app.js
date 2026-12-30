@@ -27,6 +27,9 @@
     return;
   }
   const app = window.BF_APP = {};
+  // Stempel einer eigenen Änderung: nie zweimal derselbe. Sonst gilt, was in derselben Millisekunde dazukommt wie ein Speichern, als schon gesendet
+  let lastStamp = 0;
+  app.stamp = () => (lastStamp = Math.max(Date.now(), lastStamp + 1));
   // Ebenso, wenn eine alte index.html nur app.js lädt und die app_*.js fehlen (app_start.js setzt app.started)
   window.addEventListener("load", () => {
     if (app.started) return;
@@ -121,36 +124,36 @@
 
   const savePlan = () => {
     if (state.viewNext) {
-      state.nextDoc = { week: nextWeekKey(), plan: state.plan, updated: Date.now() };
+      state.nextDoc = { week: nextWeekKey(), plan: state.plan, updated: app.stamp() };
       save(NEXT_KEY, state.nextDoc);
       app.scheduleNextPush();
       return;
     }
     save(KEYS.plan, state.plan);
-    save(PLAN_UPDATED_KEY, Date.now());
+    save(PLAN_UPDATED_KEY, app.stamp());
     app.schedulePlanPush();
   };
   // Die gerade nicht angezeigte Woche sichern (Person dazu oder weg, Rezept geändert: das gilt für beide Wochen)
   const saveOther = () => {
     if (state.viewNext && state.curPlan) {
       save(KEYS.plan, state.curPlan);
-      save(PLAN_UPDATED_KEY, Date.now());
+      save(PLAN_UPDATED_KEY, app.stamp());
       app.schedulePlanPush();
     } else if (!state.viewNext && state.nextDoc) {
-      state.nextDoc.updated = Date.now();
+      state.nextDoc.updated = app.stamp();
       save(NEXT_KEY, state.nextDoc);
       app.scheduleNextPush();
     }
   };
   const saveMembers = () => {
     save(KEYS.members, state.members);
-    save(PLAN_UPDATED_KEY, Date.now());
+    save(PLAN_UPDATED_KEY, app.stamp());
     app.schedulePlanPush();
   };
   // Grundvorrat gehört der ganzen WG: lokal speichern und (verbunden) an den Server schicken
   const saveStaples = () => {
     save(KEYS.staples, state.staples);
-    save(VORRAT_UPDATED_KEY, Date.now());
+    save(VORRAT_UPDATED_KEY, app.stamp());
     let online = false;
     try { online = app.connected(); } catch (e) { /* beim Start noch nicht bereit */ }
     if (!online) return;

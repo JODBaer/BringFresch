@@ -9,6 +9,12 @@ const { mondayOf, weekAfter } = globalThis.BF_CORE;
 // Kalender-Abo (iCal)
 export const DAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
+// Zeitzone ausgeschrieben, wie es die Norm verlangt (RFC 5545): ohne kennt z.B. Outlook «Europe/Zurich» nicht sicher
+const VTIMEZONE = ["BEGIN:VTIMEZONE", "TZID:Europe/Zurich",
+  "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
+  "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
+  "END:VTIMEZONE"];
+
 export function icsEscape(s) {
   return String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
@@ -48,6 +54,7 @@ export async function calendar(env, token, params = new URLSearchParams()) {
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Obsonare//WG-Znacht//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     `X-WR-CALNAME:BringFresh Znacht${meName ? ` (${icsEscape(meName)})` : ""}`, "X-WR-TIMEZONE:Europe/Zurich", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H",
   ];
+  lines.push(...VTIMEZONE);
   for (const d of [doc, next]) if (d) lines.push(...events(d, me));
   lines.push("END:VCALENDAR");
   return new Response(lines.join("\r\n") + "\r\n", {

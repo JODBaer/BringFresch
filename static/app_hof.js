@@ -35,12 +35,14 @@
   const route = it => `<a class="hofroute" href="${esc(CORE.routeUrl(it, ios()))}" target="_blank" rel="noopener">Route</a>`;
   const stText = it => (it.state ? (it.state.open || /^(öffnet \d|Saisonpause)/.test(it.state.text) ? it.state.text : `heute zu · ${it.state.text}`) : "Zeiten unbekannt");
 
+  const hoursOf = (it, now) => { const t = CORE.hoursText(it.oh, now); return it.state && it.state.text === t ? "" : t; }; // nicht «immer offen · immer offen»
+
   function card(label, it, empty, fav, now) {
     if (!it) return `<div class="hofcard"><small>${label}</small><p class="hint">${empty}</p></div>`;
     return `<div class="hofcard"><small>${label}</small>
       <div class="hofrow"><b>${esc(it.n)}</b>${star(it.key, fav.includes(it.key))}</div>
       <span class="st${it.state && it.state.open ? " open" : ""}">${esc(stText(it))}</span>
-      <small>${esc(CORE.hoursText(it.oh, now))}</small>
+      <small>${esc(hoursOf(it, now))}</small>
       <small>${esc(KIND[it.k] || "")}${it.ort ? ` · ${esc(it.ort)}` : ""} · ${kmText(it.km)}</small>
       <div class="hofact">${route(it)}${it.web ? `<a class="hofroute" href="${esc(it.web)}" target="_blank" rel="noopener">Webseite</a>` : ""}</div></div>`;
   }
@@ -78,7 +80,7 @@
       const all = !!state.hof.open[g.key], rows = all ? g.rows : g.rows.slice(0, SHOW);
       return `<section class="hofgroup" data-group="${g.key}"><h3>${esc(g.name)} <small>${g.rows.length}</small></h3>${rows.map(it => `<div class="hofit">
         <div class="hofrow"><b>${esc(it.n)}</b>${star(it.key, it.fav)}</div>
-        <small>${it.oh ? `<span class="st${it.state && it.state.open ? " open" : ""}">${esc(stText(it))}</span> · ${esc(CORE.hoursText(it.oh, now))}` : "Zeiten unbekannt"}</small>
+        <small>${it.oh ? `<span class="st${it.state && it.state.open ? " open" : ""}">${esc(stText(it))}</span>${hoursOf(it, now) ? ` · ${esc(hoursOf(it, now))}` : ""}` : "Zeiten unbekannt"}</small>
         <small>${it.ort ? `${esc(it.ort)} · ` : ""}${kmText(it.km)}${it.bio && it.k !== "hof" ? " · Bio" : ""}</small>
         <div class="hofact">${route(it)}${it.web ? `<a class="hofroute" href="${esc(it.web)}" target="_blank" rel="noopener">Webseite</a>` : ""}</div></div>`).join("")}
         ${g.rows.length > SHOW ? `<button type="button" class="hofroute hofmore" data-more="${g.key}">${all ? "Weniger zeigen" : `Alle ${g.rows.length} zeigen`}</button>` : ""}</section>`;

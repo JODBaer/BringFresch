@@ -176,6 +176,13 @@
     "cervelats": "Cervelat", "luganighe": "Wurst", "mortadella": "Aufschnitt", "schinkentranchen": "Schinken",
     "cornichons": "Essiggurken", "kopfsalatblätter": "Salat", "kopfsalat": "Salat", "lattich": "Salat", "sojasauce": "Soyasauce",
   };
+  // Davon nur ein anderes Wort für dasselbe. Alles andere ist eine Sorte und steht in der Angabe: «Kohl: 300 g, Rosenkohl»,
+  // «Chicken Wings: 12 Stk, Chicken Nuggets» – sonst kauft jemand das Falsche.
+  const SAME_THING = new Set(["zwiebel", "rüebli", "knoblauchzehe", "knoblauchzehen", "peterli", "ei", "freilandeier", "bio-zitrone", "zitronenschnitz",
+    "limetten", "bundzwiebel", "bundzwiebeln", "zucchini", "auberginen", "peperoncino", "chilischote", "maiskolben", "salatgurke", "tomate", "tomatenpüree",
+    "maizena", "maisstärke", "crème fraîche", "paprika", "zimtpulver", "teigwaren", "risotto-reis", "tiefkühlpizza", "raclettekäse", "speckwürfeli",
+    "speckwürfelchen", "cornflakes", "cervelats", "schinkentranchen", "cornichons", "sojasauce", "salbeiblätter"]);
+  const isKind = (name, bring) => { const w = String(name).toLowerCase().trim(); return bringLookup(w) !== bring || (!!BRING_SYNONYMS[w] && !SAME_THING.has(w)); };
   const BRING_PREFIX = [
     [/^kalbs?/, "Kalbfleisch"], [/^schweins?/, "Schweinefleisch"], [/^rinds?/, "Rindfleisch"], [/^lamm/, "Lamm"],
     [/^poulet/, "Poulet"], [/^lachs/, "Lachs"], [/^thunfisch/, "Thunfisch"],
@@ -232,25 +239,29 @@
   // Einkaufsliste -> Bring!-Einträge. Ziel ist der Bring!-Katalogname (mit Bild); Bring! kennt pro Artikel nur
   // einen Eintrag, also alles mit demselben Ziel zusammenfassen: Mengen gleicher Einheit addieren,
   // genaue Sorte und Zusatzinfos dahinter: «Kartoffeln: 3.3 kg, Fest kochende Kartoffeln, Schweizer».
+  // Verschiedene Sorten behalten ihre eigene Menge («Käse: 110 g + 600 g Grillkäse»), sonst kauft jemand 710 g Grillkäse.
   const UNIT_BASE = { g: ["g", 1], kg: ["g", 1000], ml: ["dl", 0.01], dl: ["dl", 1], l: ["dl", 10] };
   function bringPayload(list) {
     const groups = new Map();
     for (const it of list) {
       const target = it.bring || it.name;
       const k = target.toLowerCase();
-      const g = groups.get(k) || { name: target, amounts: new Map(), extra: new Set(), from: new Set(), rows: [] };
+      const g = groups.get(k) || { name: target, kinds: new Map([["", new Map()]]), extra: new Set(), from: new Set(), rows: [] };
       g.rows.push({ name: it.name, unit: it.unit || "", amount: it.amount });
       (it.from || []).forEach(f => g.from.add(f));
       const [base, f] = UNIT_BASE[(it.unit || "").toLowerCase()] || [it.unit || "", 1];
-      g.amounts.set(base, (g.amounts.get(base) || 0) + it.amount * f);
-      if (it.bring && bringLookup(it.name) !== it.bring) g.extra.add(it.name); // Sorte nur, wenn nicht schon der Katalogname
+      const kind = it.bring && isKind(it.name, it.bring) ? it.name : ""; // Sorte nur, wenn nicht schon der Katalogname
+      const amounts = g.kinds.get(kind) || new Map();
+      g.kinds.set(kind, amounts.set(base, (amounts.get(base) || 0) + it.amount * f));
       it.spec.split(", ").slice(1).forEach(x => g.extra.add(x));
       groups.set(k, g);
     }
+    const text = amounts => [...amounts].map(([u, a]) =>
+      u === "g" && a >= 1000 ? formatAmount(a / 1000, "kg") : u === "dl" && a >= 10 ? formatAmount(a / 10, "l") : formatAmount(a, u)).filter(Boolean).join(" + "); // ohne Einheit = nach Bedarf, keine Zahl
     return [...groups.values()].map(g => {
-      const parts = [...g.amounts].map(([u, a]) =>
-        u === "g" && a >= 1000 ? formatAmount(a / 1000, "kg") : u === "dl" && a >= 10 ? formatAmount(a / 10, "l") : formatAmount(a, u)).filter(Boolean); // ohne Einheit = nach Bedarf, keine Zahl
-      return { name: g.name, spec: [parts.join(" + "), ...g.extra].filter(Boolean).join(", "), from: [...g.from], rows: g.rows };
+      const kinds = [...g.kinds].filter(([, amounts]) => amounts.size); // zuerst der Artikel selbst, dann die Sorten
+      const parts = kinds.length > 1 ? [kinds.map(([kind, amounts]) => `${text(amounts)} ${kind}`.trim()).filter(Boolean).join(" + ")] : [text(kinds[0][1]), kinds[0][0]];
+      return { name: g.name, spec: [...new Set([...parts, ...g.extra])].filter(Boolean).join(", "), from: [...g.from], rows: g.rows };
     });
   }
 
@@ -292,7 +303,7 @@
   function partPayload(rows, group) {
     const [p] = bringPayload(rows);
     if (rows.length >= group.length) return p;
-    const extra = rows.map(r => r.name).filter(n => !p.spec.split(", ").includes(n));
+    const extra = rows.map(r => r.name).filter(n => !p.spec.includes(n));
     return { ...p, spec: [p.spec, ...extra].filter(Boolean).join(", ") };
   }
   // Welche Zeilen eines Bring!-Artikels hat der Bot geschickt? Der Teil, dessen Angabe genau auf Bring! steht (sent).
@@ -1168,7 +1179,7 @@
   }
   const ohMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
   function parseHours(oh) {
-    const s = String(oh || "").trim();
+    const s = String(oh || "").replace(/(\S)\s*"[^"]*"\s*$/, "$1").trim(); // Bemerkung am Schluss weg
     if (!s) return null;
     if (s === "24/7") return [{ months: null, days: new Set([0, 1, 2, 3, 4, 5, 6]), spans: [[0, 1440]] }];
     const rules = [];
@@ -1176,6 +1187,7 @@
     const parts = s.replace(new RegExp(`(\\d)\\s*,\\s*(?=${DAY}\\b)`, "g"), "$1; ").split(/\s*(?:;|\|\|)\s*/).filter(Boolean);
     const MONS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
     for (let part of parts) {
+      if (/^(PH|SH)\s+(off|closed|open|unknown)$/.test(part)) continue; // nur Feiertage oder Schulferien
       // Tagesgenauer Zeitraum vorne: «2026 Oct 31-2027 Mar 25 off» (mit Jahr = einmalig, z.B. Winterpause) oder «Mar 28 - Oct 24 Sa …» (jedes Jahr)
       let range = null;
       const dr = part.match(new RegExp(`^(?:(\\d{4})\\s+)?(${MONS})\\s+(\\d{1,2})\\s*-\\s*(?:(\\d{4})\\s+)?(${MONS})\\s+(\\d{1,2})\\s*:?\\s*(.*)$`));
@@ -1546,6 +1558,8 @@
     const ai = at >= 0;
     if (ai) raw = raw.slice(at + AI_HEAD.length).split("```")[0];
     raw = raw.replace(/^(\W*(?:link|quelle|original)\s*:\s*)((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?)\s*$/im, "$1https://$2"); // «Quelle: www.fooby.ch/…»
+    // Tabelle («| 200 g | Reis |»): Kopf und Strichzeile weg, Zellen hintereinander
+    raw = raw.replace(/^[ \t]*\|.*\|[ \t]*$/gm, l => (/^[\s|:-]+$/.test(l) || /\b(menge|zutat(en)?|einheit)\b\s*\|/i.test(l) ? "" : l.split("|").map(c => c.trim()).filter(Boolean).join(" ")));
     const url = (raw.match(/https?:\/\/[\w-]+\.[^\s<>"']+/) || [""])[0].replace(/[),.!?]+$/, "");
     const lines = raw.split("\n").map(l => cleanLine(l.replace(/https?:\/\/\S+/g, ""))).filter(l => l && !/^(link|quelle|original)\s*:\s*(\W*|\(nur wenn.*)$/i.test(l) && !/^(#[\wäöü]+\s*)+$/i.test(l));
     const out = { title: "", servings: null, active: null, total: null, diet: "", ingredients: [], steps: "", url, estimated: false };
@@ -1556,7 +1570,7 @@
       const serv = l.match(/(?:^(?:portionen|personen|für)\s*:?\s*(?:ca\.?\s*)?(\d+))|(?:(\d+)\s*(?:portionen|personen|pers\b))/i);
       const kv = l.match(/^(titel|rezept|zeit aktiv|aktive zeit|arbeitszeit|zubereitungszeit|zeit total|gesamtzeit|zeit|ernährung|hinweis)\s*:\s*(.*)$/i);
       const head = l.match(/^(?:(?:die|das|unsere)\s+)?(zutaten(?:liste)?|ingredients|einkaufsliste|schritte|zubereitung|anleitung|so geht'?s|instructions|method|directions|du brauchst|ihr braucht)\b([^:]*):?\s*(.*)$/i);
-      if (kv && part !== "steps") {
+      if (kv && (part !== "steps" || /^geschätzt\W*$/i.test(kv[2]))) { // «Hinweis: geschätzt» auch nach den Schritten
         const k = kv[1].toLowerCase(), v = kv[2].trim();
         if (/^(titel|rezept)$/.test(k)) out.title = v;
         else if (/aktiv|arbeitszeit/.test(k)) out.active = minutesIn(v);

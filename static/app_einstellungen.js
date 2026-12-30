@@ -290,7 +290,7 @@
       save(app.KEYS.plan, state.plan);
       return app.afterWho();
     }
-    save(SETTINGS_UPDATED_KEY, Date.now());
+    save(SETTINGS_UPDATED_KEY, app.stamp());
     await app.pushSettingsNow();
     savePlan();
     app.afterWho();
@@ -405,8 +405,19 @@
         .filter(u => u && u.startsWith(location.origin));
       await Promise.all(files.map(u => fetch(u, { cache: "reload" }).catch(() => {})));
     } catch (e) { /* egal */ }
-    try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { /* egal */ }
-    try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* egal */ }
+    // Der neue Service Worker holt alle Dateien und räumt den alten Speicher selbst weg (sw.js): darauf warten, höchstens 10 s.
+    // Hier nichts löschen: sonst sind Rezeptbilder weg, und ohne Netz startet die App nicht mehr.
+    try {
+      const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update();
+      const sw = reg && (reg.installing || reg.waiting);
+      if (sw) await new Promise(done => {
+        const look = () => { if (sw.state === "activated" || sw.state === "redundant") done(); };
+        sw.addEventListener("statechange", look);
+        look();
+        setTimeout(done, 10000);
+      });
+    } catch (e) { /* egal */ }
     location.reload();
   }
   // Link neben der Version: in der WG-Version zur Test-Version, in der Test-Version zurück zur WG-Version (Quellcode steht in der Zeile darunter)

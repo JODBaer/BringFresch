@@ -9,6 +9,12 @@ const { cleanNutrition } = globalThis.BF_CORE;
 
 const MAX_RECIPES = 300;
 
+// Abteilung («Milch & Käse») für die Einkaufsliste nach Kategorie
+const cat = i => (typeof i.bring_cat === "string" && i.bring_cat ? { bring_cat: i.bring_cat.slice(0, 40) } : {});
+// Statt Speck bzw. Grillkäse, pro Person ({ name, unit, amount })
+const swap = s => (s && typeof s.name === "string" && s.name && +s.amount > 0
+  ? { name: s.name.slice(0, 80), unit: String(s.unit ?? "").slice(0, 20), amount: +s.amount, ...cat(s) } : null);
+
 function clean(r) {
   if (!r || typeof r !== "object" || typeof r.id !== "string" || !r.id || typeof r.title !== "string") return null;
   const out = {
@@ -19,7 +25,7 @@ function clean(r) {
     prep_time_min: Math.min(600, Math.max(0, parseInt(r.prep_time_min, 10) || 30)),
     ingredients: (Array.isArray(r.ingredients) ? r.ingredients : []).slice(0, 60)
       .filter(i => i && typeof i.name === "string")
-      .map(i => ({ name: i.name.slice(0, 80), amount: String(i.amount ?? "").slice(0, 20), unit: String(i.unit ?? "").slice(0, 20) })),
+      .map(i => ({ name: i.name.slice(0, 80), amount: String(i.amount ?? "").slice(0, 20), unit: String(i.unit ?? "").slice(0, 20), ...cat(i) })),
     season_months: (Array.isArray(r.season_months) ? r.season_months : []).filter(m => Number.isInteger(m) && m >= 1 && m <= 12),
   };
   const active = parseInt(r.active_min, 10); // aktive Zeit (Foto mit KI, Formular)
@@ -27,6 +33,10 @@ function clean(r) {
   if (!out.season_months.length) out.season_months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   if (typeof r.source_url === "string" && /^https:\/\//.test(r.source_url)) out.source_url = r.source_url.slice(0, 500);
   if (typeof r.instructions === "string" && r.instructions.trim()) out.instructions = r.instructions.slice(0, 4000);
+  // Was zum Gericht gehört (kein Salat zum Müesli, kein Speck zum Fondue, Linsen statt Grillkäse …): sonst kauft die andere WG zu viel ein
+  for (const k of ["quick", "no_addons", "no_salad"]) if (r[k] === true) out[k] = true;
+  for (const k of ["vegi_swap", "meat_swap"]) { const s = swap(r[k]); if (s) out[k] = s; }
+  if (Array.isArray(r.primary_vegetables)) out.primary_vegetables = r.primary_vegetables.filter(v => typeof v === "string").slice(0, 10).map(v => v.slice(0, 40));
   const n = cleanNutrition(r.nutrition); // Nährwerte der Rezeptseite (pro Portion), geschätzte werden nie gespeichert
   if (n) out.nutrition = n;
   return out;

@@ -17,12 +17,16 @@ export async function backup(env, now = new Date()) {
 // Dokument der WG speichern. Schickt die App «base» mit (Stempel des Standes, auf dem ihre Änderung aufbaut) und hat
 // inzwischen jemand anderes gespeichert, wird nichts überschrieben: 409 mit dem aktuellen Stand, die App führt zusammen
 // und sendet nochmals. Ohne «base» (ältere App) wie bisher: der neue Stand ersetzt den alten. Stempel steigen immer.
-export async function putDoc(env, key, doc, base, opts) {
+// line = Stempel der Stände, auf denen die Änderung aufbaut: daran merkt ein anderes Handy, dass sein Stand überschrieben wurde
+// (static/app_sync.js «Überschrieben?»); ältere Apps schicken keine.
+export async function putDoc(env, key, doc, { base, line }, opts) {
   const cur = base != null ? await env.WG.get(key, "json") : null;
   // Konflikt nur, wenn der gespeicherte Stand NEUER ist als der, auf dem die App aufbaut. Ist er älter, hat KV beim
   // Lesen noch den alten Stand geliefert (kurz nach dem Speichern möglich) – dann gilt die Änderung der App.
   if (cur && cur.updated > +base) return json({ ok: false, conflict: true, error: "Inzwischen von jemand anderem geändert", ...cur }, 409);
-  doc.updated = Math.max(Date.now(), ((cur && cur.updated) || 0) + 1, (+base || 0) + 1);
+  // Bruchteil = zwei Handys in derselben Millisekunde bekommen nie denselben Stempel (sonst fiele das Überschreiben nicht auf)
+  doc.updated = Math.max(Date.now(), ((cur && cur.updated) || 0) + 1, (+base || 0) + 1) + Math.random();
+  if (Array.isArray(line)) doc.line = line.map(Number).filter(Number.isFinite).slice(-40);
   await env.WG.put(key, JSON.stringify(doc), opts);
   return json({ ok: true, updated: doc.updated });
 }
