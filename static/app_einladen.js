@@ -8,7 +8,8 @@
   "use strict";
   const app = window.BF_APP;
   if (!app) return;
-  const { DEFAULT_SYNC_URL, load, ME_KEY, state, $, esc, toast, copyText, CORE } = app;
+  const { DEFAULT_SYNC_URL, load, save, ME_KEY, STORE, state, $, esc, toast, copyText, CORE } = app;
+  const { INSTALL_KEY } = STORE.KEYS;
 
   const BOT_MAIL = "allmenbot@gmail.com";
   const BRING_WEB = "https://web.getbring.com/";
@@ -171,5 +172,54 @@
   $("welcomeDoneBtn").onclick = () => app.closeWelcome();
   $("welcomeDialog").addEventListener("close", stopPoll);
 
-  Object.assign(app, { joinFromLink, afterWho, showWelcomeStep: showStep, openInvite });
+  // ---------------------------------------------------------------------------
+  // Umzug: auf dem Handy im Browser offen → Pop-up «nochmals herunterladen» (Joshua 31.12.). «Später» = morgen wieder,
+  // installiert oder «Habe ich schon gemacht» = nie mehr. Android mit Installieren-Knopf, sonst die Schritte im Browser-Menü.
+  // ---------------------------------------------------------------------------
+  let installEvent = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    installEvent = e;
+    if ($("installDialog").open) renderInstall();
+  });
+  window.addEventListener("appinstalled", () => { save(INSTALL_KEY, { done: true }); $("installDialog").close(); });
+
+  function renderInstall() {
+    const ios = app.isIos();
+    const steps = ios ? [
+      ["«Teilen» antippen", "Quadrat mit Pfeil, manchmal hinter «…». Fehlt es: die Seite zuerst in Safari öffnen."],
+      ["«Zum Home-Bildschirm» wählen", ""],
+      ["Im neuen Symbol nochmals anmelden", `WG-Name: ${esc(state.sync.wg || "wie bisher")} · PIN: <button class="linkish" type="button" data-pin>anzeigen</button>`]
+    ] : installEvent ? [["«Herunterladen» antippen", ""]]
+      : [["Oben rechts ⋮ antippen", "Fehlt der nächste Eintrag: zuerst «In Chrome öffnen»."], ["«App installieren» oder «Zum Startbildschirm hinzufügen»", ""]];
+    steps.push(["Altes Symbol löschen", "Benachrichtigungen in der neuen App wieder einschalten."]);
+    $("installSteps").innerHTML = steps.map(([b, s], i) => `<li><span class="n">${i + 1}</span><div><b>${b}</b>${s ? `<small>${s}</small>` : ""}</div></li>`).join("");
+    $("installGo").hidden = ios || !installEvent;
+  }
+  function offerInstall() {
+    const u = new URL(location.href), moved = u.searchParams.has("umzug"); // von der Umzugsseite: läuft evtl. noch im Fenster der alten App
+    const seen = load(INSTALL_KEY, {}), today = new Date().toDateString();
+    if (!(app.isIos() || /Android/i.test(navigator.userAgent)) || location.protocol !== "https:" || !app.connected() || (app.standalone() && !moved) || seen.done || seen.later === today) return;
+    const open = document.querySelector("dialog[open]"); // nie über ein anderes Blatt (z.B. Wochenwahl): danach
+    if (open) return open.addEventListener("close", () => setTimeout(offerInstall, 300), { once: true });
+    if (moved) { u.searchParams.delete("umzug"); history.replaceState(history.state, "", u); }
+    renderInstall();
+    $("installDialog").showModal();
+  }
+  $("installSteps").addEventListener("click", e => {
+    const b = e.target.closest("[data-pin]");
+    if (b) b.replaceWith(state.sync.pin);
+  });
+  $("installGo").onclick = async () => {
+    const ev = installEvent;
+    installEvent = null; // gilt nur einmal
+    ev.prompt();
+    const { outcome } = await ev.userChoice;
+    if (outcome === "accepted") save(INSTALL_KEY, { done: true });
+    $("installDialog").close();
+  };
+  $("installDone").onclick = () => { save(INSTALL_KEY, { done: true }); $("installDialog").close(); };
+  $("installDialog").addEventListener("close", () => { if (!load(INSTALL_KEY, {}).done) save(INSTALL_KEY, { later: new Date().toDateString() }); });
+
+  Object.assign(app, { joinFromLink, afterWho, showWelcomeStep: showStep, openInvite, offerInstall });
 })();

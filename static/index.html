@@ -600,6 +600,24 @@
     </div>
   </dialog>
 
+  <!-- Umzug auf obsonare.pages.dev: App nochmals herunterladen (Joshua 31.12., app_einladen.js) -->
+  <dialog id="installDialog">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div><h2>BringFresh nochmals herunterladen</h2><p>Die App ist umgezogen. Das alte Symbol öffnet sie nicht mehr.</p></div>
+        <button class="icon-btn" type="button" data-close aria-label="Schliessen">✕</button>
+      </div>
+      <div class="sheet-body">
+        <ol class="wsteps" id="installSteps"></ol>
+        <div class="invite-actions">
+          <button class="btn primary" type="button" id="installGo" hidden>Herunterladen</button>
+          <button class="btn" type="button" data-close>Später</button>
+          <button class="linkish" type="button" id="installDone">Habe ich schon gemacht</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="hofDialog">
     <div class="sheet">
       <div class="sheet-head">
