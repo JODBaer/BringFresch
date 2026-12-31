@@ -401,7 +401,7 @@ const clearSearch = P => P.page.$eval("#allSearch", e => { e.value = ""; e.dispa
 const dayNum = async (P, i) => +(await text(P, `.prow[data-i="${i}"] .num`));
 const titles = P => P.page.$$eval("#days .prow .t", l => l.map(e => e.textContent));
 const ctaCount = P => P.page.evaluate(() => window.BF_APP.CORE.bringPayload(window.BF_APP.toBuyItems()).length); // Artikel, die noch auf Bring! müssen
-// Menü-Blatt: Karte antippen = umdrehen (gross), dann «Für Mittwoch»
+// Menü-Blatt: Karte antippen = umdrehen (gross), dann «Für Mi»
 async function pickMenu(P, card) {
   const h = typeof card === "string" ? await P.page.waitForSelector(card) : card;
   await tap(P, await h.$(".vfront"));
@@ -551,10 +551,10 @@ await step(A, "Menü wechseln: Blatt öffnen, suchen, Gericht wählen, «Rückg�
   await openMenu(A, 2);
   await until(A, () => document.getElementById("msheet").classList.contains("show"), "Blatt geht nicht auf");
   expect((await text(A, "#msheetTitle")).startsWith("Mi: Menü wechseln"), "Titel des Blatts");
-  // Joshua 15.12.: Menü wählen = dieselben Karten wie im Reiter Rezepte, 2 pro Zeile (30.12.), Abschnitte nach «Ordnen»
+  // Joshua 15.12.: Menü wählen = dieselben Karten wie im Reiter Rezepte, 3 pro Zeile (31.12.), Abschnitte nach «Ordnen»
   expect(await A.page.$$eval("#mlist .asec .asec-h", l => l.length > 1), "Abschnitte (wie Reiter Rezepte) fehlen");
   expect(await A.page.$$eval("#mlist .mcard[data-id]", o => o.length > 0 && o.every(x => x.querySelector(".vimg"))), "Menü-Blatt: Bild-Fläche pro Gericht fehlt");
-  expect(await A.page.$eval("#mlist .asec .agrid", g => { const xs = [...g.querySelectorAll(".mcard")].slice(0, 4).map(c => Math.round(c.getBoundingClientRect().top)); return xs[0] === xs[1] && xs[2] > xs[0] && xs[2] === xs[3]; }), "Menü-Blatt: nicht 2 Karten pro Zeile");
+  expect(await A.page.$eval("#mlist .asec .agrid", g => { const xs = [...g.querySelectorAll(".mcard")].slice(0, 4).map(c => Math.round(c.getBoundingClientRect().top)); return xs[0] === xs[1] && xs[1] === xs[2] && xs[3] > xs[0]; }), "Menü-Blatt: nicht 3 Karten pro Zeile");
   await shot(A, "04-menu-blatt");
   const target = await A.page.$eval("#mlist .mcard[data-id]:nth-of-type(3) .n", e => e.textContent);
   const word = target.split(/\s+/).find(w => w.length >= 4) || target;
@@ -1542,9 +1542,9 @@ await step(B, "«Neu mischeln»: Gerichte ohne Stimme werden ersetzt, gewählte 
   cand = now;
 });
 
-await step(B, "Darunter «Rezepte» wie der Reiter (2 Spalten): Karte umdrehen, «Wählen» → 15 Gerichte, «↑ Wochenwahl» zurück", async () => {
+await step(B, "Darunter «Rezepte» wie der Reiter (3 Spalten): Karte umdrehen, «Wählen» → 15 Gerichte, «↑ Wochenwahl» zurück", async () => {
   await until(B, () => document.querySelectorAll("#voteMore .asec").length > 1, "keine Abschnitte unter der Wahl");
-  expect(await B.page.$eval("#voteMore .agrid", g => getComputedStyle(g).gridTemplateColumns.split(" ").length === 2), "nicht 2 Spalten");
+  expect(await B.page.$eval("#voteMore .agrid", g => getComputedStyle(g).gridTemplateColumns.split(" ").length === 3), "nicht 3 Spalten");
   const k = await B.page.evaluate(c => [...document.querySelectorAll("#voteMore .acard")].findIndex(r => !c.includes(r.querySelector(".vbt").textContent)), cand);
   expect(k >= 0, "keine weiteren Rezepte");
   const title = await B.page.evaluate(k => { const c = document.querySelectorAll("#voteMore .acard")[k]; c.setAttribute("data-e2e", "pick"); c.scrollIntoView({ block: "center" }); return c.querySelector(".vbt").textContent; }, k);
