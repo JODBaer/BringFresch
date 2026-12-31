@@ -42,6 +42,7 @@
     HOF_GEO_KEY: "bringfrisch_hof_geo",            // Hofläden: Standort verwenden ja/nein (nur die Zustimmung, nie der Standort selbst)
     AI_KEY: "bringfrisch_fav_ai",                  // Lieblings-KI für «Foto mit KI»: chatgpt | claude | gemini | andere (Joshua 25.11.)
     AI_WAIT_KEY: "bringfrisch_ai_wait",            // { t, url } – «Foto mit KI» unterwegs: lädt das iPhone Obsonare inzwischen neu, geht das Blatt wieder auf
+    INSTALL_KEY: "bringfrisch_install",            // Pop-up «nochmals herunterladen»: { done } oder { later: Tag }
     PUSH_KEY: "bringfrisch_push"                   // Benachrichtigungen: { on, id, prefs: { voted, nudge, market }, remind } – Abo dieses Handys
   };
   // Schlüssel mit Zusatz

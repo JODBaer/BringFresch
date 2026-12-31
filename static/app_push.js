@@ -276,6 +276,6 @@
     return true;
   }
 
-  Object.assign(app, { renderPush: render, renderNudge, pushSendPrefs: () => sendPrefs(), pushCheck: checkSub, openFromUrl });
+  Object.assign(app, { renderPush: render, renderNudge, pushSendPrefs: () => sendPrefs(), pushCheck: checkSub, openFromUrl, isIos, standalone });
   app.subscribe(render);
 })();

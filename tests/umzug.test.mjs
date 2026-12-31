@@ -31,7 +31,7 @@ check(b.status === 0, `build_umzug.mjs läuft durch ${b.stderr}`);
 const kv = new Map();
 kv.set("settings", JSON.stringify({ updated: 1, settings: { members: [{ id: "jo", name: "Jo", diet: "vegi" }] } }));
 const env = {
-  WG_PIN: PIN, MAIN_WG: "wg1", CAL_TOKEN: "cal-test",
+  WG_PIN: PIN, MAIN_WG: "sonnenhof,wg1", MAIN_WG_NAME: "Sonnenhof", CAL_TOKEN: "cal-test",
   WG: {
     async get(k, t) { const v = kv.get(k); return v == null ? null : t === "json" ? JSON.parse(v) : v; },
     async put(k, v) { kv.set(k, v); }, async delete(k) { kv.delete(k); },
@@ -48,9 +48,10 @@ function file(dir, p) {
 }
 const browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ["--no-first-run", "--disable-gpu", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : [])] });
 
-async function open(url, { sync, server = true } = {}) {
+async function open(url, { sync, server = true, ua } = {}) {
   const page = await (await browser.createBrowserContext()).newPage();
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  if (ua) await page.setUserAgent(ua);
   await page.setRequestInterception(true);
   page.on("request", async req => {
     const u = req.url();
@@ -77,7 +78,8 @@ try {
   check(!(await page.content()).includes(PIN), "PIN steht nicht ungefragt auf der Seite");
   if (process.argv.includes("--shots")) { mkdirSync(path.join(here, "shots"), { recursive: true }); await page.screenshot({ path: path.join(here, "shots", "umzug.png") }); }
   await page.click("#show");
-  check(await page.$eval("#data", d => d.textContent) === `WG-Name: leer lassen · PIN: ${PIN}`, "WG-Name und PIN auf Knopfdruck");
+  await page.waitForFunction(() => !document.getElementById("data").hidden);
+  check(await page.$eval("#data", d => d.textContent) === `WG-Name: Sonnenhof · PIN: ${PIN}`, "WG-Name und PIN auf Knopfdruck");
   const seen = [];
   page.on("framenavigated", f => seen.push(f.url()));
   await page.click("#go");
@@ -85,6 +87,54 @@ try {
   const who = await page.waitForFunction(() => { const w = document.getElementById("welcomeWho"); return w && !w.hidden && /Jo/.test(w.textContent); }, { timeout: 8000 }).then(() => true, () => false);
   check(who, "neue Adresse: ohne PIN-Eingabe verbunden, «Wer bist du?» mit den Leuten der WG");
   check(seen.length > 0 && !seen.some(u => u.includes(PIN)), "PIN nie in der Adresse");
+
+  // 1b. Handy: nach dem Willkommen kommt das Pop-up «nochmals herunterladen»
+  const shown = p => p.waitForFunction(() => document.getElementById("installDialog").open, { timeout: 3000 }).then(() => true, () => false);
+  const text = p => p.$eval("#installSteps", s => s.innerText);
+  const press = (p, sel) => p.$eval(sel, b => b.click());
+  for (const [name, ua] of [["iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"],
+    ["Android", "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"]]) {
+    page = await open(OLD, { sync: { url: WORKER, pin: PIN, wg: "" }, ua });
+    await page.click("#go");
+    await at(page, /^https:\/\/obsonare\.pages\.dev\//);
+    await page.waitForSelector("#welcomeMembers button", { visible: true, timeout: 8000 });
+    check(!(await page.$eval("#installDialog", d => d.open)), `${name}: kein Pop-up über dem Willkommen`);
+    await press(page, "#welcomeMembers button");
+    await page.waitForFunction(() => !document.getElementById("welcomeDone").hidden || !document.getElementById("welcomeBring").hidden, { timeout: 8000 });
+    await press(page, "#welcomeVoteBtn"); // zuerst die Wochenwahl
+    await new Promise(r => setTimeout(r, 800));
+    check(await page.evaluate(() => document.getElementById("voteDialog").open && !document.getElementById("installDialog").open), `${name}: Pop-up wartet, solange die Wochenwahl offen ist`);
+    await page.$eval("#voteDialog", d => d.close());
+    check(await shown(page) && !page.url().includes("umzug="), `${name}: danach Pop-up «nochmals herunterladen»`);
+    const steps = await text(page);
+    check(!steps.includes(PIN) && (name === "iPhone" ? /Home-Bildschirm[^]*WG-Name: sonnenhof/ : /App installieren/).test(steps), `${name}: passende Schritte, PIN verdeckt`);
+    if (process.argv.includes("--shots")) await page.screenshot({ path: path.join(here, "shots", `umzug-popup-${name}.png`) });
+    if (name === "iPhone") {
+      await press(page, "[data-pin]");
+      check((await text(page)).includes(PIN), "iPhone: PIN auf Antippen");
+    } else {
+      await page.evaluate(() => {
+        const e = new Event("beforeinstallprompt", { cancelable: true });
+        e.prompt = () => { window.prompted = true; };
+        e.userChoice = Promise.resolve({ outcome: "dismissed" });
+        window.dispatchEvent(e);
+      });
+      check(await page.$eval("#installGo", b => b.getBoundingClientRect().height > 0), "Android: Knopf «Herunterladen», sobald Chrome es anbietet");
+      if (process.argv.includes("--shots")) await page.screenshot({ path: path.join(here, "shots", "umzug-popup-Android-Knopf.png") });
+      await press(page, "#installGo");
+      await page.waitForFunction(() => window.prompted && !document.getElementById("installDialog").open);
+    }
+    await page.$eval("#installDialog", d => d.open && d.close()); // «Später»
+    await page.waitForFunction(() => /later/.test(localStorage.getItem("bringfrisch_install"))); // «close» kommt verzögert
+    await page.reload();
+    check(!(await shown(page)), `${name}: «Später» = heute nicht nochmals`);
+    await page.evaluate(() => localStorage.setItem("bringfrisch_install", JSON.stringify({ later: "gestern" })));
+    await page.reload();
+    check(await shown(page), `${name}: am nächsten Tag wieder`);
+    await press(page, "#installDone");
+    await page.reload();
+    check(!(await shown(page)), `${name}: «Habe ich schon gemacht» = nie mehr`);
+  }
 
   // 2. Ohne Anmeldung und ohne Netz: Knopf geht trotzdem weiter
   page = await open(OLD);

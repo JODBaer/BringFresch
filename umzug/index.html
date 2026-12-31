@@ -29,7 +29,7 @@
     <a class="go" id="go" href="https://obsonare.pages.dev/">Zur neuen Adresse</a>
     <ol>
       <li>Knopf antippen und unter «Wer bist du?» deinen Namen wählen.</li>
-      <li>Im Browser-Menü «Zum Home-Bildschirm» wählen.</li>
+      <li>Die App nochmals herunterladen, die neue Seite zeigt dir wie.</li>
       <li>Das alte Symbol löschen und Benachrichtigungen neu einschalten.</li>
     </ol>
     <div id="login" hidden>
@@ -58,10 +58,14 @@
       if (!known) return;
 
       $("login").hidden = false;
-      $("show").onclick = function () {
-        $("data").textContent = "WG-Name: " + (sync.wg || "leer lassen") + " · PIN: " + sync.pin;
-        $("data").hidden = false;
+      var server = (sync.url || "https://bringfrisch.bringfrisch-worker.workers.dev").replace(/\/+$/, "");
+      $("show").onclick = async function () {
         $("show").hidden = true;
+        var wg = sync.wg;
+        // Alte Anmeldungen haben keinen Namen gespeichert, die neue App verlangt einen
+        if (!wg) try { wg = (await (await fetch(server + "/wg", { headers: { "X-WG-PIN": sync.pin }, signal: AbortSignal.timeout(6000) })).json()).name; } catch (e) { /* ohne Netz */ }
+        $("data").textContent = "WG-Name: " + (wg || "in der WG nachfragen") + " · PIN: " + sync.pin;
+        $("data").hidden = false;
       };
 
       var b64u = function (buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -74,11 +78,11 @@
         var box = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, enc.encode(JSON.stringify({ pin: sync.pin })));
         var headers = { "Content-Type": "application/json", "X-WG-PIN": sync.pin };
         if (sync.wg) headers["X-WG"] = sync.wg;
-        var res = await fetch((sync.url || "https://bringfrisch.bringfrisch-worker.workers.dev").replace(/\/+$/, "") + "/invite", {
+        var res = await fetch(server + "/invite", {
           method: "POST", headers: headers, body: JSON.stringify({ id: id, iv: b64u(iv), box: b64u(box) }), signal: AbortSignal.timeout(6000)
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        return NEW + "#join=" + encodeURIComponent(sync.wg || "") + "." + code;
+        return NEW + "?umzug=1#join=" + encodeURIComponent(sync.wg || "") + "." + code;
       }
       var busy = false;
       $("go").onclick = async function (ev) {

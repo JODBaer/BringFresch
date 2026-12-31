@@ -145,7 +145,10 @@
   if (join) app.joinFromLink(join);
   else if (welcome) app.openWelcome();
   else if (app.openFromUrl()) { /* aus einer Benachrichtigung geöffnet (app_push.js) */ }
-  else app.resumePhoto(); // «Foto mit KI» unterwegs und inzwischen neu geladen (app_einlesen.js)
+  else {
+    app.resumePhoto(); // «Foto mit KI» unterwegs und inzwischen neu geladen (app_einlesen.js)
+    app.offerInstall(); // nach dem Umzug: App nochmals herunterladen (app_einladen.js)
+  }
   app.pullShared();
   if (app.pushCheck) app.pushCheck().catch(() => {}); // Abo für Benachrichtigungen noch aktuell? (app_push.js)
 

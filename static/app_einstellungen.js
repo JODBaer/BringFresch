@@ -204,6 +204,7 @@
     refresh();
     app.markWahl();
     if (app.connected()) app.pullShared(); // Stand der WG holen (setzt auch «Verbunden ✓»)
+    setTimeout(app.offerInstall, 300);
   }
   $("welcomeJoin").addEventListener("submit", async e => {
     e.preventDefault();
