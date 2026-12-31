@@ -201,14 +201,13 @@ dialog.full .sheet { max-height: 100vh; height: 100%; padding-top: env(safe-area
 .vote-bar select { width: auto; }
 .vsec { border-top: 0; }
 .vsec-h { cursor: default; margin: 0; }
-#voteMore .vpick { padding: 7px 4px; font-size: 12px; margin-top: auto; }
 .vote-all { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
 /* Kopf «Rezepte» bleibt oben stehen, solange man in den Rezepten ist; «↑ Wochenwahl» springt zurück */
 .vote-rz-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -16px; padding: 8px 16px; background: var(--bg); }
 .vote-rz-head h2 { margin: 0; font-size: 26px; font-weight: 850; }
 .vote-back { border: 0; border-radius: 999px; padding: 8px 14px; font: 700 14px var(--font); background: var(--accent); color: var(--on-accent); cursor: pointer; white-space: nowrap; }
 .vote-back small { font-weight: 600; opacity: .85; }
-/* Rezeptkarten überall gleich gross (Wahl, Reiter Rezepte, Menü-Blatt): 2 pro Zeile, damit auch die Rückseite Platz hat.
+/* Wochenwahl 2 pro Zeile, damit hinten die ganze Woche Platz hat; Rezepte 3 (siehe .vcard.acard).
    Umdrehen ändert weder Grösse noch Platz (Joshua 30.12.: lieber weniger Spalten). Mehr Spalten nur, wo es breit ist */
 .agrid, .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 339.98px) { .agrid, .vote-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -946,22 +945,30 @@ html[data-tab="shop"] .toast { bottom: calc(var(--bottom-pad) + var(--sab) + 78p
 .day-dd > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 .day-dd select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .day-dd:has(select:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
-/* Reiter Rezepte: dank der Auswahl kleinere Karten, 3 pro Zeile (Joshua 30.12.); unter 360 px Breite 2 wie überall */
-#tab-season .acard { height: 190px; }
-#tab-season .day-dd { margin-top: auto; }
-#tab-season .acard .ab-row { margin-top: 0; }
-@media (min-width: 360px) and (max-width: 559.98px) {
-  #tab-season .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  #tab-season .acard .vband { padding: 0 8px 8px; }
-  #tab-season .acard .vbt, #tab-season .acard .ab-t { font-size: 12px; }
-  #tab-season .acard .ab-t.long { font-size: 11px; }
-  #tab-season .acard .vbm, #tab-season .acard .ab-m { font-size: 10.5px; }
-  #tab-season .acard .vback { padding: 7px; }
-  #tab-season .acard .ab-addon { padding: 4px 8px; border-radius: 10px; font-size: 11px; line-height: 1.15; white-space: normal; text-align: left; }
-  #tab-season .acard .ab-row { gap: 4px; }
-  #tab-season .acard .ab-row > .ab-edit { flex-basis: 30px; }
-  #tab-season .acard .ab-go { gap: 1px; padding: 0; }
-  #tab-season .acard .go-l { font-size: 11px; }
+/* Rezepte überall (Reiter, Menü-Blatt, unter der Wochenwahl): kleinere Karten, 3 pro Zeile (Joshua 30./31.12.) */
+.vcard.acard { height: 190px; }
+.day-dd { margin-top: auto; }
+.vcard.acard .ab-row { margin-top: 0; }
+@media (min-width: 340px) and (max-width: 559.98px) {
+  .agrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .vcard.acard .vband { padding: 0 8px 8px; }
+  .vcard.acard .vbt, .vcard.acard .ab-t { font-size: 12px; }
+  .vcard.acard .ab-t.long { font-size: 11px; }
+  .vcard.acard .vbm, .vcard.acard .ab-m { font-size: 10.5px; }
+  .vcard.acard .vback { padding: 7px; }
+  .vcard.acard .ab-addon { padding: 4px 8px; border-radius: 10px; font-size: 11px; line-height: 1.15; white-space: normal; text-align: left; }
+  .vcard.acard .ab-row { gap: 4px; }
+  .vcard.acard .ab-row > .ab-edit { flex-basis: 30px; }
+  .vcard.acard .ab-go { gap: 1px; padding: 0; }
+  .vcard.acard .go-l { font-size: 11px; }
+  .vcard.acard .ab-row > .vpick { font-size: 12px; }
+  .vcard.acard .ab-row > .vpick + .ab-go { flex-basis: 30px; }
+  .vcard.acard .ab-i { font-size: 11px; line-height: 1.3; }
+}
+@media (min-width: 340px) and (max-width: 359.98px) { /* grosse Anzeige am Handy: trotzdem 3, etwas höher */
+  .vcard.acard { height: 206px; }
+  .vcard.acard .day-dd { padding: 0; font-size: 11px; }
+  .vcard.acard .go-l { display: none; }
 }
 .acard .ab-edit { border: 0; border-radius: 8px; padding: 0; line-height: 1; color: var(--fg); cursor: pointer; }
 .acard .vfront .ab-edit { position: absolute; right: 5px; bottom: 5px; z-index: 2; width: 34px; height: 30px; font-size: 15px; background: var(--surface); }
@@ -1139,7 +1146,6 @@ html.dark.glass .wahlfab { background: rgba(40,40,40,.72); }
 .mlist .agrid { padding: 2px 2px 8px; }
 .mlist .asec { padding: 0 2px; }
 .mlist .mcard.off .vfront { filter: saturate(.55); }
-.mlist .mcard .n.vbt { font: 700 14px/1.2 var(--font); }
 .mlist .empty { padding: 16px; text-align: center; color: var(--muted); }
 
 /* Gekocht: Zeile nach rechts wischen wie ein Mail beim Archivieren. Die Zeile hängt am Finger, das Feld (.swfield) füllt die Lücke; danach ist der Name durchgestrichen */

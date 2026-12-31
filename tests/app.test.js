@@ -121,7 +121,7 @@ const hit = d.querySelector("#mlist .mcard[data-id]");
 const hitTitle = hit.querySelector(".n").textContent;
 hit.click();
 check(hit.classList.contains("open") && plan0()[2].title !== hitTitle, "Karte antippen dreht nur um (Joshua 29.12.)");
-check(hit.querySelector(".vpick").textContent === "Für Mittwoch" && hit.querySelector(".ab-i").textContent.length > 5, "Rückseite: «Für Mittwoch» und Zutaten");
+check(hit.querySelector(".vpick").textContent === "Für Mi" && hit.querySelector(".ab-i").textContent.length > 5, "Rückseite: «Für Mi» und Zutaten");
 hit.querySelector(".vpick").click();
 check(plan0()[2].title === hitTitle && !d.getElementById("msheet").classList.contains("show"), `Suche + Wahl setzt Menü (${hitTitle})`);
 check(/Rückgängig/.test((d.querySelector(".toast") || {}).textContent || ""), "Hinweis mit «Rückgängig»");
