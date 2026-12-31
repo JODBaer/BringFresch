@@ -1221,6 +1221,11 @@ await step(A, "Einstellungen: «Wer isst wann?» ändert den Plan, «Dein Kalend
   const cal = /^calshow:(\d+)$/.exec(href);
   expect(cal ? new Date(Date.UTC(2001, 0, 1) + cal[1] * 1000).toISOString().startsWith("2026-11-10") : href.endsWith("/r/week/2026/11/10"), `Kalender-Link falsch: ${href}`);
   await noHScroll(A, "Einstellungen");
+  for (const width of [320, 360, 390]) { // alle 7 Tage ohne Schieben sichtbar
+    await A.page.setViewport({ width, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const over = await A.page.$eval("#attendance", t => t.offsetWidth - t.parentElement.clientWidth);
+    expect(over <= 0, `Wer isst wann? bei ${width} px: ${over} px zu breit`);
+  }
   await A.page.$eval("#meRow", r => r.scrollIntoView({ block: "start" }));
   await shot(A, "03c-wer-isst-wann");
 });

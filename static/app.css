@@ -95,11 +95,12 @@ textarea { min-height: 120px; resize: vertical; font-family: var(--mono); font-s
 .add-member { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 8px 10px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); }
 .add-member select { width: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { padding: 7px 4px; text-align: center; }
+th, td { padding: 7px 1px; text-align: center; }
 th { font-size: 11px; color: var(--muted); font-weight: 700; }
-td:first-child, th:first-child { text-align: left; padding-left: 12px; font-weight: 600; white-space: nowrap; }
+td:first-child, th:first-child { text-align: left; padding: 7px 4px 7px 0; font-weight: 600; white-space: nowrap; max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
 tr + tr td { border-top: 1px solid var(--line); }
 .att { width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 0; font-weight: 800; background: var(--fg); color: var(--bg); }
+@media (max-width: 340px) { .att { width: 27px; } td:first-child { max-width: 64px; } }
 .att.off { background: transparent; color: var(--chip-off); box-shadow: inset 0 0 0 1px var(--chip-off); }
 .att.guest { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--mono); }
 
@@ -125,6 +126,7 @@ dialog::backdrop { background: rgba(12, 10, 9, 0.45); }
 .sheet-body { overflow-y: auto; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; }
 .field small { font-weight: 400; color: var(--muted); }
+#installDialog .sheet { outline: none; } /* öffnet von selbst: Fokus aufs Blatt, sonst Rahmen um das ✕ */
 #welcomeDialog, #welcomeDialog .sheet { background: var(--bg); }
 #welcomeAdd { width: 100%; max-width: none; }
 .welcome { display: flex; flex-direction: column; gap: 14px; max-width: 420px; margin: 0 auto; padding-top: max(24px, env(safe-area-inset-top)); }
