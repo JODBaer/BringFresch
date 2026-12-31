@@ -417,7 +417,7 @@
     $("mFilters").innerHTML = C.filterChips(found, diet, "mVeg");
     const active = Object.values(C.filter).filter(Boolean).length;
     $("mMoreN").textContent = active ? `· ${active}` : "";
-    const label = `Für ${DAYS[sheetDay].slice(0, 2)}`;
+    const label = `Für ${(DAYS[sheetDay] || "").slice(0, 2)}`;
     const card = r => C.pickCard(r, month, counts[r.id], label);
     let h = "";
     if (!f) {
