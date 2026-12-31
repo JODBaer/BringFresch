@@ -108,6 +108,7 @@ try {
     check(await page.evaluate(() => document.getElementById("voteDialog").open && !document.getElementById("installDialog").open), `${name}: Pop-up wartet, solange die Wochenwahl offen ist`);
     await page.$eval("#voteDialog", d => d.close());
     check(await shown(page) && !page.url().includes("umzug="), `${name}: danach Pop-up «nochmals herunterladen»`);
+    check(await page.evaluate(() => document.activeElement.classList.contains("sheet")), `${name}: kein Rahmen um das ✕`);
     const steps = await text(page);
     check(!steps.includes(PIN) && (name === "iPhone" ? /Home-Bildschirm[^]*WG-Name: sonnenhof/ : /App installieren/).test(steps), `${name}: passende Schritte, PIN verdeckt`);
     if (process.argv.includes("--shots")) await page.screenshot({ path: path.join(here, "shots", `umzug-popup-${name}.png`) });
