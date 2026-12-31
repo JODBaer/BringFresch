@@ -46,7 +46,9 @@ function file(dir, p) {
   const f = path.join(dir, p.endsWith("/") ? p + "index.html" : p);
   return f.startsWith(dir) && existsSync(f) && !statSync(f).isDirectory() ? { status: 200, contentType: MIME[path.extname(f)] || "application/octet-stream", body: readFileSync(f) } : { status: 404, body: "" };
 }
-const browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ["--no-first-run", "--disable-gpu", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : [])] });
+const browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ["--no-first-run", "--disable-gpu",
+  // Service Worker laden an der Abfangstelle vorbei: ohne das installierte er auf GitHub die echte App von obsonare.pages.dev
+  "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : [])] });
 
 async function open(url, { sync, server = true, ua } = {}) {
   const page = await (await browser.createBrowserContext()).newPage();
