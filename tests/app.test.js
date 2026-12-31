@@ -248,7 +248,7 @@ check(d.querySelectorAll("#days .prow")[0].querySelectorAll(".av:not(.guest)").l
 // 8. Einstellungen: Bring!-Liste + Mitbewohner oben, Rest unter «Mehr»
 check(!d.getElementById("syncUrl"), "keine Server-Adresse mehr in den Einstellungen");
 check(!d.getElementById("setMore").hidden && d.getElementById("setMore").contains(d.getElementById("syncPin")), "ohne Verbindung: «Mehr» offen, PIN dort");
-check(!d.getElementById("attendance") && !d.getElementById("setVoteBtn") && !d.getElementById("setMore").contains(d.getElementById("meSelect")) && d.getElementById("setMore").contains(d.getElementById("members")) && d.getElementById("setMore").contains(d.getElementById("updateBtn")), "Einstellungen: direkt nur «Du bist», alles andere unter «Mehr» (Joshua 27.11.)");
+check(!d.getElementById("setMore").contains(d.getElementById("attendance")) && !d.getElementById("setVoteBtn") && !d.getElementById("setMore").contains(d.getElementById("meSelect")) && d.getElementById("setMore").contains(d.getElementById("members")) && d.getElementById("setMore").contains(d.getElementById("updateBtn")), "Einstellungen: direkt nur «Du bist» und «Wer isst wann?», alles andere unter «Mehr» (Joshua 27.11.)");
 // Issue #36: Verbindung ganz oben (vor «Du bist»), kein Speichern-Knopf, «Mehr» ist ein Knopf (klappt auf und zu)
 {
   const conn = d.getElementById("connCard"), me = d.getElementById("meRow");
@@ -454,7 +454,7 @@ const metaNoNut = el => { const c = el.cloneNode(true); c.querySelectorAll(".mnu
   const g = row.querySelector(".who .av.guest:not(.none)");
   check(!!g && g.textContent === "G" && !/Gast/.test(metaNoNut(row.querySelector(".meta"))), `Gast als Kreis «G» bei den Essern, nicht im Text (${g ? g.textContent : "kein Kreis"} / ${metaNoNut(row.querySelector(".meta"))})`);
   check(gd.querySelectorAll("#days .av.guest:not(.none)").length === 1, "Kreis «G» nur am Tag mit Gast");
-  check(gd.querySelectorAll("#days [data-guests]").length === 7 && !gd.getElementById("attendance"), "«+G» an allen 7 Tagen im Plan (Issue #42), keine Tabelle in den Einstellungen");
+  check(gd.querySelectorAll("#days [data-guests]").length === 7 && gd.querySelectorAll("#attendance [data-guests]").length === 7, "Gäste an allen 7 Tagen im Plan und in «Wer isst wann?» (Issue #42)");
   row.querySelector("[data-guests]").click();
   const g2 = gd.querySelectorAll("#days .prow")[gi].querySelector("[data-guests]");
   check(g2.textContent === "G2", `«G» antippen = ein Gast mehr (${g2.textContent})`);

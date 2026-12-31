@@ -1201,6 +1201,30 @@ await step(A, "Gäste im offenen Plan-Tag: «+G» antippen = 1 … 4, dann wiede
   await goTab(A, "wg");
 });
 
+await step(A, "Einstellungen: «Wer isst wann?» ändert den Plan, «Dein Kalender» öffnet die richtige Woche", async () => {
+  await goTab(A, "wg");
+  const cell = '#attendance [data-day="0"][data-member="joshua"]', num0 = await dayNum(A, 0);
+  const is = (on, n) => until(A, ([c, on, n]) => document.querySelector(c).getAttribute("aria-pressed") === on
+    && +document.querySelector('.prow[data-i="0"] .num').textContent === n, `Joshua am Montag: ${on}`, [cell, on, n]);
+  await tap(A, cell);
+  await is("false", num0 - 1);
+  await tap(A, cell);
+  await is("true", num0);
+  const guest = '#attendance [data-guests="0"]';
+  for (let g = 1; g <= 5; g++) {
+    await tap(A, guest);
+    await until(A, ([s, g, n]) => document.querySelector(s).textContent === String(g) && +document.querySelector('.prow[data-i="0"] .num').textContent === n + g, `Gäste ${g % 5}`, [guest, g % 5, num0]);
+  }
+  expect(/^KW 46 · diese Woche$/.test(await text(A, "#attWeek")), "Woche fehlt über der Tabelle");
+  // Uhr der Tests: Di 10.11.2026. iPhone = Kalender-App (Sekunden seit 2001), sonst Google Kalender
+  const href = await A.page.$eval("#myCalLink", a => a.getAttribute("href"));
+  const cal = /^calshow:(\d+)$/.exec(href);
+  expect(cal ? new Date(Date.UTC(2001, 0, 1) + cal[1] * 1000).toISOString().startsWith("2026-11-10") : href.endsWith("/r/week/2026/11/10"), `Kalender-Link falsch: ${href}`);
+  await noHScroll(A, "Einstellungen");
+  await A.page.$eval("#meRow", r => r.scrollIntoView({ block: "start" }));
+  await shot(A, "03c-wer-isst-wann");
+});
+
 await step(A, "Ohne Server: Kalender und Abgleichen sagen, was fehlt", async () => {
   await clearToasts(A);
   await tap(A, "#calendarBtn");
