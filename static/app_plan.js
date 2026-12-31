@@ -395,7 +395,7 @@
   const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
   // Menü wählen = dieselben Karten wie im Reiter Rezepte (Joshua 15.12.: nur noch zwei Ansichten zum Wählen – Wochenwahl
-  // und die Karten). 2 pro Zeile, Abschnitte nach «Ordnen» (pro Handy, wie im Reiter); «Mehr» = Ordnen, Filter, «+ Einfügen».
+  // und die Karten). 3 pro Zeile, Abschnitte nach «Ordnen» (pro Handy, wie im Reiter); «Mehr» = Ordnen, Filter, «+ Einfügen».
   const mClosed = new Set(), mMore = new Set();
   function sheetOptions() {
     const C = app.recipeCards;
@@ -417,7 +417,7 @@
     $("mFilters").innerHTML = C.filterChips(found, diet, "mVeg");
     const active = Object.values(C.filter).filter(Boolean).length;
     $("mMoreN").textContent = active ? `· ${active}` : "";
-    const label = `Für ${DAYS[sheetDay]}`;
+    const label = `Für ${DAYS[sheetDay].slice(0, 2)}`;
     const card = r => C.pickCard(r, month, counts[r.id], label);
     let h = "";
     if (!f) {
