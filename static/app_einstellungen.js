@@ -5,7 +5,7 @@
   "use strict";
   const app = window.BF_APP;
   if (!app) return;
-  const { APP_VERSION, DONATE_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, load, save, SYNC_KEY,
+  const { portionsFor, DAYS, APP_VERSION, DONATE_URL, TEST_URL, LIVE_URL, DEFAULT_SYNC_URL, load, save, SYNC_KEY,
     PLAN_UPDATED_KEY, SETTINGS_UPDATED_KEY, DINNER_KEY, ME_KEY, WELCOME_KEY, TERMS_KEY, state, otherPlan, savePlan,
     saveMembers, $, esc, initialsMap, toast, copyText, DIET_LABEL, refresh } = app;
 
@@ -47,6 +47,38 @@
     $("memberLegend").textContent = "🥩 Fleisch · 🥦 Vegi · 🌱 Vegan · 💪 proteinreich · 🪶 leicht";
     $("inviteRow").hidden = !app.connected();
   }
+
+  // «Wer isst wann?» (Joshua 31.12.: wieder da, Wochenübersicht der angezeigten Woche) und der eigene Kalender daneben.
+  // Termine lesen kann eine Webseite nicht, darum ein Link: iPhone = Kalender-App am richtigen Tag, sonst Google Kalender.
+  const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  function renderAttendance() {
+    const short = initialsMap();
+    const week = app.shownWeek(), monday = app.CORE.mondayOf(week);
+    const dayAt = i => new Date(+monday + i * 86400000);
+    $("attWeek").textContent = `KW ${+week.split("W")[1]} · ${state.viewNext ? "nächste" : "diese"} Woche`;
+    const head = `<tr><th></th>${DAYS.map((d, i) => `<th>${d.slice(0, 2)}<br>${dayAt(i).getUTCDate()}.</th>`).join("")}</tr>`;
+    const rows = state.members.map(m => `<tr><td>${esc(m.name)}</td>${state.plan.map((day, idx) => {
+      const on = day.eaters.includes(m.id);
+      return `<td><button type="button" class="att${on ? "" : " off"}" data-day="${idx}" data-member="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(m.name)} am ${DAYS[idx]}">${esc(short[m.id])}</button></td>`;
+    }).join("")}</tr>`).join("");
+    const guests = `<tr><td>Gäste</td>${state.plan.map((day, idx) =>
+      `<td><button type="button" class="att guest" data-guests="${idx}" aria-label="Gäste am ${DAYS[idx]}: ${day.extra_guests || 0}">${day.extra_guests || 0}</button></td>`).join("")}</tr>`;
+    const totals = `<tr><td class="muted">Portionen</td>${state.plan.map(day => `<td class="muted">${portionsFor(day)}</td>`).join("")}</tr>`;
+    $("attendance").innerHTML = head + rows + guests + totals;
+
+    const at = dayAt(state.viewNext ? 0 : app.todayIndex()), a = $("myCalLink");
+    if (isApple()) {
+      a.href = `calshow:${(+at - Date.UTC(2001, 0, 1)) / 1000 + 43200}`; // Sekunden seit 2001, mittags
+      a.removeAttribute("target");
+    } else a.href = `https://calendar.google.com/calendar/r/week/${at.getUTCFullYear()}/${at.getUTCMonth() + 1}/${at.getUTCDate()}`;
+  }
+  $("attendance").addEventListener("click", e => {
+    const att = e.target.closest("[data-member]");
+    if (att) return app.toggleEater(+att.dataset.day, att.dataset.member);
+    const g = e.target.closest("[data-guests]");
+    if (g) app.addGuest(+g.dataset.guests);
+  });
+  app.subscribe(renderAttendance);
 
   // «Du bist» in den Einstellungen (pro Handy)
   $("meSelect").onchange = () => {
@@ -366,7 +398,6 @@
 
   // Kalender: persönlich (nur meine Abende). iPhone: webcal öffnet die Kalender-App.
   // Android/PC: Google Kalender «Per URL hinzufügen» direkt öffnen (die Android-App kann selbst nicht abonnieren).
-  const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   $("calendarBtn").onclick = async () => {
     if (!app.connected()) return toast("Zuerst mit dem WG-Server verbinden");
     try {

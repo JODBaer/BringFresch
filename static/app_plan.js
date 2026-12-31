@@ -69,6 +69,14 @@
     refresh();
   }
 
+  // Ein Gast mehr, nach vier wieder keiner (Plan «+G» und «Wer isst wann?» in den Einstellungen)
+  function addGuest(idx) {
+    const day = state.plan[idx];
+    day.extra_guests = ((day.extra_guests || 0) + 1) % 5;
+    savePlan();
+    refresh();
+  }
+
   function planRandomWeek() {
     const previous = state.plan;
     state.plan = generateWeek().map((d, i) => makeDay(d, i, previous[i])); // wer an welchem Tag isst, bleibt
@@ -290,12 +298,7 @@
     if (e.target.closest(".pday") || e.target.closest(".t:not([data-pick])")) { setOpen(openIdx === idx ? -1 : idx); return setTimeout(showOpen, 360); }
     const chip = e.target.closest("[data-member]");
     if (chip) return toggleEater(idx, chip.dataset.member);
-    if (e.target.closest("[data-guests]")) {
-      state.plan[idx].extra_guests = ((state.plan[idx].extra_guests || 0) + 1) % 5;
-      savePlan();
-      refresh();
-      return bumpNum(idx);
-    }
+    if (e.target.closest("[data-guests]")) { addGuest(idx); return bumpNum(idx); }
     const veg = e.target.closest("[data-veg]");
     if (veg) return setVeg(idx, veg.dataset.veg);
     if (e.target.closest("[data-pick]")) return openMenuSheet(idx, e.target.closest("button"));
@@ -815,6 +818,6 @@
     });
   })();
 
-  Object.assign(app, { dayIngredients, openMenuSheet, renderHeader, renderSeasonHint, sheetOptions, swapDays, planRandomWeek, setWeekView,
+  Object.assign(app, { addGuest, toggleEater, dayIngredients, openMenuSheet, renderHeader, renderSeasonHint, sheetOptions, swapDays, planRandomWeek, setWeekView,
     renderDays, scroller, fitDensity, countDish });
 })();
